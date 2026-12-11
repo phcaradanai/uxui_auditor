@@ -1,57 +1,137 @@
-# UX/UI Auditor · Milestone 1
+# UX/UI Auditor — Living Inspection Studio
 
-Audit one page for the confirmed regular Input rule of 40 CSS px. The main fixture yields one finding for `#regular-first` at 38 CSS px and one explicit pass for `[data-testid=regular-second]` at 40 CSS px.
+A local-first visual inspection instrument for interface rules. You point it at a page, watch
+a real browser audit happen, and understand what was measured — by looking at the page
+itself, not at a table of numbers.
 
-## Setup and run
+The engine audits one confirmed rule today: **a regular Input must be 40 CSS px tall**. The
+Studio is how you see it happen, inspect the finding, and replay the session.
 
-Install Node.js 24.22.3 (also pinned in `.nvmrc` and `package.json`) and run these commands in the project directory.
+| | |
+| --- | --- |
+| Engine | Deterministic Chromium measurement, evidence capture, JSON + offline HTML report |
+| Studio | Local web workspace: page stage, overlays, inspector, execution timeline, replay |
+| Event log | Append-only, versioned, gap-free; the interface is a projection of it |
+| Guarantees | Stable finding identity, byte-identical normalised reports, hashed evidence |
+
+Product direction and invariants: [`PRODUCT_BIBLE.md`](PRODUCT_BIBLE.md).
+Architecture and event contract: [`docs/studio.md`](docs/studio.md).
+Current state of the project as found: [`PROJECT_REALITY_AUDIT.md`](PROJECT_REALITY_AUDIT.md).
+
+---
+
+## Quick start
+
+Requires Node.js `>=24.0.0 <27.0.0` (see `.nvmrc` for the reference version).
 
 ```sh
 npm ci
 npx playwright install chromium
 npm run build
-npm run versions
-npm test
+npm run studio
 ```
 
-The npm lock pins Playwright 1.56.1, which installs Chromium 141.0.7390.37 (Playwright revision 1194). On a supported Linux machine that needs browser system libraries, use `npx playwright install --with-deps chromium`. The tests use port 4173, so stop any manually started fixture server before running them.
-
-In the Codex Windows sandbox, Chromium may fail to open the fixture at `127.0.0.1:4173` with `net::ERR_NETWORK_ACCESS_DENIED`. Run the fixture probe, audit and tests in a local terminal that can access loopback, or use an authorized loopback execution in Codex.
-
-With port 4173 free, run `node fixtures/probe.mjs` for an independent measurement. For manual viewing run `npm run fixture` and open [the fixture](http://127.0.0.1:4173/input-height.html).
-
-Run the audit while the fixture server is running.
+`npm run studio` starts the local fixture server (127.0.0.1:4173) and the Studio
+(http://127.0.0.1:4400), and opens your browser. Use `--no-open` to skip the browser and
+`--port <n>` to change the Studio port:
 
 ```sh
-npm run audit
+npm run studio -- --no-open --port 4401
 ```
 
-Or let one command start and stop the fixture for the audit.
+Then: pick a fixture on the left, press **Run audit**, and watch the engine work. Use
+**Replay** to watch the same recorded run at a readable pace.
+
+---
+
+## What you can do
+
+- **Run a real audit from the interface.** No CLI invocation; the Studio spawns the engine.
+- **See the inspected page.** A real browser-rendered snapshot at the audit viewport, with
+  the measured element highlighted and the page camera focused on it.
+- **Read the measurement in place.** A dimension bracket shows the measured height, a dashed
+  line shows the expected height, and the delta is labelled `−2.00 px · FAIL`.
+- **Inspect the evidence.** The highlighted crop the engine captured, with its SHA-256.
+- **Follow the execution.** Load → Match → Measure → Evaluate → Evidence → Complete, driven
+  by events; progress shows `n / m steps`, or an honest indeterminate state before the
+  element count is known.
+- **Replay a recorded session**, scrub it, step through it, or change the speed. Playback is
+  always labelled `REPLAY`; live execution is labelled `LIVE`.
+- **Verify integrity.** The Details panel lists every artifact with its size, plus any
+  verification problems (missing, tampered or undeclared files).
+
+Six fixtures cover the interesting states: baseline (38 px), correct (40 px), 39 px, 41 px,
+hidden input (`display:none` → recorded as skipped), and a compact input that sits outside
+the matcher.
+
+---
+
+## CLI (the engine on its own)
+
+The Studio is optional; the engine is unchanged and still usable directly.
 
 ```sh
-node scripts/with-fixture.mjs dist/cli.js
+npm run fixture          # serve fixtures on 127.0.0.1:4173
+npm run audit            # node dist/cli.js --config config/m1.json --out out
+node scripts/with-fixture.mjs dist/cli.js --out out   # start/stop the fixture automatically
 ```
 
-Exit codes are 0 for no findings, 1 for findings, and 2 for errors. The default fixture is expected to exit 1. Open `out/report.html` directly from disk with its `screenshots/` directory beside it. The CLI also accepts `--config <file>`, `--out <directory>` and `--validate-config`. Use a fresh output directory for independent results and a custom config to point at a mutation fixture.
+Exit codes: `0` no findings, `1` findings, `2` error.
 
-## Reviewer commands
+Options: `--config <file>`, `--out <dir>`, `--validate-config`, and the Studio-facing
+`--record`, `--capture-page`, `--run-id <id>` (default behaviour is unchanged when none are
+given).
+
+Reviewer commands:
 
 ```sh
-node scripts/verify-report.mjs out
-npm run repeat -- --runs 3
+npm run verify                              # validate a report and its offline HTML
+npm run repeat -- --runs 3                  # determinism proof (fixture must be running)
+npm run versions                            # Node / Playwright / Chromium versions
+npm run probe                               # independent measurement of every fixture
 ```
 
-Run the repeat command with `npm run fixture` already running. Alternatively, with port 4173 free use `node scripts/with-fixture.mjs scripts/repeat.mjs --runs 3`. Each invocation creates a fresh set of run directories in `out/repeat`. The script removes only the three volatile run fields from its JSON comparison and compares RGBA pixels for each finding.
+---
 
-| Evidence | Location |
-| --- | --- |
-| Pin and build logs | `evidence/m1/CP0/` |
-| Probe and invalid config cases | `evidence/m1/CP1/` |
-| Main and mutation audit outcomes | `evidence/m1/CP2/` |
-| Selector identity and forced ambiguity | `evidence/m1/CP3/` |
-| Overlay geometry and PNG | `evidence/m1/CP4/` |
-| Real offline report, rendered page and schema checks | `evidence/m1/CP5/` |
-| Three runs, normalized JSON and pixel comparison | `evidence/m1/CP6/` |
-| Reviewer handoff | `evidence/m1/CP7/reviewer.md` |
+## Testing
 
-The scope is one static page, one viewport, one regular Input matcher, one height rule, light mode and Chromium. Repeatability is assessed on the same machine with the same config, pinned browser and fonts. See [contract and file ownership](docs/contract.md), [fixture and mutations](docs/fixture.md), [report example](docs/report.md), and [public references](docs/references.md).
+```sh
+npm test               # 24 tests: engine, events, manifest, replay, Studio integration
+npm run test:golden    # golden regression only
+npm run demo           # capture the screenshots and screen recording in evidence/phase1/
+```
+
+The suite covers the measurement contract and the M1 regression matrix, the event contract
+(sequence, identity, pairing), manifest tamper detection, offline replay equivalence, and an
+end-to-end browser test that drives the Studio, asserts traceability of every displayed
+value, and confirms the finding identity and evidence hash survive the Studio path.
+
+### Reference environment
+
+Pixel-level determinism is pinned by **Playwright 1.56.1 / Chromium 141.0.7390.37**, asserted
+by `tests/environment.test.mjs`. Node is supported across `>=24.0.0 <27.0.0`; `.nvmrc` records
+the reference version used for golden regressions in CI. Exact pixel equality is a controlled
+environment guarantee, not a claim about arbitrary dynamic websites.
+
+---
+
+## Repository layout
+
+```
+src/            engine: cli, config, browser, selector, evidence, audit, report, events, manifest
+studio/         local server + browser client for the Studio
+fixtures/       six static fixtures, fixture server, independent probe
+tests/          engine, event, manifest, replay and Studio integration tests
+schemas/        report JSON Schema (v1)
+scripts/        verify-report, repeat, versions, with-fixture, capture-studio-demo
+evidence/       milestone 1 evidence (unchanged) and phase1 demo captures
+docs/           contract, fixtures, report format, references, studio architecture
+runs/           recorded runs (gitignored)
+```
+
+## Known limitations (Phase 1)
+
+Single page, single viewport, one component, one property, one confirmed rule. No
+multi-page auditing, responsive comparison, component catalogs, CSS root-cause attribution,
+automated fixes, authentication or cloud. No navigation or control in the interface implies
+those capabilities. See `PRODUCT_BIBLE.md` §6.
