@@ -6,6 +6,45 @@ versioning for the tool.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-11
+
+### Added
+
+- **Responsive inspection.** One audit now runs across up to six configurable viewports;
+  each viewport gets its own browser context, snapshot, checks, findings and evidence
+  directory. Mobile, tablet and desktop ship as presets and their sizes are editable in
+  the Studio.
+- **Config schema v2** with a `viewports` list and optional viewport-scoped rules. Schema v1
+  is migrated on parse and still produces a byte-identical v1 report.
+- **Report schema v2** (`schemas/report-v2.schema.json`) with per-viewport results, a
+  `complete` flag and an error count. `verifyRun` now also checks referential integrity:
+  every check, finding, snapshot and evidence file must belong to its viewport and run.
+- **Cross-viewport element identity** (`src/identity.ts`): attribute-first keys, ambiguity
+  reported, structural paths marked unstable, absence reported rather than guessed.
+- **Comparison experience**: a Focus/Compare switch, a per-viewport progress strip, an
+  inspector table showing the same element at every width with a consistency verdict, and
+  finding-to-evidence navigation.
+- **Coordinated viewport transitions**: the device frame resizes and real captured frames
+  cross-fade; imagery is never interpolated.
+- A controlled responsive fixture (`responsive-checkout.html`) with two genuine defects,
+  each in exactly one viewport, plus an independent probe (`npm run probe:responsive`).
+- A failure-injection fixture and tests proving one failing viewport preserves the others.
+
+### Changed
+
+- The audit engine plans over viewports instead of a single hard-coded one; the browser is
+  launched once per run and a fresh context is opened per viewport.
+- Element identity and viewport ids are carried through events, the report and artifact
+  paths.
+- The Studio layout gives the inspected page more room and drops the six-segment stage strip
+  in favour of per-viewport progress.
+
+### Compatibility
+
+- v1 configurations, v1 reports, exit codes, finding identity and evidence hashes are
+  unchanged; the golden regression proves the reference fixture still yields
+  `f_167ef3ea78d9` and `395473b2…`.
+
 ## [0.2.0] — 2026-12-11
 
 ### Added

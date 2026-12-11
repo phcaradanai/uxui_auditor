@@ -1,28 +1,22 @@
 # Living Inspection Studio — architecture and event contract
 
-**Status:** Phase 1 vertical slice. One page, one viewport, one component, one property.
-Everything below describes what exists, not what is planned.
+**Status:** Phase 2. Responsive inspection across configurable viewports, one page, one
+component, one property. Everything below describes what exists.
 
-See [`PRODUCT_BIBLE.md`](../PRODUCT_BIBLE.md) for the product direction, invariants and
-non-goals, and [`IMPLEMENTATION_REPORT_PHASE1.md`](../IMPLEMENTATION_REPORT_PHASE1.md) for
-what was verified in this phase.
+See [`PRODUCT_BIBLE.md`](../PRODUCT_BIBLE.md) for direction, invariants and non-goals, and
+[`IMPLEMENTATION_REPORT_PHASE2.md`](../IMPLEMENTATION_REPORT_PHASE2.md) for what was verified.
 
 ---
 
 ## 1. Why this shape
 
-The M1 engine was a single-shot CLI. An immersive interface needs to *observe* it without
-becoming its source of truth. That leads to one non-negotiable structural decision:
-
-> **The engine emits an event log. The interface is a projection of that log.**
-
-If the interface could compute, infer or interpolate results, it could lie. Because it can
-only render what the engine recorded, it cannot. Every honesty property in this document
-follows from that decision.
+The engine emits an event log; the interface is a projection of that log. If the interface
+could compute, infer or interpolate results, it could lie. Because it can only render what
+the engine recorded, it cannot. Every honesty property below follows from that decision.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  studio/public (browser)      projection: page image, boxes, annotations │
+│  studio/public (browser)   projection: viewport frames, boxes, annotations│
 └───────────────▲──────────────────────────────────────────────────────────┘
                 │ SSE (read-only)              HTTP (read-only artifacts)
 ┌───────────────┴──────────────────────────────────────────────────────────┐
@@ -30,236 +24,263 @@ follows from that decision.
 └───────────────▲──────────────────────────────────────────────────────────┘
                 │ append-only JSONL
 ┌───────────────┴──────────────────────────────────────────────────────────┐
-│  dist/cli.js  (CHILD PROCESS)  audit engine: match → measure → evidence   │
-│                                 writes events.jsonl + report + manifest   │
+│  dist/cli.js  (CHILD PROCESS)  plan → per viewport: open, match, measure, │
+│                                compare, capture evidence                 │
 └───────────────▲──────────────────────────────────────────────────────────┘
-                │ Playwright 1.56.1 / Chromium 141
+                │ Playwright 1.56.1 / Chromium 141, one context per viewport
 ┌───────────────┴──────────────────────────────────────────────────────────┐
 │  fixtures/*.html served locally on 127.0.0.1:4173                          │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Process isolation is the back-pressure answer (invariant I7).** The engine runs as a
-separate OS process. A slow, frozen or disconnected browser cannot block it, because nothing
-the client does is on the engine's path. The server additionally drops any SSE client whose
-socket buffer exceeds 1 MB; that client can reconnect and replay from the log.
+The engine runs as a separate OS process. A slow, frozen or disconnected browser cannot block
+it; the server drops any SSE client whose socket buffer exceeds 1 MB.
 
 ---
 
-## 2. Run directory
+## 2. Configuration
 
-Every audit writes into `runs/<runId>/`:
-
-```
-runs/<runId>/
-├─ config.json                 the exact config the engine was given
-├─ events.jsonl                append-only, one JSON object per line
-├─ manifest.json               integrity record: role + bytes + sha256 for every artifact
-├─ report.json                 schema v1, unchanged from M1
-├─ report.html                 offline static report, unchanged from M1
-├─ screenshots/<findingId>.png the highlighted finding crop
-└─ target/page.png             full-page browser-rendered snapshot of the audited page
-```
-
-`target/page.png` is the Studio's stage: real Chromium pixels, captured at the audit
-viewport with animations disabled and the caret hidden. Overlays are placed with the
-document geometry the engine reported in `element.measured`, so the picture and the
-measurement cannot drift apart.
-
-`manifest.json` is written by the **engine** at the end of the run and covers every file
-above. `verifyRun()` re-hashes the directory and reports:
-
-- `missing artifact: <path>`
-- `artifact hash mismatch: <path>`
-- `undeclared artifact: <path>`
-- `event count mismatch: …` and `event sequence gap at line n`
-- `unstable event id at line n`
-- a missing manifest at all → *"manifest.json is missing or unreadable; the run is incomplete"*
-
-The interface surfaces these problems rather than hiding them.
-
----
-
-## 3. Event contract (v1)
-
-### 3.1 Envelope
+### v2 (responsive)
 
 ```jsonc
 {
-  "schemaVersion": "1",
-  "id": "8f0c…:7",          // stable, derived: `${runId}:${seq}` — never from wall-clock
-  "runId": "8f0c…",
-  "seq": 7,                  // 1-based, gap-free, monotonic: the ordering authority
+  "schemaVersion": "2",
+  "target": { "url": "http://127.0.0.1:4173/responsive-checkout.html" },
+  "viewports": [
+    { "id": "mobile",  "label": "Mobile",  "width": 375,  "height": 812,  "deviceScaleFactor": 1 },
+    { "id": "tablet",  "label": "Tablet",  "width": 768,  "height": 1024, "deviceScaleFactor": 1 },
+    { "id": "desktop", "label": "Desktop", "width": 1280, "height": 800,  "deviceScaleFactor": 1 }
+  ],
+  "components": [{
+    "id": "input.regular", "component": "Input", "size": "regular",
+    "match": "input.text-input",
+    "rules": [{
+      "id": "input.regular.height", "property": "height", "expected": 40,
+      "unit": "px", "tolerance": 0, "source": "user-confirmed",
+      "viewports": ["tablet"]            // optional scope; absent = every viewport
+    }]
+  }]
+}
+```
+
+Validation: 1–6 viewports, unique lowercase ids, width 320–1920, height 480–1440,
+`deviceScaleFactor` must be 1, every rule scope must name a declared viewport, unknown fields
+are rejected with a field path.
+
+### v1 (frozen)
+
+Unchanged. It is migrated on parse to a single-entry `viewports` list (`id: "default"`), and
+because `schemaVersion` is retained, a v1 configuration still produces a **byte-identical v1
+report** — proven by the golden test.
+
+**Migration policy:** report and event versions follow the configuration version. There is no
+silent shape change; a consumer can always tell which contract it is reading.
+
+---
+
+## 3. Run directory
+
+```
+runs/<runId>/
+├─ config.json
+├─ events.jsonl
+├─ manifest.json
+├─ report.json                    schema 1 or 2, matching the config
+├─ report.html
+├─ viewports/<viewportId>/page.png            full-page snapshot at that width
+└─ viewports/<viewportId>/screenshots/<findingId>.png
+```
+
+For v1 configurations the legacy paths (`target/page.png`, `screenshots/…`) are used
+unchanged.
+
+Artifact paths are viewport-scoped on purpose: a file that cannot be attributed to a viewport
+cannot be trusted as evidence.
+
+---
+
+## 4. Event contract (v2)
+
+The envelope is unchanged from Phase 1:
+
+```jsonc
+{
+  "schemaVersion": "2",
+  "id": "<runId>:<seq>",     // stable, never derived from wall-clock
+  "runId": "…", "seq": 7,    // gap-free, 1-based: the ordering authority
   "type": "element.measured",
-  "operationId": "op:element:0",
-  "phase": "completed",      // started | completed | instant
-  "at": "2026-12-11T07:59:11.402Z",   // observation time; metadata only
+  "operationId": "op:element:mobile:0",
+  "phase": "completed",       // started | completed | instant
+  "at": "…",                  // observation time; metadata only
   "pageId": "page-0",
-  "viewportId": "1280x800@1",
+  "viewportId": "mobile",
   "payload": { }
 }
 ```
 
-**Start/completion separation.** `phase: "started"` marks an operation that has begun;
-`phase: "completed"` marks its end. The interface derives "currently executing" as the last
-started operation with no matching completion — so it can never mistake the most recent
-finished event for the work in progress. Instant observations use `phase: "instant"`.
+**Start/completion separation.** `started` marks an operation that has begun; `completed`
+marks its end. The interface derives "currently executing" from the last started operation
+without a matching completion. A golden test asserts no operation resolves twice.
 
-### 3.2 Catalog
+### Catalog
 
-| Type | Phase | Emitted when |
+| Type | Phase | Notes |
 | --- | --- | --- |
-| `run.started` | started | before the browser launches; carries `plan`, `configSha256`, toolchain |
-| `browser.ready` | instant | Chromium launched; carries the exact browser version |
-| `page.started` | started | before navigation |
-| `page.ready` | instant | after `load` + `document.fonts.ready`; carries `waitedMs` |
-| `page.captured` | instant | full-page snapshot written; carries `path`, `sha256`, `documentSize` |
-| `element.matched` | instant | a selector was resolved and proven unique; carries `index`/`total` |
-| `element.measure.started` | started | measurement of one element begins |
-| `element.measured` | completed | geometry read; carries `actual`, `documentRect`, `documentSize` |
-| `element.skipped` | completed | the element is not rendered; carries `reason` |
-| `check.evaluated` | instant | comparison against the confirmed rule; carries `status`, `expected`, `delta` |
-| `evidence.capture.started` | started | screenshot capture begins |
-| `evidence.captured` | completed | carries `path`, `sha256`, `highlightRect` |
-| `finding.recorded` | instant | the stable finding identity is assigned |
-| `page.completed` | completed | the page audit finished |
-| `run.completed` | completed | the run finished; carries `summary`, `complete`, `exitCode` |
-| `error.raised` | instant | a failure with a machine-readable `code` |
-| `run.failed` | completed | terminal failure; the run has no report |
+| `run.started` | started | plan: url, viewports, components, rules; toolchain |
+| `browser.ready` | instant | exact Chromium version |
+| `viewport.started` | started | viewport id, label, size |
+| `page.started` / `page.ready` / `page.captured` | started / instant / instant | navigation and snapshot for that viewport |
+| `element.matched` | instant | selector, index, total, **elementKey**, **identity** |
+| `element.measure.started` | started | per element per rule |
+| `element.measured` | completed | actual, delta, status, elementRect, documentRect, elementKey |
+| `element.skipped` | completed | reason (`display-none`, `visibility-hidden`, `zero-size`) |
+| `check.evaluated` | instant | status, expected, tolerance, delta |
+| `evidence.capture.started` / `evidence.captured` | started / completed | findingId, selector, path, sha256, highlightRect |
+| `finding.recorded` | instant | id, selector, actual, expected, delta, viewportId, elementKey |
+| `viewport.completed` | completed | status ok/error, counts, errorCode |
+| `error.raised` | instant | code, message, scope, viewportId |
+| `run.completed` | completed | summary, complete, exitCode, durationMs |
 
-Operation pairing: `op:run` (`run.started` → `run.completed`/`run.failed`),
-`op:page` (`page.started` → `page.completed`), `op:element:<i>`
-(`element.measure.started` → `element.measured`/`element.skipped`),
-`op:evidence:<i>` (`evidence.capture.started` → `evidence.captured`).
-
-A golden test asserts this pairing: **no operation may resolve more than once.** That check
-caught a real modelling bug during development (`page.ready` was originally emitted as a
-second completion of `op:page`).
+Operation ids: `op:run`, `op:viewport:<id>`, `op:page`, `op:element:<viewport>:<index>`,
+`op:evidence:<viewport>:<index>`.
 
 ---
 
-## 4. Determinism guarantees
+## 5. Cross-viewport element identity
 
-1. **Evidence hashes are unchanged by the Studio.** The reference run yields finding
-   `f_167ef3ea78d9` and screenshot
-   `395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d` whether it is started
-   by the CLI with no observer, by the CLI with `--record --capture-page`, or by the Studio
-   UI. Tests assert this on all three paths.
-2. **Normalised reports are byte-identical across runs.** `tests/golden.test.mjs` runs the
-   audit twice and compares both to each other and to
-   `tests/golden/m1-normalized.json`. Volatile fields excluded: `run.id`,
-   `run.startedAt`, `run.durationMs`, `run.nodeVersion`, `run.toolVersion`.
-   The first three are the original M1 contract; the last two are environment/release
-   metadata that legitimately vary.
-3. **The event sequence is frozen.** `tests/golden/events.json` records type + phase for
-   every event of the reference run.
-4. **Pixel determinism belongs to the browser, not to Node.** `tests/environment.test.mjs`
-   asserts Playwright 1.56.1 and Chromium `141.0.7390.37`, and that the running Node is
-   inside `engines.node`. Exact pixel equality is a guarantee **under that reference
-   environment only** — a note that matters for arbitrary dynamic websites.
+`src/identity.ts` derives a key for every matched element:
+
+| Precedence | Key | `identity.kind` | `stable` |
+| --- | --- | --- | --- |
+| 1 | `id:<id>` | `id` | true |
+| 2 | `testid:<value>` | `testid` | true |
+| 3 | `name:<value>` | `name` | true |
+| 4 | `aria-label:<value>` | `aria-label` | true |
+| 5 | `structural:<selector>` | `structural` | false |
+
+Two matched elements in the same viewport with the same key are both marked
+`ambiguous: true` and are **never merged**. An element present at one width and absent at
+another appears as `skipped` (not rendered) or as missing correspondence in the inspector —
+the Studio never infers a pair from position or appearance.
 
 ---
 
-## 5. Replay
+## 6. Report v2
 
-`events.jsonl` is sufficient to reconstruct everything the interface shows:
+```jsonc
+{
+  "schemaVersion": "2",
+  "run": { "id", "startedAt", "durationMs", "complete", "toolchain…", "configSha256" },
+  "summary": { "viewports", "checked", "passed", "failed", "skipped", "errors" },
+  "viewports": [{
+    "id", "label", "width", "height", "deviceScaleFactor",
+    "status": "ok" | "error", "errorCode"?, "errorMessage"?, "url",
+    "snapshot": { "path", "sha256", "documentSize" },
+    "checks": [ … ]
+  }],
+  "checks": [ … ],     // flattened, each with viewportId + elementKey + identity
+  "findings": [ … ]
+}
+```
 
-- findings and their values (`element.measured` + `check.evaluated` + `finding.recorded`)
-- evidence (`evidence.captured` × the PNG on disk, verified by hash)
-- the page surface (`page.captured` × `target/page.png`)
-- progress and stage states (derived from which events have been applied)
-
-`tests/replay.test.mjs` replays a recorded run with **no browser and no network** and asserts
-that the reconstructed findings equal `report.json` field by field, and that every referenced
-artifact hashes to the value in the log.
-
-The client's replay mode is the same projection applied progressively: it walks the event
-list, renders each state, and never re-measures anything. Replay is labelled `REPLAY` in the
-header, in the mode badge, and in the document title bar; live execution is labelled `LIVE`
-with a pulsing indicator. The two can never be confused.
+Schema: [`schemas/report-v2.schema.json`](../schemas/report-v2.schema.json). JSON Schema
+cannot express referential integrity, so `verifyRun()` additionally checks that every check
+belongs to its declared viewport, that every finding exists in `checks`, that snapshot and
+evidence paths are in the manifest **and** under `viewports/<their viewport>/`, and that an
+incomplete run actually reports an error.
 
 ---
 
-## 6. Interface structure
+## 7. Determinism and reference environment
+
+1. Evidence hashes are unchanged by the Studio: `f_167ef3ea78d9` and `395473b2…` for the
+   reference fixture, whether run by the CLI, by the CLI with recording, or through the UI.
+2. Normalised reports are byte-identical across runs; volatile fields excluded:
+   `run.id`, `run.startedAt`, `run.durationMs`, `run.nodeVersion`, `run.toolVersion`.
+3. The event sequence for the reference run is frozen in `tests/golden/events.json`.
+4. Pixel constants are asserted on the reference platform (Windows); on other platforms the
+   structure is asserted and pixel constants are skipped, because rendering differs by OS.
+
+---
+
+## 8. Replay
+
+`events.jsonl` plus the run directory is sufficient to reconstruct everything: findings and
+values, evidence (verified by hash), every viewport snapshot, per-viewport progress, and the
+order in which it happened. `tests/replay.test.mjs` proves this without a browser;
+`tests/studio.test.mjs` proves it **through the interface with the audited site unreachable**.
+
+Playback is labelled `REPLAY` in the badge and caption, cannot be started while a run is
+live, and returns to `RECORDED` when it finishes.
+
+---
+
+## 9. Interface structure
 
 | Region | Purpose | Honesty rule |
 | --- | --- | --- |
-| Header | mode badge, replay, details | the badge reflects the run's actual state |
-| Left panel | fixtures, recorded runs | only real fixtures and real run directories |
-| Stage | the audited page, boxes, measurement bracket, expected line, delta chip | every pixel of the page comes from `target/page.png`; every box comes from `element.measured` |
-| Inspector | expected vs measured, status, evidence, geometry | values are event payloads verbatim; missing data renders as `—` |
-| Execution strip | Load · Match · Measure · Evaluate · Evidence · Complete | segment states derived from events; `Evidence` reads *skipped* when nothing failed |
-| Progress | `n / m steps` or an honest indeterminate state | denominator appears only when the element total is known (`element.matched.total`) |
-| Timeline | one tick per event, playhead, transport | clicking a tick seeks and focuses the event's element |
-| Details | raw event payload, artifact hashes, verification problems | progressive disclosure; hidden by default |
+| Header | mode badge, **Focus / Compare**, replay, details | the badge reflects the real run state |
+| Left | fixture, **viewport configuration**, findings, recorded runs | only real fixtures, real viewports, real findings |
+| Stage | device frame(s) showing captured snapshots with element overlays and annotations | pixels come from captured PNGs; boxes come from `element.measured` |
+| Inspector | the selected element **across all viewports**, consistency verdict, evidence | values are event payloads; absence renders as "not matched", never as a guess |
+| Footer | per-viewport progress chips, overall progress, timeline, transport | progress is completed work over planned work |
 
-### Motion
+### Viewports and comparison
 
-Motion communicates spatial and temporal relationships, never activity that is not
-happening:
+- **Focus mode** shows one viewport at a time. Switching viewports resizes the frame with a
+  coordinated transition and keeps the selected element selected — the camera animation moves
+  to that element's position in the new snapshot.
+- **Compare mode** shows every captured viewport side by side, each scaled to fill its own
+  cell, with the selected element highlighted in each frame where it exists.
+- Transitions only ever cross-fade **two real captured frames**. No imagery is interpolated;
+  the frame animation is chrome, the images are evidence.
+- `prefers-reduced-motion` removes every transition while keeping the layout identical.
 
-- camera pan/zoom to the element the engine just measured (620 ms ease-out);
-- highlight boxes and the dimension bracket appear with the observation that produced them;
-- the playhead advances only as events are applied;
-- `prefers-reduced-motion: reduce` removes all of it — the instrument stays fully usable.
+### Execution vs presentation
 
-There is no scanning animation, no looping shimmer on the stage, and no timer that advances
-progress. The only indeterminate animation is the progress bar before the workload is known,
-which is the honest representation of "we do not know the total yet".
-
-### Execution speed vs presentation speed
-
-The engine is never slowed. A fixture audit takes a few hundred milliseconds, so a live run
-is genuinely fast and the interface follows it as fast as it can. Understanding it usually
-requires playback, which is explicit, labelled, and can be paused, stepped and sped up.
+The engine is never slowed. A three-viewport fixture audit takes a few hundred milliseconds,
+so live mode is genuinely fast and the interface follows as fast as it can. Following it at a
+human pace is what playback is for.
 
 ---
 
-## 7. Failure handling
+## 10. Failure handling
 
 | Situation | Behaviour |
 | --- | --- |
-| Page load fails (e.g. 404) | `error.raised` (`load_failed`) + `run.failed`; no report; the Studio shows the failure in the strip and the stage note |
-| Ambiguous selector | `error.raised` (`selector_ambiguous`) + `run.failed`; exit 2 |
-| Engine process dies mid-run | no `run.completed`, no manifest → status `interrupted`, banner explains that the recording ends where the engine stopped |
-| SSE client disconnects | server keeps tailing; client reconnects with `Last-Event-ID` and receives only missed events |
-| Duplicate events | client ignores any `seq <= lastSeq` |
-| Event gap | client detects `seq > lastSeq + 1`, refetches the missing range from `/api/runs/:id/events?after=` |
-| Slow client | server drops it above 1 MB of buffered socket data; audit is unaffected |
-| Tampered evidence | manifest verification reports hash mismatch / missing / undeclared artifacts |
+| One viewport fails (load, capture, selector) | that viewport is marked `error` with a code; other viewports keep their checks; `run.complete = false`; exit code 2; the report and manifest are still written |
+| v1 configuration error | legacy behaviour: no report, exit 2 |
+| Engine process dies mid-run | no `run.completed`, no manifest → status `interrupted` |
+| SSE client disconnects | server keeps tailing; client reconnects with `Last-Event-ID` |
+| Duplicate events | client ignores `seq <= lastSeq` |
+| Event gap | client refetches the missing range from `/api/runs/:id/events?after=` |
+| Slow client | dropped above 1 MB of buffered data |
+| Tampered or misplaced artifacts | manifest verification reports hash mismatch, missing/undeclared files, and cross-viewport misplacement |
 
 ---
 
-## 8. HTTP surface
+## 11. HTTP surface
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/health` | liveness + version + fixture origin |
-| `GET /api/fixtures` | the six fixtures with labels and URLs |
-| `GET /api/runs` | recorded runs, newest first |
-| `POST /api/runs` `{fixture}` | starts a real audit; returns `runId` |
-| `GET /api/runs/:id/stream` | SSE: `hello`, then events, then `end` |
-| `GET /api/runs/:id/events?after=n` | event log as JSON (gap recovery, replay) |
+| `GET /api/health` | liveness, version, fixture origin |
+| `GET /api/fixtures` | fixtures **and viewport presets** |
+| `GET /api/runs` | recorded runs with viewport counts |
+| `POST /api/runs` `{fixture, viewports:[{id,label,width,height}]}` | starts a real multi-viewport audit |
+| `GET /api/runs/:id/stream` | SSE: `hello`, events, `end` |
+| `GET /api/runs/:id/events?after=n` | event log (gap recovery, replay) |
 | `GET /api/runs/:id/status` | state, exit code, verification problems |
-| `GET /api/runs/:id/manifest` | artifact manifest |
-| `GET /api/runs/:id/report` | `report.json` |
+| `GET /api/runs/:id/manifest` \| `report` \| `log` | run metadata |
 | `GET /api/runs/:id/files/<path>` | artifact bytes, path-traversal guarded |
-| `GET /api/runs/:id/log` | engine stdout/stderr for the current process |
 
 ---
 
-## 9. Where future capabilities plug in
-
-Nothing in this slice prevents the next phases; each has a defined seam:
+## 12. Where future capabilities plug in
 
 | Future capability | Seam |
 | --- | --- |
-| Multi-page | `run.started.plan.pages[]` already exists; add `pageId` context per page |
-| Multi-viewport | `viewportId` is already on every event; the plan already declares viewports |
-| More components / properties | rules come from a catalog; `element.measured` already carries `property` |
-| Root cause | a new event family (`cause.attributed`) emitted by an analysis layer between L2 and L4 |
+| Multi-page | `plan.pages[]` alongside `plan.viewports[]`; `pageId` already exists on events |
+| More components / properties | rules from a catalog; `element.measured` already carries `property` |
+| Root cause | a new event family (`cause.attributed`) emitted between L2 and L4 |
 | Fixes | a new event family plus `fixes.json`; the Studio adds a corrections region |
-| Baselines | compare two recorded runs by finding id |
-
-The Studio currently renders one page × one viewport because that is what the engine audits;
-the contract does not need to change to support more.
+| Baselines | compare two recorded runs by element key + viewport |
