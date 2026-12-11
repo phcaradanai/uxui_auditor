@@ -6,13 +6,15 @@ component by component and property by property. Then compare the same element a
 see which rule judged each property, and follow the session again later.
 
 The engine inspects **9 component types across 22 measurable properties**, judged only against
-a **confirmed rule catalog**. Nothing is judged without a rule; anything that cannot be
-measured or reliably identified is reported as `unsupported` or `ambiguous`, never as a pass
-and never as a defect.
+a **confirmed rule catalog** — and for every failing property it explains the **CSS cause**: the
+winning declaration, its `file:line`, layer, media condition and variable chain, verified by a
+counterfactual re-measurement in an isolated browser context. Nothing is judged without a rule;
+anything that cannot be measured, identified or attributed is reported as `unsupported`,
+`ambiguous` or `unattributed`, never as a pass and never as a defect.
 
 | | |
 | --- | --- |
-| Engine | Registry-driven measurement per component and property, per viewport, with evidence capture |
+| Engine | Registry-driven measurement per component and property, per viewport, with evidence capture and CDP root-cause attribution |
 | Studio | Local web workspace: viewport frames, overlays, cross-viewport inspector, timeline, replay |
 | Event log | Append-only, versioned, gap-free; the interface is a projection of it |
 | Guarantees | Stable finding identity, byte-identical normalised reports, hashed, viewport-scoped evidence |
@@ -63,6 +65,11 @@ watch the same recorded session at a readable pace.
   and animates the frame between captured states — never by interpolating imagery.
 - **Jump from a finding to its evidence** at the viewport where it occurs.
 - **Replay a recorded session offline**, scrub it, step through it, change the speed.
+- **Understand why it is wrong.** Select a finding and the inspector explains the cause: the
+  declaration that won, where it lives, its cascade context, the counterfactual that proves it,
+  and every other finding it explains.
+- **Follow the session in chapters** — Run → Viewport → Component → Element → Finding → Cause —
+  instead of scrubbing thousands of raw events.
 - **Verify integrity.** The Details panel lists every artifact with its size and any
   verification problems, including evidence filed under the wrong viewport.
 
@@ -121,10 +128,10 @@ npm run probe:responsive                    # independent measurement at 375 / 7
 ## Testing
 
 ```sh
-npm test               # 55 tests: engine, config migration v1→v3, properties, catalog,
-                       # events, manifest, replay, responsive, workshop, Studio integration
+npm test               # 63 tests: engine, config migration v1→v4, properties, catalog,
+                       # root cause, events, manifest, replay, responsive, workshop, Studio
 npm run test:golden    # golden regression only
-npm run demo           # capture screenshots and the screen recording in evidence/phase3/
+npm run demo           # capture screenshots and the screen recording in evidence/phase4/
 ```
 
 The suite covers the measurement contract and the M1 regression matrix; config v1→v2→v3
@@ -161,8 +168,8 @@ runs/           recorded runs (gitignored)
 
 ## Known limitations (Phase 2)
 
-One page, one component (`Input`), one property (`height`), one confirmed rule — audited at
-up to six configurable viewports. No multi-page auditing, crawling, component catalogs, CSS
-root-cause attribution, automated fixes, authentication or cloud. No navigation or control in
+One page, nine components, 22 properties, three viewports. Attribution covers failing checks
+only, is bounded per run, and reports `unsupported` for layout-derived values rather than
+decomposing them. No multi-page auditing, crawling, automated fixes, authentication or cloud. No navigation or control in
 the interface implies those capabilities. Pixel-level equality is a reference-environment
 guarantee, not a claim about arbitrary dynamic sites. See `PRODUCT_BIBLE.md` §6.

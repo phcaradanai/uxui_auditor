@@ -377,3 +377,86 @@ v2 recording still replays unchanged.
 
 The generic element box remains only as context for the selected element; it is never the
 explanation of a property.
+
+---
+
+## 14. Phase 4 — root-cause intelligence
+
+### 14.1 Attribution pipeline
+
+`src/root-cause.ts` (`CauseInspector`) answers *which declaration caused a value* using the
+Chromium DevTools Protocol:
+
+1. `DOM.querySelector` resolves the element's node id from its stable selector.
+2. `CSS.getMatchedStylesForNode` yields inline styles, matched rules (with per-declaration
+   source ranges, specificity, `@layer` chains and `@media` conditions) and inherited styles.
+3. Shorthands are expanded (`padding`, `margin`, `border*`, `border-radius`, `font`,
+   `background`) and `var()` chains resolved against computed custom properties.
+4. Candidates are matched **by value equality** with the computed value — cascade order alone
+   is never treated as proof. A declaration that merely resembles the value is rejected.
+5. The result classifies as `verified`, `partial`, `ambiguous`, `unsupported` (layout-derived)
+   or `unattributed`, and always carries an explanation.
+
+### 14.2 Counterfactual verification
+
+Each cause is re-tested in a **fresh, isolated context**: the winning declaration is replaced
+with the confirmed expectation through `CSS.setStyleTexts` (or `element.style` for inline
+styles) and the property is re-measured. `counterfactual.confirmed` is true only when the
+value moves to the expectation. The audited pages, their snapshots and their evidence are
+never touched.
+
+### 14.3 Cause model (report v4)
+
+```jsonc
+{
+  "id": "c_…",                       // deterministic: kind + declaration position + value
+  "kind": "declared | inline-style | embedded-stylesheet | inherited | user-agent | layout-derived",
+  "attribution": "verified | partial | ambiguous | unsupported | unattributed",
+  "property": "height",
+  "explanation": "height is 36px because of “height: 36px;” at /workshop.css:159:20 in layer “components”.",
+  "declaration": { "text", "value", "resolvedValue", "important", "origin", "layer", "media",
+                   "selector", "specificity", "file", "line", "column", "inline", "embedded", "varChain" },
+  "competing": [ /* every candidate, with matches: true|false */ ],
+  "counterfactual": { "applied", "before", "after", "expected", "confirmed" },
+  "affected": [ { "viewportId", "findingId", "elementKey", "selector", "property", "measured", "expected" } ],
+  "viewports": ["mobile", "tablet", "desktop"],
+  "media": ["(min-width: 1024px)"]
+}
+```
+
+Findings are **grouped, never merged**: each keeps its own id and evidence, and
+`causes[].affected` links them. Cause ids are deterministic across runs.
+
+### 14.4 Contextual component recognition
+
+A catalog component may declare `identify` rules:
+
+```jsonc
+"identify": {
+  "variant": [{ "attribute": "data-variant" },
+              { "className": "btn-primary", "value": "primary" }],
+  "size":    [{ "attribute": "data-size" },
+              { "className": "btn-lg", "value": "lg" }]
+}
+```
+
+Attributes are authoritative and classes/selectors are fallbacks, so an existing application
+can be inspected without markup changes. When an attribute and a class disagree the element
+is `ambiguous` (`classification-ambiguous`): its checks are recorded but never become
+findings.
+
+### 14.5 Diagnosis interface
+
+The inspector answers *why* before *what code*: a plain sentence, then the declaration
+position, selector and badges (layer, `!important`, media, specificity, variable chain,
+counterfactual), then competing declarations and the affected findings behind disclosure.
+
+**Chapters** group the raw event stream as Run ? Viewport ? Component ? Element ? Finding ?
+Cause, with counts, click-to-seek and `«`/`»` transport steps. Every event is preserved; the
+raw timeline remains available.
+
+### 14.6 Event additions
+
+`cause.attributed` (one per cause: kind, attribution, explanation, declaration, competing,
+affected count, viewports, media) and `cause.counterfactual` (per cause). Playback can step to
+them like any other chapter.

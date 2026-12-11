@@ -1,7 +1,7 @@
 # PRODUCT BIBLE — Living Inspection Studio
 
 **Status:** living document. Maintained by every agent that changes this product.
-**Version:** 1.2 (Phase 3 — universal inspection engine) · 2026-12-11
+**Version:** 1.3 (Phase 4 — root-cause intelligence) · 2026-12-11
 **Evidence base:** `PROJECT_REALITY_AUDIT.md`, `FOUNDATION_ASSESSMENT.md`, and the three
 phase reports.
 
@@ -65,7 +65,7 @@ or a demo shell.
 L6  Studio client          projection of events + evidence (never computes results)
 L5  Local server           read-only over run artifacts; SSE event stream
 L4  Event log (canonical)  append-only JSONL, gap-free seq, run-scoped manifest
-L3  Analysis               groups / causes / fixes — NOT IMPLEMENTED YET
+L3  Analysis               CSS root cause (CDP), cause grouping — IMPLEMENTED
 L2  Inspection engine      plan → classify → measure properties → compare against catalog
 L1  Evidence               selector identity, element identity, capture, hashing
 L0  Reference toolchain    Playwright 1.56.1 / Chromium 141.0.7390.37
@@ -102,6 +102,9 @@ L0  Reference toolchain    Playwright 1.56.1 / Chromium 141.0.7390.37
 | I11 | Cross-viewport correspondence is only claimed for stable element keys; ambiguity and absence are reported. | `src/identity.ts` + tests |
 | I12 | **Only a confirmed catalog can produce a finding.** No rule, no judgement — an unruled property is "not inspected", never "pass". | `src/catalog.ts` + coverage |
 | I13 | **An ambiguous identity is never a confirmed defect**, and an unmeasurable property is `unsupported`, never a pass. | engine status model + tests |
+| I14 | **A cause is claimed only when evidence establishes it.** Cascade order is not proof: the declaration's resolved value must equal the computed value, or the result is `unattributed`. A rendered dimension with no declaration is `unsupported`, never attributed to a look-alike. | `src/root-cause.ts` + negative tests |
+| I15 | **Counterfactuals never touch the audited page.** Verification runs in an isolated context; the original snapshots and evidence are immutable. | counterfactual implementation + tests |
+| I16 | **Findings are grouped, never merged.** A shared cause links findings; each keeps its identity, evidence and viewport. | report v4 + grouping tests |
 
 ### Reference environment
 
@@ -149,13 +152,17 @@ L0  Reference toolchain    Playwright 1.56.1 / Chromium 141.0.7390.37
 | D-17 | Variants and sizes are declared by the page (`data-variant`, `data-size`) and scoped in the catalog; a scoped rule replaces the general rule for that property. | Explicit beats inferred, and large/primary variants need their own truth. | 2026-12-11 |
 | D-18 | Ambiguous identity downgrades a failing comparison to `ambiguous`; unmeasurable values become `unsupported`. | Never dress uncertainty as a defect or a pass. | 2026-12-11 |
 | D-19 | Coverage is computed by the engine and states what was **not** inspected. | A green run must not imply a green site. | 2026-12-11 |
+| D-20 | Attribution uses CDP matched styles and is verified by value equality, not by cascade order. | The browser knows the cascade; we only claim what the value proves. | 2026-12-11 |
+| D-21 | Counterfactuals run in isolated contexts and are bounded per run. | Proof without contaminating the evidence it proves. | 2026-12-11 |
+| D-22 | Cause identity is derived from the declaration position and value, so it is stable across runs and shared across affected findings. | Grouping must be reproducible. | 2026-12-11 |
+| D-23 | Component variants may be inferred from classes or selectors when the attribute is absent; conflicting sources make the element ambiguous. | Adopt the instrument without changing the inspected application, without guessing when sources disagree. | 2026-12-11 |
 
 ---
 
 ## 6. Non-goals (Phase 3)
 
 - Multi-page crawling, authentication, cloud, sharing.
-- CSS root-cause attribution (which declaration caused a value).
+- Automated correction: the engine explains causes and never writes source files.
 - Automated fixes or writes to source files.
 - Severity levels, baselines, consistency/warning mode.
 - Any LLM/AI analysis inside the product.
@@ -170,8 +177,9 @@ evidence, and any claim of coverage that the engine cannot support.
 
 ## 7. Roadmap shape (not commitments)
 
-Phases 1–3 established the instrument: one page, real browser rendering, responsive
-viewports, components and properties, all driven by a confirmed catalog. Later phases may
+Phases 1–4 established the instrument: one page, real browser rendering, responsive
+viewports, components and properties driven by a confirmed catalog, and evidence-based CSS
+root causes with verified counterfactuals. Later phases may
 add root-cause attribution, correction, more pages and more rule systems — each only after
 the previous one is verified end to end. The historical M2–M9 briefs remain reference
 material, not an obligation.

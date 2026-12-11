@@ -6,6 +6,44 @@ versioning for the tool.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-11
+
+### Added
+
+- **CSS root-cause attribution** (`src/root-cause.ts`) through the Chromium DevTools Protocol:
+  matched styles with per-declaration source ranges, specificity, `@layer` chains and `@media`
+  conditions; shorthand expansion; `var()` resolution; inheritance walking. Claims are verified
+  by value equality with the computed value, never by cascade order alone.
+- **Counterfactual verification**: the winning declaration is replaced with the confirmed
+  expectation in an isolated browser context and the property re-measured. The audited pages and
+  their evidence are never touched.
+- **Cause model and grouping** (report schema v4): deterministic cause ids derived from the
+  declaration position and value, `affected` findings across elements and viewports, competing
+  declarations, and a counterfactual record. Findings are grouped, never merged.
+- **Attribution classes**: verified, partial, ambiguous, unsupported (layout-derived),
+  unattributed — each with an explanation.
+- **Contextual component recognition**: catalogue components declare `identify` rules using
+  attributes, classes or selectors. Attributes win; conflicting sources make the element
+  `ambiguous` rather than silently resolving it.
+- **Root-cause panel** in the Studio: the explanation first, then the declaration with
+  `file:line:column`, layer/media/specificity/variable badges, the counterfactual result,
+  competing declarations and the affected findings (each navigable).
+- **Chapter playback**: the raw event stream is grouped as Run → Viewport → Component → Element
+  → Finding → Cause, with counts, click-to-seek and chapter stepping — so a 1 500-event
+  recording is navigable without watching every event. Raw events are still preserved.
+- `cause.attributed` and `cause.counterfactual` events.
+
+### Changed
+
+- The workshop now uses cascade layers, a radius token, an embedded stylesheet, an inline style
+  and a shared-cause declaration; it produces 28 findings across 7 verified causes.
+- The Studio runs schema-4 configurations for catalogue fixtures.
+
+### Compatibility
+
+- v1, v2 and v3 configurations still produce their original report versions; the golden
+  regression still yields `f_167ef3ea78d9` and `395473b2…`; existing recordings still replay.
+
 ## [0.4.0] — 2026-12-11
 
 ### Added
