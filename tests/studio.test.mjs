@@ -312,7 +312,7 @@ test('studio: components and properties are inspected with property-specific vis
 
       const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
       const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
-      assert.equal(report.schemaVersion, '3');
+      assert.ok(['3', '4'].includes(report.schemaVersion));
       assert.equal(report.summary.components, 9);
 
       // Components are listed and the coverage statement is the engine's own.
@@ -343,10 +343,10 @@ test('studio: components and properties are inspected with property-specific vis
       };
 
       // Pick the failing button first so several property families are available.
-      await page.locator('.finding-row').first().click();
+      await page.locator('.finding-row', { hasText: 'Button' }).first().click();
       await page.waitForTimeout(600);
       const height = await draw('height');
-      assert.ok(height.bracket > 0, 'height uses a dimension bracket');
+      assert.ok(height && height.bracket > 0, 'height uses a dimension bracket');
       const padding = await draw('padding-left');
       if (padding) {
         assert.ok(padding.region > 0, 'padding uses a box region');
@@ -356,7 +356,7 @@ test('studio: components and properties are inspected with property-specific vis
       // A different component exposes radius and colour visualisations.
       await page.locator('.component-row', { hasText: 'Link' }).click();
       await page.waitForTimeout(400);
-      await page.locator('.finding-row').first().click();
+      await page.locator('.finding-row', { hasText: 'Link' }).first().click();
       await page.waitForTimeout(600);
       const colour = await draw('color');
       assert.ok(colour && colour.swatch > 0, 'colour uses a swatch comparison');
@@ -381,6 +381,73 @@ test('studio: components and properties are inspected with property-specific vis
       await page.locator('#btn-replay').click();
       await page.waitForFunction(() => document.querySelector('#mode-badge').textContent === 'REPLAY', null, { timeout: 5_000 });
       await page.waitForFunction(() => document.querySelector('#mode-badge').textContent !== 'REPLAY', null, { timeout: 120_000 });
+
+      assert.deepEqual(consoleErrors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('studio: a finding can be traced from measurement to CSS cause', { timeout: 240_000 }, async () => {
+  await withStudio(async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    const consoleErrors = [];
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    page.on('pageerror', error => consoleErrors.push('pageerror: ' + error.message));
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await page.locator('.fixture', { hasText: 'Inspection workshop' }).click();
+      await page.locator('#btn-run').click();
+      await page.waitForFunction(
+        () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
+        null, { timeout: 200_000 },
+      );
+      await page.waitForTimeout(2200);
+
+      const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
+      const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
+      assert.equal(report.schemaVersion, '4');
+      assert.equal(report.causes.length, 7);
+      assert.ok(report.causes.every(cause => cause.counterfactual?.confirmed));
+
+      // Selecting a finding exposes why it is wrong, not just how wrong it is.
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(900);
+      assert.equal(await page.locator('.cause').count(), 1, 'the cause panel is shown');
+      const where = (await page.locator('.cause__file').first().textContent()).trim();
+      assert.match(where, /^\/workshop\.(css|html):\d+:\d+$/);
+      const code = (await page.locator('.cause__code').first().textContent()).trim();
+      assert.ok(code.includes(':'), 'the declaration text is shown');
+      const badges = (await page.locator('.cause__badge').allTextContents()).join(' | ');
+      assert.match(badges, /counterfactual ?/, 'counterfactual evidence is visible');
+      assert.match(badges, /specificity/);
+
+      // The explanation is human-readable and precedes the raw evidence.
+      const explanation = (await page.locator('.cause__text').first().textContent()).trim();
+      assert.ok(explanation.length > 40);
+      assert.ok(explanation.includes('because of') || explanation.includes('cannot distinguish'));
+
+      // Competing declarations and affected findings are available, behind disclosure.
+      await page.locator('.cause details').first().click();
+      await page.waitForTimeout(300);
+      const detailsText = await page.locator('.cause').first().textContent();
+      assert.match(detailsText, /Affected findings/);
+
+      // Jumping from the cause to another affected element keeps the same property selected.
+      const propertyBefore = await page.locator('.prop-table tr[aria-selected="true"]').first().getAttribute('data-property');
+      await page.locator('.cause__affected button').last().click();
+      await page.waitForTimeout(800);
+      const propertyAfter = await page.locator('.prop-table tr[aria-selected="true"]').first().getAttribute('data-property');
+      assert.equal(propertyAfter, propertyBefore);
+
+      // Chapters make a large recording navigable without scrubbing every event.
+      const chapters = await page.locator('.chapter').count();
+      assert.ok(chapters > 50, `expected many chapters, saw ${chapters}`);
+      await page.locator('.chapter[data-level="viewport"]').last().click();
+      await page.waitForTimeout(600);
+      assert.ok((await page.locator('#transport-pos').textContent()).includes('/'));
 
       assert.deepEqual(consoleErrors, []);
     } finally {

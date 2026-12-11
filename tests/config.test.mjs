@@ -73,7 +73,7 @@ test('rejects unsupported viewport dimensions, duplicates and unknown fields', (
 test('rejects a schema version it does not know', () => {
   const config = JSON.parse(v2Source);
   config.schemaVersion = '9';
-  assert.throws(() => parseConfig(JSON.stringify(config)), /schemaVersion: expected either "1", "2" or "3"/);
+  assert.throws(() => parseConfig(JSON.stringify(config)), /schemaVersion: expected either "1", "2", "3" or "4"/);
 });
 
 test('a v3 configuration cannot carry inline components', () => {
