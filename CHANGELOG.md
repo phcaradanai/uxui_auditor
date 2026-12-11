@@ -6,6 +6,53 @@ versioning for the tool.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-11
+
+### Added
+
+- **Registry-driven inspection engine.** 22 measurable properties (geometry, box, border,
+  radius, typography, colour) defined once with their semantics, source (rendered vs
+  computed), unit, comparison method and limitations; 9 component types (Input, Button,
+  Select, Textarea, Checkbox, Radio, Link, Card, Prose). Adding a *rule* is configuration.
+- **Versioned rule catalog** (`catalog/*.json`): confirmed-only, component selectors,
+  variant and size scoping, viewport-scoped rules, exclusions, and an optional hash pin.
+  A draft catalog is a configuration error and a hash mismatch refuses to run.
+- **Config schema v3** pointing at a catalog, and **report schema v3** with components,
+  properties, per-property coverage and an explicit coverage statement.
+- **Distinct result statuses**: pass, fail, skipped, unsupported, ambiguous, excluded —
+  plus execution errors. An element with an ambiguous identity is never reported as a
+  confirmed defect.
+- **Coverage model** listing which components and properties were inspected, excluded or
+  unsupported, and which supported properties have no confirmed rule and were therefore
+  **not inspected**.
+- **Inspection workshop**: a production-like responsive page with nine component types, two
+  intentional defects that are consistent across viewports, one desktop-only defect, one
+  unsupported property, one excluded control, two ambiguous radios, and valid variations
+  that must not be reported. Verified by an independent probe (`npm run probe:workshop`).
+- **Property-specific visualisations** in the Studio: dimension brackets, box-model regions,
+  border edge highlighting, corner radius arcs, typography line guides and colour swatch
+  comparisons — the same generic box is no longer used for every property.
+- Component list with per-component status, property table with rule scope badges
+  (base / variant / size / viewport), and cross-viewport comparison of the selected property.
+
+### Changed
+
+- The Studio's inspector now leads with the selected property and lists every applicable
+  rule for the element; coverage text is taken from the engine's report, not recomputed.
+- Timeline ticks are appended incrementally and playback pace adapts to the recording
+  length, so a 1 500-event run stays responsive and finished in reasonable time.
+
+### Fixed
+
+- `[hidden]` now overrides layout rules, so the empty-state overlay no longer intercepts
+  pointer events over the stage.
+- Evidence and snapshot paths are viewport-scoped in schema 3 and verified as such.
+
+### Compatibility
+
+- v1 and v2 configurations, reports, exit codes, finding identity and evidence hashes are
+  unchanged; the golden regression still yields `f_167ef3ea78d9` and `395473b2…`.
+
 ## [0.3.0] — 2026-12-11
 
 ### Added

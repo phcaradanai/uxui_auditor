@@ -1,15 +1,18 @@
 # UX/UI Auditor — Living Inspection Studio
 
 A local-first visual inspection instrument for interface rules. You point it at a page,
-choose the widths that matter, and watch a real browser audit happen at each of them — then
-compare the same element across widths and follow the session again later.
+choose the widths that matter, and watch a real browser audit happen at each of them —
+component by component and property by property. Then compare the same element across widths,
+see which rule judged each property, and follow the session again later.
 
-The engine audits one confirmed rule today: **a regular Input must be 40 CSS px tall at
-every viewport**. The Studio is how you see that happen at mobile, tablet and desktop.
+The engine inspects **9 component types across 22 measurable properties**, judged only against
+a **confirmed rule catalog**. Nothing is judged without a rule; anything that cannot be
+measured or reliably identified is reported as `unsupported` or `ambiguous`, never as a pass
+and never as a defect.
 
 | | |
 | --- | --- |
-| Engine | Deterministic Chromium measurement per viewport, evidence capture, JSON + offline HTML report |
+| Engine | Registry-driven measurement per component and property, per viewport, with evidence capture |
 | Studio | Local web workspace: viewport frames, overlays, cross-viewport inspector, timeline, replay |
 | Event log | Append-only, versioned, gap-free; the interface is a projection of it |
 | Guarantees | Stable finding identity, byte-identical normalised reports, hashed, viewport-scoped evidence |
@@ -63,10 +66,18 @@ watch the same recorded session at a readable pace.
 - **Verify integrity.** The Details panel lists every artifact with its size and any
   verification problems, including evidence filed under the wrong viewport.
 
-Seven fixtures are available. `responsive-checkout` is the responsive one: its layout and one
-field height change with width, with two genuine defects — `#email` is 38 px on mobile only,
-`#full-name` is 41 px on tablet only — and `#company` is hidden on mobile. The other six cover
-the original fixed-height cases.
+Eight fixtures are available. **`workshop`** is the full inspection: nine component types
+judged against a confirmed catalog, with two consistent defects, one desktop-only defect, one
+unsupported property, one excluded control, two ambiguous radios — and valid variations (a
+large button, mobile primary buttons) that must **not** be reported. `responsive-checkout`
+covers layout changes with two viewport-specific field-height defects. The other six cover the
+original fixed-height cases.
+
+The workshop fixture is verified by an independent probe that does not import the engine:
+
+```sh
+npm run probe:workshop     # measures the page with its own Playwright code path
+```
 
 ---
 
@@ -110,18 +121,20 @@ npm run probe:responsive                    # independent measurement at 375 / 7
 ## Testing
 
 ```sh
-npm test               # 38 tests: engine, config migration, events, manifest, replay,
-                       # responsive inspection, report v2 and Studio integration
+npm test               # 55 tests: engine, config migration v1→v3, properties, catalog,
+                       # events, manifest, replay, responsive, workshop, Studio integration
 npm run test:golden    # golden regression only
-npm run demo           # capture the screenshots and screen recording in evidence/phase2/
+npm run demo           # capture screenshots and the screen recording in evidence/phase3/
 ```
 
-The suite covers the measurement contract and the M1 regression matrix; config v1→v2
-migration; the event contract (sequence, identity, pairing); manifest tamper detection
-including cross-viewport misplacement; offline replay equivalence; responsive inspection
-against an independently measured fixture; partial results when one viewport fails; and four
-browser tests that drive the Studio, assert traceability of every displayed value, compare
-viewports, navigate to evidence and replay with the audited site unreachable.
+The suite covers the measurement contract and the M1 regression matrix; config v1→v2→v3
+migration; the property registry and its documented limitations; catalog validation,
+specificity and hash pinning; the event contract (sequence, identity, pairing); manifest
+tamper detection including cross-viewport misplacement; offline replay equivalence; responsive
+inspection against an independently measured fixture; the workshop against an independent
+probe; partial results when a viewport fails; and five browser tests that drive the Studio,
+assert traceability of every displayed value, exercise property-specific visualisations,
+compare viewports and replay with the audited site unreachable.
 
 ### Reference environment
 

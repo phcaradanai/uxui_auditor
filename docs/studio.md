@@ -284,3 +284,96 @@ human pace is what playback is for.
 | Root cause | a new event family (`cause.attributed`) emitted between L2 and L4 |
 | Fixes | a new event family plus `fixes.json`; the Studio adds a corrections region |
 | Baselines | compare two recorded runs by element key + viewport |
+
+---
+
+## 13. Phase 3 — universal inspection (components and properties)
+
+### 13.1 Property registry (`src/properties.ts`)
+
+Every measurable property is defined once:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | `height`, `padding-left`, `border-top-left-radius`, `color`, … (22 supported) |
+| `source` | `rendered` (getBoundingClientRect) or `computed` (getComputedStyle) |
+| `unit` | `px`, `number` (font-weight) or `color` (`#rrggbb`) |
+| `description` / `limitations` | what the value is, and what it cannot tell you — shown in the Studio |
+| `read(snapshot)` | pure extraction from a single browser snapshot |
+| comparison | pixel/number by absolute delta; colour by largest channel distance |
+
+Properties cannot be judged without a rule; the registry only makes them *measurable*.
+
+### 13.2 Rule catalog (`catalog/*.json`)
+
+```jsonc
+{
+  "schemaVersion": "1",
+  "system": "northwind-workshop",
+  "status": "confirmed",              // required; "draft" is a configuration error
+  "confirmedBy": "product-owner",
+  "confirmedAt": "2026-12-11",
+  "exclusions": [{ "match": "[aria-disabled='true']", "reason": "disabled control" }],
+  "components": [{
+    "id": "button", "name": "Button", "match": "button.btn",
+    "rules": [
+      { "id": "button.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+      { "id": "button.lg.height", "property": "height", "expected": 48, "unit": "px", "tolerance": 0, "sizes": ["lg"] },
+      { "id": "button.primary.background", "property": "background-color", "expected": "#2563eb", "unit": "color", "tolerance": 0, "variants": ["primary"] },
+      { "id": "button.primary.mobile.height", "property": "height", "expected": 44, "unit": "px", "tolerance": 0, "variants": ["primary"], "viewports": ["mobile"] }
+    ]
+  }]
+}
+```
+
+Resolution: filter by viewport ? variant ? size, then **the most specific rule wins per
+property** (size beats variant beats base). The page declares its own variant and size with
+`data-variant` and `data-size`; nothing is inferred from class names.
+
+A config may pin the catalog with `"catalog": { "path": "…", "sha256": "…" }`. A mismatch
+aborts before any artifact is written (exit 2).
+
+### 13.3 Config and report v3
+
+Config v3 = `{ schemaVersion: "3", target, viewports, catalog }` — no inline components.
+
+Report v3 adds: `run.catalog`, `summary.{components, unsupported, ambiguous, excluded}`,
+`viewports[].matched/excluded`, `coverage`, and per-check
+`{ componentId, component, variant, size, elementKey, identity, ruleId, property, unit, source }`.
+
+**Statuses:** `pass`, `fail`, `skipped` (not rendered), `unsupported` (not measurable, e.g.
+`line-height: normal` or a transparent background), `ambiguous` (a failing value on an
+element whose identity is ambiguous — recorded, never claimed as a defect). Excluded elements
+are listed in `coverage.excluded`, never as checks. Execution errors stay per viewport.
+
+### 13.4 Coverage
+
+`coverage.statement` is a sentence written by the engine, for example:
+
+> 3 viewports of one page. 9 components matched against 38 confirmed rules. 96 elements
+> inspected. 3 excluded by the catalog. 175 supported properties have no confirmed rule and
+> were NOT inspected.
+
+`coverage.components[]` lists, per component, its ruled properties with counts per status
+and the `unruled` properties — the explicit statement of what was not looked at.
+
+### 13.5 Coverage of the event contract
+
+Phase 3 reuses the v2 event types with richer payloads (`element.matched` carries
+`componentId`/`variant`/`size`; `element.measured` carries `property`/`unit`/`source`), and
+adds `element.excluded`. The envelope becomes `schemaVersion: "3"` for catalog runs. A v1 or
+v2 recording still replays unchanged.
+
+### 13.6 Property visualisations
+
+| Property family | Visualisation |
+| --- | --- |
+| width / height | dimension bracket with caps and a value label |
+| padding / margin | tinted box-model region on the affected side |
+| border width | thick edge bar on the affected side |
+| border radius | corner arc sized to the measured radius |
+| font size / line height / weight | horizontal line guides across the text box |
+| colour / background | swatch pair: measured versus expected |
+
+The generic element box remains only as context for the selected element; it is never the
+explanation of a property.
