@@ -46,9 +46,9 @@ exist but none matches the computed value).
 the confirmed catalog. Current results:
 
 ```
-viewports 3 · components 9 · checks 384 · passed 338 · failed 28 · unsupported 3
+viewports 3 · components 9 · checks 408 · passed 362 · failed 28 · unsupported 3
 ambiguous 15 · excluded 3 · errors 0
-causes 7 · verified 6 · partial 0 · ambiguous 0 · unsupported 0 · unattributed 0
+causes 7 · verified 7 · ambiguous 0 · unsupported 0 · unattributed 0
 grouped findings 28 · counterfactuals confirmed 7/7
 ```
 
