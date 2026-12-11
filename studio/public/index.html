@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living Inspection Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-mode="idle">
+  <header class="chrome" role="banner">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1 class="chrome__title">UX/UI AUDITOR <span>— INSPECTION STUDIO</span></h1>
+    <div class="chrome__right">
+      <span class="mode" id="mode-badge" data-mode="idle" role="status" aria-live="polite">IDLE</span>
+      <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
+      <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Details</button>
+    </div>
+  </header>
+
+  <main class="shell" role="main">
+    <aside class="panel panel--left" aria-label="Fixtures and recorded runs">
+      <section class="block">
+        <h2 class="panel__title">Fixtures</h2>
+        <ul class="fixture-list" id="fixture-list"></ul>
+        <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
+        <p class="hint" id="fixture-hint">Loading fixtures…</p>
+      </section>
+      <section class="block block--runs">
+        <h2 class="panel__title">Recorded runs</h2>
+        <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
+      </section>
+    </aside>
+
+    <section class="stage-wrap" aria-label="Inspected interface">
+      <div class="stage-head">
+        <span class="stage-head__id" id="stage-id">DESKTOP · 1280 × 800</span>
+        <span class="stage-head__sub" id="stage-sub">No audit has run</span>
+      </div>
+      <div class="stage" id="stage">
+        <div class="page-layer" id="page-layer">
+          <img id="page-image" alt="Browser-rendered snapshot of the audited page" hidden>
+        </div>
+        <div class="overlay-layer" id="overlay-layer" aria-hidden="true"></div>
+        <div class="stage-empty" id="stage-empty">
+          <p class="stage-empty__title">Nothing inspected yet</p>
+          <p class="stage-empty__body">Choose a fixture and run an audit. The Studio drives a real
+            Chromium session and shows you the page it actually rendered.</p>
+        </div>
+        <div class="stage-note" id="stage-note" hidden></div>
+      </div>
+      <div class="caption" id="caption" aria-live="polite"></div>
+    </section>
+
+    <aside class="panel panel--right" aria-label="Inspector">
+      <h2 class="panel__title">Inspector</h2>
+      <div id="inspector" class="inspector">
+        <p class="empty">No element selected.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="timeline" role="contentinfo">
+    <div class="stages" id="stages" aria-label="Execution stages"></div>
+    <div class="progress" id="progress" data-state="idle">
+      <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+      <span class="progress__label" id="progress-label">idle</span>
+    </div>
+    <div class="rail-wrap">
+      <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
+           aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div class="transport">
+        <button class="icon" id="btn-prev" type="button" title="Previous event" aria-label="Previous event">◀</button>
+        <button class="icon icon--play" id="btn-play" type="button" title="Play recorded run" aria-label="Play recorded run">▶</button>
+        <button class="icon" id="btn-next" type="button" title="Next event" aria-label="Next event">▶|</button>
+        <label class="speed">Speed
+          <select id="speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <span class="transport__pos" id="transport-pos">0 / 0</span>
+      </div>
+    </div>
+  </footer>
+
+  <section class="details" id="details-panel" hidden aria-label="Technical details">
+    <div class="details__head">
+      <h2>Run details</h2>
+      <button class="ghost" id="btn-details-close" type="button">Close</button>
+    </div>
+    <div class="details__grid">
+      <div>
+        <h3>Last event</h3>
+        <pre id="details-event" class="code">—</pre>
+      </div>
+      <div>
+        <h3>Artifacts</h3>
+        <div id="details-artifacts" class="artifacts"><p class="empty">No run loaded.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
