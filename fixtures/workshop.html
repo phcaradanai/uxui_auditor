@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Northwind checkout — inspection workshop</title>
   <link rel="stylesheet" href="workshop.css">
+  <style>
+    /* Intentional: the terms checkbox is narrow, declared in an embedded stylesheet. */
+    #terms { width: 16px; }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -51,7 +55,7 @@
       <input class="field" id="full-name" name="full-name" type="text" autocomplete="name">
 
       <label class="prose" for="country">Country</label>
-      <select class="field" id="country" name="country">
+      <select class="field" id="country" name="country" style="height: 38px">
         <option>Thailand</option>
         <option>Singapore</option>
       </select>
@@ -72,7 +76,9 @@
       <div></div>
 
       <button class="btn btn-primary" id="submit" data-variant="primary" type="submit">Place order</button>
+      <button class="btn btn-primary" id="inferred-cta" type="button">Inferred primary</button>
       <button class="btn btn-secondary" id="save" data-variant="secondary" type="button">Save draft</button>
+      <button class="btn btn-secondary" id="legacy-cta" data-variant="primary" type="button">Legacy action</button>
 
       <input class="field" id="locked" aria-disabled="true" value="Locked field" readonly>
     </form>

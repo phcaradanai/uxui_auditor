@@ -1,167 +1,185 @@
-/* Inspection workshop — a production-like page whose confirmed design rules are in
-   catalog/workshop.json. A few inconsistencies are intentional; most elements are correct,
-   and some are *valid variations* that must not be reported. */
+/* Inspection workshop — a production-like page whose confirmed design rules live in
+   catalog/workshop.json. Deliberately uses cascade layers, tokens, custom properties,
+   an embedded stylesheet and an inline style so that root-cause attribution has real
+   work to do. A few inconsistencies are intentional; most elements are correct, and some
+   are valid variations that must not be reported. */
 
-:root {
-  --ink: #1e293b;
-  --muted: #475569;
-  --line: #cbd5e1;
-  --soft: #e2e8f0;
-  --brand: #2563eb;
-  --surface: #ffffff;
-  --canvas: #f1f5f9;
+@layer tokens, base, components;
+
+@layer tokens {
+  :root {
+    /* Intentional: the card radius token is 2 px under the confirmed value. */
+    --radius-card: 10px;
+    --field-height: 40px;
+
+    --ink: #1e293b;
+    --muted: #475569;
+    --line: #cbd5e1;
+    --soft: #e2e8f0;
+    --brand: #2563eb;
+    --surface: #ffffff;
+    --canvas: #f1f5f9;
+  }
 }
 
-* { box-sizing: border-box; }
+@layer base {
+  * { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 15px;
-  line-height: 24px;
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--soft);
+  }
+
+  .brand {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .site-header nav { display: flex; align-items: center; gap: 16px; }
+
+  .link {
+    font-size: 15px;
+    line-height: 24px;
+    color: var(--brand);
+    text-decoration: none;
+  }
+  .link:hover { text-decoration: underline; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 56px; }
+
+  .hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 36px; }
+
+  .prose {
+    margin: 0 0 14px;
+    font-size: 15px;
+    line-height: 24px;
+    color: var(--muted);
+  }
+
+  /* Intentional: this paragraph leaves line-height to the browser. */
+  #hero-note { line-height: normal; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 26px 0;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .card h2 { margin: 0; font-size: 18px; line-height: 26px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary { background-color: var(--brand); color: #ffffff; }
+  .btn-secondary { background-color: #e2e8f0; color: #1e293b; }
+
+  .form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--soft);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .field {
+    height: var(--field-height);
+    width: 100%;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 15px;
+    font-family: inherit;
+  }
+
+  textarea.field {
+    height: 96px;
+    padding: 10px 12px;
+    line-height: 24px;
+    resize: vertical;
+  }
+
+  .choice { width: 18px; height: 18px; margin: 0; }
+  .choice--sm { width: 16px; height: 16px; }
+
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
+  .choice-row { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+
+  .footer {
+    padding: 20px 24px 40px;
+    border-top: 1px solid var(--soft);
+    color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .card-grid { grid-template-columns: minmax(0, 1fr); }
+    .form { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--soft);
-}
+@layer components {
+  /* Intentional: every secondary button is 4 px short. One declaration, two elements. */
+  .btn-secondary { height: 36px; }
 
-.brand {
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
+  /* Valid variation: the large button keeps its own height (declared after the rule above). */
+  .btn-lg { height: 48px; padding: 0 20px; }
 
-.site-header nav { display: flex; align-items: center; gap: 16px; }
+  /* Intentional: this card is 4 px tight on the left; an id beats the .card padding. */
+  #card-team { padding-left: 16px; }
 
-.link {
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--brand);
-  text-decoration: none;
-}
-.link:hover { text-decoration: underline; }
+  /* Intentional: the footer link uses a colour outside the system. */
+  #footer-link { color: #7c3aed; }
 
-main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 56px; }
+  /* Intentional: only at desktop width does the email field use the wrong radius. */
+  @media (min-width: 1024px) {
+    #email {
+      border-top-left-radius: 6px;
+      border-top-right-radius: 6px;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
+    }
+  }
 
-.hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 36px; }
-
-.prose {
-  margin: 0 0 14px;
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--muted);
-}
-/* Intentional: this paragraph leaves line-height to the browser. */
-#hero-note { line-height: normal; }
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 26px 0;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.card h2 { margin: 0; font-size: 18px; line-height: 26px; }
-
-/* Intentional: this card is 4 px tight on the left. */
-.card--tight { padding-left: 16px; }
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn-primary { background-color: var(--brand); color: #ffffff; }
-.btn-secondary { background-color: #e2e8f0; color: #1e293b; }
-
-/* Valid variation: a large button follows its own rule, not the regular height. */
-.btn-lg { height: 48px; padding: 0 20px; }
-
-/* Intentional: this button is 4 px short. */
-#basic-cta { height: 36px; }
-
-.form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.field {
-  height: 40px;
-  width: 100%;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 15px;
-  font-family: inherit;
-}
-
-textarea.field {
-  height: 96px;
-  padding: 10px 12px;
-  line-height: 24px;
-  resize: vertical;
-}
-
-/* Intentional: only at desktop width does the email field use the wrong radius. */
-@media (min-width: 1024px) {
-  #email { border-top-left-radius: 6px; border-top-right-radius: 6px;
-           border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
-}
-
-.choice { width: 18px; height: 18px; margin: 0; }
-/* Intentional: the second radio in the group is 2 px small. */
-.choice--sm { width: 16px; height: 16px; }
-
-fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
-.choice-row { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-
-.footer {
-  padding: 20px 24px 40px;
-  border-top: 1px solid var(--soft);
-  color: var(--muted);
-}
-/* Intentional: the footer link uses a colour outside the system. */
-#footer-link { color: #7c3aed; }
-
-@media (max-width: 900px) {
-  .card-grid { grid-template-columns: minmax(0, 1fr); }
-  .form { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Valid viewport-scoped variation: primary buttons are 44 px tall on mobile,
-   and the catalog has a mobile-only rule that says exactly that. */
-@media (max-width: 480px) {
-  .btn-primary { height: 44px; }
-  main { padding: 20px 16px 40px; }
+  /* Valid viewport-scoped variation: primary buttons are 44 px tall on mobile. */
+  @media (max-width: 480px) {
+    .btn-primary { height: 44px; }
+    main { padding: 20px 16px 40px; }
+  }
 }

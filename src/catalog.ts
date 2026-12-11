@@ -20,11 +20,23 @@ export interface CatalogRule {
   description?: string;
 }
 
+export interface IdentifyRule {
+  /** Read the value from this attribute. */
+  attribute?: string;
+  /** Infer this value when the element has this class. */
+  className?: string;
+  /** Infer this value when the element matches this selector. */
+  selector?: string;
+  value?: string;
+}
+
 export interface CatalogComponent {
   id: string;
   name: string;
   match: string;
   description?: string;
+  /** How to read variants and sizes from the markup, in priority order. */
+  identify?: { variant?: IdentifyRule[]; size?: IdentifyRule[] };
   rules: CatalogRule[];
 }
 
@@ -77,6 +89,30 @@ function parseExpected(value: unknown, unit: PropertyUnit, path: string): number
   return value;
 }
 
+function parseIdentifyRules(value: unknown, path: string): IdentifyRule[] {
+  if (!Array.isArray(value) || value.length === 0) invalid(path, 'a nonempty array of rules');
+  return value.map((entry, index) => {
+    const rulePath = `${path}[${index}]`;
+    const rule = object(entry, rulePath, ['attribute', 'className', 'selector', 'value']);
+    const parsed: IdentifyRule = {};
+    if (rule.attribute !== undefined) parsed.attribute = nonempty(rule.attribute, `${rulePath}.attribute`);
+    if (rule.className !== undefined) parsed.className = nonempty(rule.className, `${rulePath}.className`);
+    if (rule.selector !== undefined) parsed.selector = nonempty(rule.selector, `${rulePath}.selector`);
+    if (rule.value !== undefined) parsed.value = nonempty(rule.value, `${rulePath}.value`);
+    const sources = [parsed.attribute, parsed.className, parsed.selector].filter(Boolean).length;
+    if (sources !== 1) invalid(rulePath, 'exactly one of attribute, className or selector');
+    if (!parsed.attribute && !parsed.value) invalid(`${rulePath}.value`, 'a value for a class or selector rule');
+    return parsed;
+  });
+}
+
+function parseIdentify(value: unknown, path: string): { variant?: IdentifyRule[]; size?: IdentifyRule[] } {
+  const record = object(value, path, ['variant', 'size']);
+  const result: { variant?: IdentifyRule[]; size?: IdentifyRule[] } = {};
+  if (record.variant !== undefined) result.variant = parseIdentifyRules(record.variant, `${path}.variant`);
+  if (record.size !== undefined) result.size = parseIdentifyRules(record.size, `${path}.size`);
+  return result;
+}
 export function parseCatalog(source: string): Catalog {
   let parsed: unknown;
   try {
@@ -96,7 +132,7 @@ export function parseCatalog(source: string): Catalog {
   const ids = new Set<string>();
   const components: CatalogComponent[] = componentsRaw.map((entry, index) => {
     const path = `components[${index}]`;
-    const component = object(entry, path, ['id', 'name', 'match', 'description', 'rules']);
+    const component = object(entry, path, ['id', 'name', 'match', 'description', 'identify', 'rules']);
     const id = nonempty(component.id, `${path}.id`);
     if (!/^[a-z][a-z0-9-]*$/.test(id)) invalid(`${path}.id`, 'a lowercase id');
     if (ids.has(id)) invalid(`${path}.id`, 'a unique component id');
@@ -146,6 +182,9 @@ export function parseCatalog(source: string): Catalog {
       match: nonempty(component.match, `${path}.match`),
       ...(component.description !== undefined
         ? { description: nonempty(component.description, `${path}.description`) }
+        : {}),
+      ...(component.identify !== undefined
+        ? { identify: parseIdentify(component.identify, `${path}.identify`) }
         : {}),
       rules,
     };
