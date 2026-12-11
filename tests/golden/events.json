@@ -1,0 +1,74 @@
+[
+  {
+    "type": "run.started",
+    "phase": "started"
+  },
+  {
+    "type": "page.started",
+    "phase": "started"
+  },
+  {
+    "type": "browser.ready",
+    "phase": "instant"
+  },
+  {
+    "type": "page.ready",
+    "phase": "instant"
+  },
+  {
+    "type": "page.captured",
+    "phase": "instant"
+  },
+  {
+    "type": "element.matched",
+    "phase": "instant"
+  },
+  {
+    "type": "element.matched",
+    "phase": "instant"
+  },
+  {
+    "type": "element.measure.started",
+    "phase": "started"
+  },
+  {
+    "type": "element.measured",
+    "phase": "completed"
+  },
+  {
+    "type": "check.evaluated",
+    "phase": "instant"
+  },
+  {
+    "type": "evidence.capture.started",
+    "phase": "started"
+  },
+  {
+    "type": "evidence.captured",
+    "phase": "completed"
+  },
+  {
+    "type": "finding.recorded",
+    "phase": "instant"
+  },
+  {
+    "type": "element.measure.started",
+    "phase": "started"
+  },
+  {
+    "type": "element.measured",
+    "phase": "completed"
+  },
+  {
+    "type": "check.evaluated",
+    "phase": "instant"
+  },
+  {
+    "type": "page.completed",
+    "phase": "completed"
+  },
+  {
+    "type": "run.completed",
+    "phase": "completed"
+  }
+]
