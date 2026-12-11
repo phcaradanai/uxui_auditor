@@ -7,12 +7,15 @@ import { test } from 'node:test';
 import { chromium } from 'playwright';
 
 /**
- * Studio integration: drives the real interface in a real browser and checks that every
- * value shown is traceable to engine output. This is the acceptance test for the Phase 1
- * experience, not a unit test of the client code.
+ * Studio integration — responsive session, driven through the real interface.
+ *
+ * This is the acceptance test for the Phase 2 experience: a genuine multi-viewport audit,
+ * followed live, compared across widths, navigated from finding to evidence, and replayed.
  */
-const PORT = 4412;
+const PORT = 4413;
 const BASE = `http://127.0.0.1:${PORT}`;
+const REFERENCE_PLATFORM = process.platform === 'win32';
+const GOLDEN_SCREENSHOT = '395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d';
 
 async function waitForHealth(timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;
@@ -46,7 +49,17 @@ async function withStudio(callback) {
   }
 }
 
-test('studio: a user can run a real audit and read it without touching JSON', { timeout: 120_000 }, async () => {
+async function runResponsiveAudit(page) {
+  await page.locator('.fixture', { hasText: 'Responsive checkout' }).click();
+  await page.locator('#btn-run').click();
+  await page.waitForFunction(
+    () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
+    null, { timeout: 120_000 },
+  );
+  await page.waitForTimeout(1200);
+}
+
+test('studio: a real multi-viewport audit can be followed, compared and replayed', { timeout: 180_000 }, async () => {
   await withStudio(async () => {
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -56,79 +69,224 @@ test('studio: a user can run a real audit and read it without touching JSON', { 
 
     try {
       await page.goto(BASE, { waitUntil: 'networkidle' });
-      assert.equal(await page.locator('.fixture').count(), 6, 'all fixtures are offered');
+      assert.equal(await page.locator('.fixture').count(), 7);
+      assert.equal(await page.locator('.viewport-row').count(), 3, 'viewports are configurable');
       assert.equal(await page.locator('#mode-badge').textContent(), 'IDLE');
 
-      await page.locator('.fixture', { hasText: 'Baseline' }).click();
-      await page.locator('#btn-run').click();
+      await runResponsiveAudit(page);
+      assert.equal(await page.locator('#mode-badge').textContent(), 'RECORDED');
 
-      // The run is driven by the interface, not the CLI.
-      await page.waitForFunction(
-        () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
-        null, { timeout: 60_000 },
-      );
-
-      assert.equal(await page.locator('#page-image').isVisible(), true, 'the real page snapshot is displayed');
-      const runId = await page.evaluate(async () => {
-        const response = await fetch('/api/runs');
-        const data = await response.json();
-        return data.runs[0].runId;
-      });
+      const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
       const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
       const events = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/events`)).json(), runId);
 
-      // The connected surface: page, boxes, measurement, inspector.
-      assert.equal(report.findings.length, 1);
-      const boxes = await page.locator('.box').count();
-      assert.equal(boxes, report.checks.length, 'one overlay per measured element');
-
-      // Criterion: observing through the Studio does not change what the engine measured.
-      assert.equal(report.findings[0].id, 'f_167ef3ea78d9', 'finding identity survives the Studio path');
-      assert.equal(
-        report.findings[0].screenshot.sha256,
-        '395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d',
-        'evidence hash survives the Studio path',
+      // --- the run really was responsive
+      assert.equal(report.schemaVersion, '2');
+      assert.deepEqual(report.summary, { viewports: 3, checked: 12, passed: 9, failed: 2, skipped: 1, errors: 0 });
+      assert.deepEqual(
+        report.findings.map(finding => `${finding.viewportId}:${finding.selector}=${finding.actual.value}`).sort(),
+        ['mobile:#email=38', 'tablet:#full-name=41'],
+        'one defect in mobile only, one in tablet only',
       );
-      assert.deepEqual(report.summary, { checked: 2, passed: 1, failed: 1, skipped: 0 });
 
-      const measuredText = await page.locator('.value--measured .value__num').textContent();
-      assert.equal(measuredText.trim(), `${report.findings[0].actual.value.toFixed(2)}px`);
+      // --- per-viewport progress is visible and derived from events
+      assert.equal(await page.locator('.vp-chip').count(), 3);
+      assert.equal(await page.locator('#progress-label').textContent(), '3 / 3 viewports');
 
-      const expectedText = await page.locator('.value--expected .value__num, .value:not(.value--measured) .value__num').first().textContent();
-      assert.equal(expectedText.trim(), `${report.findings[0].expected.value.toFixed(2)}px`);
+      // --- the stage shows one inspected viewport at a time, with its real snapshot
+      assert.equal(await page.locator('.device').count(), 1);
+      assert.equal(await page.locator('#page-image, .device img.shot').first().isVisible(), true);
+      const activeViewport = await page.locator('.device .vp-badge').textContent();
+      assert.ok(['Mobile', 'Tablet', 'Desktop'].includes(activeViewport));
 
-      // Traceability: every overlay is backed by a matched selector in the event log.
-      const chips = await page.locator('.box__chip').allTextContents();
-      const matched = events.events
-        .filter(event => event.type === 'element.matched')
-        .map(event => event.payload.selector);
-      for (const chip of chips) assert.ok(matched.includes(chip), `overlay ${chip} has no element.matched event`);
+      // --- the finding list leads to the defect and its evidence
+      assert.equal(await page.locator('.finding-row').count(), 2);
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('.device .vp-badge').textContent(), 'Mobile');
+      assert.equal(await page.locator('.evidence img').count(), 1, 'evidence is reachable from the finding');
 
-      // Progress is derived from real work, not a timer.
-      assert.equal(await page.locator('#progress-label').textContent(), '8 / 8 steps');
+      // --- the inspector compares the same element across viewports
+      const values = await page.locator('.vp-table td.vp-value').allTextContents();
+      assert.deepEqual(values.map(value => value.trim()), ['38.00 px', '40.00 px', '40.00 px']);
+      assert.match(await page.locator('.consistency').textContent(), /Fails in Mobile only/);
 
-      // Evidence is inspectable in place.
-      assert.equal(await page.locator('.evidence img').count(), 1);
+      // --- compare view shows every captured viewport side by side
+      await page.locator('#view-compare').click();
+      await page.waitForTimeout(1100);
+      assert.equal(await page.locator('.device').count(), 3);
+      const frames = await page.evaluate(() => {
+        const stage = document.querySelector('#stage').getBoundingClientRect();
+        return [...document.querySelectorAll('.device')].map((device) => {
+          const rect = device.getBoundingClientRect();
+          return {
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            inside: rect.top >= stage.top - 1 && rect.bottom <= stage.bottom + 1,
+          };
+        });
+      });
+      assert.ok(frames.every(frame => frame.inside), 'every frame fits the stage');
+      assert.ok(frames[0].height > frames[2].height, 'the mobile frame is taller than the desktop frame');
 
-      // Recorded playback is explicitly labelled and can be replayed.
+      // --- switching back to focus restores a single viewport
+      await page.locator('#view-focus').click();
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('.device').count(), 1);
+
+      // --- switching viewports keeps the same element selected
+      const selectedBefore = await page.locator('.insp-sub').textContent();
+      await page.locator('.vp-chip').nth(2).click();
+      await page.waitForTimeout(900);
+      assert.equal(await page.locator('.device .vp-badge').textContent(), 'Desktop');
+      assert.equal(await page.locator('.insp-sub').textContent(), selectedBefore);
+
+      // --- traceability: every reported check exists in the event stream
+      for (const check of report.checks) {
+        const matched = events.events.find(event =>
+          event.type === 'element.matched'
+          && event.viewportId === check.viewportId
+          && event.payload.selector === check.selector);
+        assert.ok(matched, `no matched event for ${check.viewportId}:${check.selector}`);
+        assert.equal(matched.payload.elementKey, check.elementKey);
+        if (check.status !== 'skipped') {
+          const measured = events.events.find(event =>
+            event.type === 'element.measured'
+            && event.viewportId === check.viewportId
+            && event.payload.selector === check.selector);
+          assert.equal(measured.payload.actual.value, check.actual.value);
+        }
+      }
+
+      // --- playback is labelled and returns to the recorded state
       await page.locator('#btn-replay').click();
-      await page.waitForFunction(
-        () => document.querySelector('#mode-badge').textContent === 'REPLAY',
-        null, { timeout: 5_000 },
-      );
-      await page.waitForFunction(
-        () => document.querySelector('#mode-badge').textContent !== 'REPLAY',
-        null, { timeout: 30_000 },
-      );
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent === 'REPLAY', null, { timeout: 5_000 });
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent !== 'REPLAY', null, { timeout: 60_000 });
 
-      // Technical detail is available but hidden by default.
+      // --- technical detail is one deliberate action away
       assert.equal(await page.locator('#details-panel').isHidden(), true);
       await page.locator('#btn-details').click();
-      assert.equal(await page.locator('#details-panel').isVisible(), true);
-      const details = await page.locator('#details-event').textContent();
-      assert.ok(details.includes('"type"'), 'raw event payload is exposed on demand');
+      const artifacts = await page.locator('.artifact').count();
+      assert.ok(artifacts >= 8, 'every viewport snapshot and evidence file is listed');
+      await page.locator('#btn-details-close').click();
 
       assert.deepEqual(consoleErrors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('studio: a recorded session replays with the target site unreachable', { timeout: 180_000 }, async () => {
+  await withStudio(async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await runResponsiveAudit(page);
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(800);
+      const recordedValues = (await page.locator('.vp-table td.vp-value').allTextContents()).map(value => value.trim());
+      const recordedViewport = await page.locator('.device .vp-badge').textContent();
+      assert.deepEqual(recordedValues, ['38.00 px', '40.00 px', '40.00 px']);
+
+      // Cut the audited site off entirely: replay must not need it.
+      await page.route('**://127.0.0.1:4173/**', route => route.abort());
+      await page.reload({ waitUntil: 'networkidle' });
+
+      await page.locator('.run-item').first().click();
+      await page.waitForTimeout(1400);
+      assert.equal(await page.locator('#mode-badge').textContent(), 'RECORDED');
+      assert.equal(await page.locator('.device').count(), 1);
+      assert.equal(await page.locator('.device img.shot').first().isVisible(), true, 'snapshot is served from the run directory');
+      assert.equal(await page.locator('.finding-row').count(), 2, 'findings come from the recording');
+
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(900);
+      assert.equal(await page.locator('.device .vp-badge').textContent(), recordedViewport);
+      assert.deepEqual(
+        (await page.locator('.vp-table td.vp-value').allTextContents()).map(value => value.trim()),
+        recordedValues,
+        'replayed values equal the recorded ones',
+      );
+
+      // Full playback of the recorded session, still with the site unreachable.
+      await page.locator('#btn-replay').click();
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent === 'REPLAY', null, { timeout: 5_000 });
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent !== 'REPLAY', null, { timeout: 90_000 });
+      assert.equal(await page.locator('.device').count(), 1);
+      assert.ok((await page.locator('.box').count()) >= 1, 'the stage still shows measured elements');
+
+      // Missing evidence is surfaced, not hidden.
+      const problems = await page.evaluate(async () => {
+        const runs = (await (await fetch('/api/runs')).json()).runs;
+        const status = await (await fetch(`/api/runs/${runs[0].runId}/status`)).json();
+        return status.problems;
+      });
+      assert.deepEqual(problems, [], 'the recording on disk is intact');
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('studio: a single-viewport run still works and lands on a clean viewport', { timeout: 120_000 }, async () => {
+  await withStudio(async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      // Keep only Desktop.
+      const rows = page.locator('.viewport-row');
+      await rows.nth(0).locator('input[type="checkbox"]').uncheck();
+      await rows.nth(1).locator('input[type="checkbox"]').uncheck();
+      assert.equal(await page.locator('.viewport-row[data-on="true"]').count(), 1);
+
+      await page.locator('.fixture', { hasText: 'Correct' }).click();
+      await page.locator('#btn-run').click();
+      await page.waitForFunction(
+        () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
+        null, { timeout: 90_000 },
+      );
+      await page.waitForTimeout(900);
+
+      const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
+      const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
+      assert.equal(report.summary.viewports, 1);
+      assert.equal(report.viewports[0].id, 'desktop');
+      assert.equal(report.findings.length, 0);
+      assert.equal(await page.locator('.vp-chip').count(), 1);
+      assert.equal(await page.locator('#progress-label').textContent(), '1 / 1 viewports');
+      assert.match(await page.locator('#finding-list').textContent(), /No findings/);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('studio: the reference fixture keeps its identity and evidence through the interface', { timeout: 120_000 }, async () => {
+  if (!REFERENCE_PLATFORM) {
+    // Pixel hashes are platform specific; the structural assertions above still run everywhere.
+    return;
+  }
+  await withStudio(async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      const rows = page.locator('.viewport-row');
+      await rows.nth(0).locator('input[type="checkbox"]').uncheck();
+      await rows.nth(1).locator('input[type="checkbox"]').uncheck();
+      await page.locator('.fixture', { hasText: 'Baseline' }).click();
+      await page.locator('#btn-run').click();
+      await page.waitForFunction(
+        () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
+        null, { timeout: 90_000 },
+      );
+      const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
+      const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
+      assert.equal(report.findings[0].id, 'f_167ef3ea78d9');
+      assert.equal(report.findings[0].screenshot.sha256, GOLDEN_SCREENSHOT);
     } finally {
       await browser.close();
     }
