@@ -336,14 +336,15 @@ async function startRun(fixtureId, requestedViewports) {
   await mkdir(dir, { recursive: true });
 
   const template = JSON.parse(await readFile(TEMPLATE_CONFIG, 'utf8'));
-  // A fixture backed by a confirmed catalog runs the schema-3 engine; otherwise the Studio
-  // uses the schema-2 single-rule configuration it has always used.
+  // A fixture backed by a confirmed catalog runs the catalog engine with root-cause analysis;
+  // otherwise the Studio uses the schema-2 single-rule configuration it has always used.
   const config = fixture.catalog
     ? {
-      schemaVersion: '3',
+      schemaVersion: '4',
       target: { url: `${fixtureOrigin}/${fixture.file}` },
       viewports,
       catalog: { path: fixture.catalog },
+      analysis: { rootCause: true, counterfactual: true },
     }
     : {
       schemaVersion: '2',

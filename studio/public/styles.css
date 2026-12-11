@@ -528,3 +528,69 @@ button, select, input { font: inherit; color: inherit; }
 .coverage-grid .pass { color: var(--pass); }
 .coverage-grid .fail { color: var(--fail); }
 .coverage-grid .skip { color: var(--skip); }
+
+/* ---------------------------------------------------------------- chapters + causes */
+
+.block--chapters { max-height: 220px; min-height: 80px; }
+.chapters { display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.chapter {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center;
+  width: 100%; text-align: left; padding: 4px 6px; border-radius: 5px;
+  background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 11px;
+}
+.chapter:hover { background: #1a2434; }
+.chapter[aria-current="true"] { background: #17263c; color: var(--text); }
+.chapter__level { font: 600 8px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-2); }
+.chapter__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter__count { font: 500 9px/1 var(--mono); color: var(--muted-2); }
+.chapter[data-level="viewport"] { padding-left: 4px; }
+.chapter[data-level="component"] { padding-left: 14px; }
+.chapter[data-level="element"] { padding-left: 24px; }
+.chapter[data-level="property"] { padding-left: 34px; }
+.chapter[data-level="finding"] { padding-left: 44px; color: #ffc9c9; }
+.chapter[data-level="cause"] { padding-left: 54px; color: var(--accent-strong); }
+
+.cause {
+  border: 1px solid var(--line-soft); border-radius: 8px; background: #101a28;
+  padding: 9px 10px; display: grid; gap: 7px;
+}
+.cause__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cause__kind { font: 600 8.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-strong); }
+.cause__text { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.cause__where {
+  display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+  font: 500 10px/1.4 var(--mono); color: var(--muted-2);
+}
+.cause__file { color: var(--accent-strong); }
+.cause__code {
+  display: block; margin: 0; padding: 6px 8px; border-radius: 6px;
+  background: #0b1220; border: 1px solid var(--line-soft);
+  font: 500 10.5px/1.4 var(--mono); color: #cfdcee; white-space: pre-wrap; word-break: break-word;
+}
+.cause__badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.cause__badge {
+  font: 600 8.5px/1 var(--mono); padding: 3px 5px; border-radius: 4px;
+  background: #16243a; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.cause__badge[data-tone="media"] { background: #2a2110; color: var(--skip); }
+.cause__badge[data-tone="layer"] { background: #241338; color: #d3b3ff; }
+.cause__badge[data-tone="cf"] { background: #0f3a2c; color: #b6f5d8; }
+.cause__badge[data-tone="cf-bad"] { background: #451a1f; color: #ffc9c9; }
+.cause__affected { display: flex; flex-direction: column; gap: 2px; max-height: 132px; overflow: auto; }
+.cause__affected button {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center;
+  background: transparent; border: 0; color: var(--muted); cursor: pointer;
+  font-size: 10.5px; text-align: left; padding: 3px 4px; border-radius: 4px;
+}
+.cause__affected button:hover { background: #1a2434; color: var(--text); }
+.cause__vp { font: 600 8.5px/1 var(--mono); color: var(--muted-2); text-transform: uppercase; }
+.cause__sel { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cause__val { font-family: var(--mono); color: #ffc9c9; }
+.cause details summary { cursor: pointer; font: 600 9px/1 var(--mono); letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted-2); }
+.cause__competing { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.cause__competing div {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 6px; font: 500 9.5px/1.4 var(--mono);
+  color: var(--muted-2); padding: 3px 4px; border-radius: 4px;
+}
+.cause__competing div[data-wins="true"] { background: #0f3a2c; color: #b6f5d8; }

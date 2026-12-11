@@ -41,6 +41,11 @@
         <p class="hint" id="coverage-statement"></p>
       </section>
 
+      <section class="block block--chapters">
+        <h2 class="panel__title">Chapters</h2>
+        <div class="chapters" id="chapter-list"><p class="empty">No recording yet.</p></div>
+      </section>
+
       <section class="block block--findings">
         <h2 class="panel__title">Findings</h2>
         <div class="findings" id="finding-list"><p class="empty">No run yet.</p></div>
@@ -89,9 +94,11 @@
       <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
            aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
       <div class="transport">
+        <button class="icon" id="btn-chapter-prev" type="button" title="Previous chapter" aria-label="Previous chapter">«</button>
         <button class="icon" id="btn-prev" type="button" title="Previous event" aria-label="Previous event">◀</button>
         <button class="icon icon--play" id="btn-play" type="button" title="Play recorded run" aria-label="Play recorded run">▶</button>
         <button class="icon" id="btn-next" type="button" title="Next event" aria-label="Next event">▶|</button>
+        <button class="icon" id="btn-chapter-next" type="button" title="Next chapter" aria-label="Next chapter">»</button>
         <label class="speed">Speed
           <select id="speed">
             <option value="0.5">0.5×</option>

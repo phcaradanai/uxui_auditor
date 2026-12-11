@@ -294,7 +294,8 @@ function cacheNodes() {
     'inspector', 'progress', 'progress-fill', 'progress-label', 'rail', 'btn-prev', 'btn-play',
     'btn-next', 'speed', 'transport-pos', 'details-panel', 'details-event', 'details-artifacts',
     'btn-details-close', 'viewport-config', 'viewport-progress', 'finding-list', 'component-list',
-    'coverage-statement', 'view-focus', 'view-compare']) {
+    'coverage-statement', 'view-focus', 'view-compare', 'chapter-list',
+    'btn-chapter-prev', 'btn-chapter-next']) {
     nodes[id] = $(id);
   }
 }
@@ -321,6 +322,8 @@ function wireInteractions() {
   nodes['btn-play'].addEventListener('click', () => (state.playing ? pause() : play()));
   nodes['btn-prev'].addEventListener('click', () => { pause(); seek(state.index - 1); });
   nodes['btn-next'].addEventListener('click', () => { pause(); seek(state.index + 1); });
+  nodes['btn-chapter-prev'].addEventListener('click', () => stepChapter(-1));
+  nodes['btn-chapter-next'].addEventListener('click', () => stepChapter(1));
   nodes['btn-replay'].addEventListener('click', () => { if (state.events.length) replayFromStart(); });
   nodes.speed.addEventListener('change', () => { state.speed = Number(nodes.speed.value); });
   nodes['btn-details'].addEventListener('click', () => toggleDetails());
@@ -565,6 +568,7 @@ function renderAll() {
   renderViewportConfig();
   renderComponents();
   renderFindings();
+  renderChapters();
   renderRuns();
   renderDevices();
   renderInspector();
@@ -772,6 +776,98 @@ function renderFindings() {
     });
     nodes['finding-list'].append(row);
   }
+}
+
+
+/** Chapters group the raw event stream into Run → Viewport → Component → Element → Finding → Cause. */
+function buildChapters() {
+  const items = [];
+  for (let index = 0; index < state.events.length; index++) {
+    const event = state.events[index];
+    const payload = event.payload ?? {};
+    switch (event.type) {
+      case 'viewport.started':
+        items.push({ level: 'viewport', label: payload.label ?? payload.viewportId, index });
+        break;
+      case 'element.matched':
+        items.push({ level: 'component', label: payload.component ?? '', index });
+        break;
+      case 'finding.recorded':
+        items.push({
+          level: 'finding',
+          label: [payload.component, payload.property].filter(Boolean).join(' · ') || 'finding',
+          index,
+        });
+        break;
+      case 'cause.attributed':
+        items.push({ level: 'cause', label: payload.property ?? 'cause', index });
+        break;
+      default:
+        break;
+    }
+  }
+  return items;
+}
+
+function currentChapterIndex(chapters) {
+  let current = -1;
+  for (let index = 0; index < chapters.length; index++) {
+    if (chapters[index].index <= state.index) current = index;
+    else break;
+  }
+  return current;
+}
+
+function stepChapter(direction) {
+  if (!state.events.length) return;
+  const chapters = buildChapters();
+  if (!chapters.length) return;
+  pause();
+  const current = currentChapterIndex(chapters);
+  const target = direction > 0
+    ? chapters.find((chapter, index) => index > current)
+    : [...chapters].reverse().find(chapter => chapter.index < Math.max(state.index, 0) && chapter.index < state.index);
+  if (target) seek(target.index);
+}
+
+function renderChapters() {
+  const container = nodes['chapter-list'];
+  if (!container) return;
+  if (!state.events.length) {
+    container.innerHTML = '<p class="empty">No recording yet.</p>';
+    return;
+  }
+  const chapters = buildChapters();
+  const current = currentChapterIndex(chapters);
+  const limit = 240;
+  const shown = chapters.slice(0, limit);
+  container.innerHTML = '';
+  shown.forEach((chapter, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chapter';
+    button.dataset.level = chapter.level;
+    button.setAttribute('aria-current', String(index === current));
+    const count = chapters.filter((entry, entryIndex) => entry.level === chapter.level && entryIndex >= index
+      && (entryIndex === index || chapters[entryIndex - 1]?.level === chapter.level)).length;
+    button.innerHTML = `<span class="chapter__level">${chapter.level}</span>
+      <span class="chapter__label">${escapeHtml(chapter.label)}</span>
+      <span class="chapter__count">${Math.min(count, 99)}</span>`;
+    button.addEventListener('click', () => {
+      pause();
+      seek(chapter.index);
+      if (state.mode === 'live') setMode('recorded');
+    });
+    container.append(button);
+  });
+  if (chapters.length > limit) {
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = `${chapters.length - limit} more chapters — scrub the timeline for the rest.`;
+    container.append(note);
+  }
+  nodes['btn-chapter-prev'].disabled = current <= 0;
+  nodes['btn-chapter-next'].disabled = current >= chapters.length - 1;
 }
 
 function renderRuns() {
@@ -1229,6 +1325,70 @@ function animateCameras() {
 
 // ------------------------------------------------------------------ inspector
 
+
+/** Find the engine-reported cause for the selected property at the selected viewport. */
+function causeForSelected() {
+  const causes = state.report?.causes ?? [];
+  if (!state.selectedKey || !state.selectedProperty) return null;
+  return causes.find(entry => entry.affected.some(affected =>
+    affected.viewportId === state.activeViewportId
+    && affected.elementKey === state.selectedKey
+    && affected.property === state.selectedProperty)) ?? null;
+}
+
+function renderCause(cause) {
+  if (!cause) return '';
+  const declaration = cause.declaration;
+  const where = declaration
+    ? (declaration.line === null
+      ? `${escapeHtml(declaration.file)} · inline style`
+      : `${escapeHtml(declaration.file)}:${declaration.line}:${declaration.column}`)
+    : 'no source location';
+  const badges = [];
+  if (declaration?.layer) badges.push(`<span class="cause__badge" data-tone="layer">layer ${escapeHtml(declaration.layer)}</span>`);
+  if (declaration?.important) badges.push('<span class="cause__badge" data-tone="media">!important</span>');
+  for (const media of cause.media ?? []) badges.push(`<span class="cause__badge" data-tone="media">${escapeHtml(media)}</span>`);
+  if (declaration) {
+    badges.push(`<span class="cause__badge">specificity ${declaration.specificity.join('-')}</span>`);
+    if (declaration.varChain?.length) {
+      badges.push(`<span class="cause__badge">${escapeHtml(declaration.varChain.join(' → '))}</span>`);
+    }
+  }
+  const cf = cause.counterfactual;
+  if (cf?.confirmed) {
+    badges.push(`<span class="cause__badge" data-tone="cf">counterfactual ✓ ${escapeHtml(String(cf.before))} → ${escapeHtml(String(cf.after))}</span>`);
+  } else if (cf?.attempted) {
+    badges.push('<span class="cause__badge" data-tone="cf-bad">counterfactual not confirmed</span>');
+  }
+  const competing = cause.competing ?? [];
+  const competingRows = competing.map(entry => `
+    <div data-wins="${entry.matches}">
+      <span>${escapeHtml(entry.selector)}</span>
+      <span>${escapeHtml(entry.text)}</span>
+      <span>${entry.line === null ? 'inline' : `:${entry.line}`}</span>
+    </div>`).join('');
+  const affected = cause.affected.map(entry => `
+    <button type="button" data-cfp="${escapeHtml(entry.viewportId)}" data-cfk="${escapeHtml(entry.elementKey)}" data-cfprop="${escapeHtml(entry.property)}">
+      <span class="cause__vp">${escapeHtml(state.model.viewports.get(entry.viewportId)?.label ?? entry.viewportId)}</span>
+      <span class="cause__sel">${escapeHtml(entry.selector)}</span>
+      <span class="cause__val">${escapeHtml(String(entry.measured))}</span>
+    </button>`).join('');
+  return `<div class="cause">
+    <div class="cause__head">
+      <span class="cause__kind">${escapeHtml(cause.kind)} · ${escapeHtml(cause.attribution)}</span>
+    </div>
+    <p class="cause__text">${escapeHtml(cause.explanation)}</p>
+    <div class="cause__where"><span class="cause__file">${where}</span>
+      <span>${escapeHtml(declaration?.selector ?? '')}</span></div>
+    ${declaration ? `<code class="cause__code">${escapeHtml(declaration.text)}</code>` : ''}
+    <div class="cause__badges">${badges.join('')}</div>
+    ${competing.length > 1 ? `<details><summary>Competing declarations (${competing.length})</summary>
+      <div class="cause__competing">${competingRows}</div></details>` : ''}
+    <details><summary>Affected findings (${cause.affected.length})</summary>
+      <div class="cause__affected">${affected}</div></details>
+  </div>`;
+}
+
 function renderInspector() {
   const model = state.model;
   const container = nodes.inspector;
@@ -1306,6 +1466,7 @@ function renderInspector() {
        </div>`
     : '';
 
+  const cause = window.__causeLookup ?? null;
   const missing = !view
     ? `<div class="why">This element was not matched at this width. The engine reports absence rather than inventing a correspondence.</div>`
     : '';
@@ -1329,6 +1490,7 @@ function renderInspector() {
     </table>
     ${consistency ? `<div class="consistency">${consistency}</div>` : ''}
     ${ruleText}
+    ${renderCause(causeForSelected())}
     ${failing.length > 1 ? `<div class="why">${failing.length} properties fail on this element at this viewport.</div>` : ''}
     ${evidence}
     <dl class="meta">
@@ -1336,6 +1498,17 @@ function renderInspector() {
       <dt>Selector</dt><dd>${escapeHtml(view?.selector ?? '—')}</dd>
     </dl>`;
 
+  for (const button of container.querySelectorAll('.cause__affected button')) {
+    button.addEventListener('click', () => {
+      state.selectedKey = button.dataset.cfk;
+      state.selectedProperty = button.dataset.cfprop;
+      state.activeViewportId = button.dataset.cfp;
+      state.autoFollow = false;
+      state.focusKey = null;
+      if (state.runState === 'completed' || state.runState === 'failed') seek(state.events.length - 1);
+      else render();
+    });
+  }
   for (const row of container.querySelectorAll('tr[data-property]')) {
     row.addEventListener('click', () => {
       state.selectedProperty = row.dataset.property;
@@ -1507,6 +1680,8 @@ function describe(event) {
     case 'evidence.captured': return `Evidence captured · ${payload.sha256?.slice(0, 12)}…`;
     case 'finding.recorded': return `Finding ${payload.id} · ${payload.component ?? ''} ${payload.property ?? ''}`;
     case 'viewport.completed': return `${payload.viewportId} completed · ${payload.checks} checks`;
+    case 'cause.attributed': return `Cause ${payload.causeId ?? ''} · ${payload.attribution ?? ''} · ${payload.property ?? ''}`;
+    case 'cause.counterfactual': return `Counterfactual ${payload.confirmed ? 'confirmed' : 'not confirmed'} · ${payload.property ?? ''}`;
     case 'run.completed': return `Run completed${payload.complete === false ? ' (incomplete)' : ''}`;
     case 'error.raised': return `Error ${payload.code}: ${payload.message}`;
     case 'run.failed': return `Run failed · ${payload.code}`;

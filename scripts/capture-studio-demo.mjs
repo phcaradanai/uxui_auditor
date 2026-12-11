@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const OUT = join(ROOT, 'evidence', 'phase3');
+const OUT = join(ROOT, 'evidence', 'phase4');
 const PORT = Number(process.env.STUDIO_PORT ?? 4400);
 const BASE = `http://127.0.0.1:${PORT}`;
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -104,17 +104,27 @@ async function main() {
       await shot('06-typography-unsupported.png');
     }
 
+    // The root cause: what the value is, which declaration produced it, and why.
+    await pickFinding('Button');
+    await page.waitForTimeout(900);
+    await shot('07-root-cause.png');
+    const cause = page.locator('.cause details').first();
+    if (await cause.count()) { await cause.click(); await page.waitForTimeout(400); }
+    await shot('08-cause-evidence.png');
+    await page.locator('#chapter-list').screenshot({ path: join(OUT, '09-chapters.png') });
+    process.stdout.write('captured 09-chapters.png\n');
+
     // The component list and the coverage statement written by the engine.
-    await page.locator('.panel--left').screenshot({ path: join(OUT, '07-components-coverage.png') });
-    process.stdout.write('captured 07-components-coverage.png\n');
-    await page.locator('#inspector').screenshot({ path: join(OUT, '08-inspector-rules.png') });
-    process.stdout.write('captured 08-inspector-rules.png\n');
+    await page.locator('.panel--left').screenshot({ path: join(OUT, '10-components-coverage.png') });
+    process.stdout.write('captured 10-components-coverage.png\n');
+    await page.locator('#inspector').screenshot({ path: join(OUT, '11-inspector-rules.png') });
+    process.stdout.write('captured 11-inspector-rules.png\n');
 
     // Responsive comparison of one element across widths.
     await page.locator('#view-compare').click();
     await page.waitForTimeout(1500);
     if ((await page.locator('.device').count()) !== 3) throw new Error('compare view did not render three frames');
-    await shot('09-compare.png');
+    await shot('12-compare.png');
     await page.locator('#view-focus').click();
     await page.waitForTimeout(600);
 
@@ -125,7 +135,7 @@ async function main() {
       null, { timeout: 5_000 },
     );
     await page.waitForTimeout(2200);
-    await shot('10-replay.png');
+    await shot('13-replay.png');
     await page.waitForFunction(
       () => document.querySelector('#mode-badge').textContent !== 'REPLAY',
       null, { timeout: 180_000 },
@@ -133,12 +143,12 @@ async function main() {
 
     await page.locator('#btn-details').click();
     await page.waitForTimeout(500);
-    await shot('11-details.png');
+    await shot('14-details.png');
     await page.locator('#btn-details-close').click();
 
     await page.setViewportSize({ width: 1180, height: 900 });
     await page.waitForTimeout(800);
-    await shot('12-compact.png');
+    await shot('15-compact.png');
     await page.setViewportSize({ width: 1600, height: 1000 });
 
     const reducedContext = await browser.newContext({
@@ -147,7 +157,7 @@ async function main() {
     const reducedPage = await reducedContext.newPage();
     await reducedPage.goto(BASE, { waitUntil: 'networkidle' });
     await reducedPage.waitForTimeout(500);
-    await reducedPage.screenshot({ path: join(OUT, '13-reduced-motion.png'), animations: 'disabled' });
+    await reducedPage.screenshot({ path: join(OUT, '16-reduced-motion.png'), animations: 'disabled' });
     process.stdout.write('captured 13-reduced-motion.png\n');
     await reducedContext.close();
 
@@ -159,11 +169,11 @@ async function main() {
 
   const videos = await readdir(videoDir).catch(() => []);
   if (videos.length) {
-    const target = join(OUT, 'studio-workshop-demo.webm');
+    const target = join(OUT, 'studio-root-cause-demo.webm');
     await rm(target, { force: true });
     await rename(join(videoDir, videos[0]), target);
     const info = await stat(target);
-    process.stdout.write(`recorded studio-workshop-demo.webm (${(info.size / 1024 / 1024).toFixed(1)} MB)\n`);
+    process.stdout.write(`recorded studio-root-cause-demo.webm (${(info.size / 1024 / 1024).toFixed(1)} MB)\n`);
     await rm(videoDir, { recursive: true, force: true });
   } else {
     process.stdout.write('warning: no video was produced\n');
