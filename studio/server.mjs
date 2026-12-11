@@ -46,6 +46,7 @@ const FIXTURES = [
   { id: 'input-height-hidden', file: 'input-height-hidden.html', label: 'Hidden input', badge: 'skip', note: 'display:none is recorded as skipped' },
   { id: 'input-height-compact', file: 'input-height-compact.html', label: 'Compact input', badge: 'subset', note: '32 px input is outside the matcher' },
   { id: 'responsive-checkout', file: 'responsive-checkout.html', label: 'Responsive checkout', badge: 'responsive', note: 'layout and field heights change by width' },
+  { id: 'workshop', file: 'workshop.html', label: 'Inspection workshop', badge: '9 components', note: 'multi-component, multi-property catalog', catalog: 'catalog/workshop.json' },
 ];
 
 const VIEWPORT_PRESETS = [
@@ -335,12 +336,21 @@ async function startRun(fixtureId, requestedViewports) {
   await mkdir(dir, { recursive: true });
 
   const template = JSON.parse(await readFile(TEMPLATE_CONFIG, 'utf8'));
-  const config = {
-    schemaVersion: '2',
-    target: { url: `${fixtureOrigin}/${fixture.file}` },
-    viewports,
-    components: template.components,
-  };
+  // A fixture backed by a confirmed catalog runs the schema-3 engine; otherwise the Studio
+  // uses the schema-2 single-rule configuration it has always used.
+  const config = fixture.catalog
+    ? {
+      schemaVersion: '3',
+      target: { url: `${fixtureOrigin}/${fixture.file}` },
+      viewports,
+      catalog: { path: fixture.catalog },
+    }
+    : {
+      schemaVersion: '2',
+      target: { url: `${fixtureOrigin}/${fixture.file}` },
+      viewports,
+      components: template.components,
+    };
   const configPath = join(dir, 'config.json');
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 

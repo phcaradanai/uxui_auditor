@@ -5,18 +5,21 @@
  * measurement, never advances progress on a timer, and never presents playback as live
  * execution. Every value rendered here can be traced to an event the engine emitted.
  *
- * Phase 2 adds viewports: the same element is tracked across widths by a stable element
- * key reported by the engine. Missing or ambiguous correspondence is shown as such.
+ * Phase 3: components and properties. Each property has its own visualisation; the same
+ * generic box is never used to explain a padding, a border, a radius or a colour.
  */
 
 const $ = (id) => document.getElementById(id);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const fmt = (value) => (value === undefined || value === null ? '—' : Number(value).toFixed(2));
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[character]));
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+}[c]));
+const fmtValue = (value, unit) => {
+  if (value === null || value === undefined) return '—';
+  if (unit === 'color' || (typeof value === 'string' && value.startsWith('#'))) return String(value);
+  return Number(value).toFixed(2);
+};
 
 const PRESETS = [
   { id: 'mobile', label: 'Mobile', width: 375, height: 812, deviceScaleFactor: 1 },
@@ -24,75 +27,96 @@ const PRESETS = [
   { id: 'desktop', label: 'Desktop', width: 1280, height: 800, deviceScaleFactor: 1 },
 ];
 
+const VISUAL = {
+  width: 'dimension-h', height: 'dimension-v',
+  'padding-top': 'region-in', 'padding-right': 'region-in', 'padding-bottom': 'region-in', 'padding-left': 'region-in',
+  'margin-top': 'region-out', 'margin-right': 'region-out', 'margin-bottom': 'region-out', 'margin-left': 'region-out',
+  'border-top-width': 'edge-top', 'border-right-width': 'edge-right',
+  'border-bottom-width': 'edge-bottom', 'border-left-width': 'edge-left',
+  'border-top-left-radius': 'corner-tl', 'border-top-right-radius': 'corner-tr',
+  'border-bottom-right-radius': 'corner-br', 'border-bottom-left-radius': 'corner-bl',
+  'font-size': 'type', 'line-height': 'type', 'font-weight': 'type',
+  color: 'colour', 'background-color': 'colour',
+};
+
 const state = {
-  mode: 'idle',              // idle | live | recorded | replay | failed
-  viewMode: 'focus',         // focus | compare
-  runId: null,
-  events: [],
-  lastSeq: 0,
-  index: -1,
-  model: null,
-  playing: false,
-  timer: null,
-  speed: 1,
-  fixtures: [],
-  runs: [],
-  selectedFixture: null,
+  mode: 'idle', viewMode: 'focus', runId: null,
+  events: [], lastSeq: 0, index: -1, model: null,
+  playing: false, timer: null, speed: 1,
+  fixtures: [], runs: [], selectedFixture: null,
   enabledViewports: new Set(['mobile', 'tablet', 'desktop']),
   activeViewportId: 'desktop',
-  selectedKey: null,
-  autoFollow: true,
-  problems: [],
-  manifest: null,
-  stream: null,
-  runState: 'idle',
-  streamEnded: false,
-  focusKey: null,
+  selectedKey: null, selectedProperty: null, componentFilter: null,
+  autoFollow: true, problems: [], manifest: null,
+  stream: null, runState: 'idle', streamEnded: false, focusKey: null, report: null, report: null,
 };
 
 const nodes = {};
-const devices = new Map();       // deviceKey -> device record
-const cameras = new Map();       // deviceKey -> { x, y, z, tx, ty, tz }
+const devices = new Map();
+const cameras = new Map();
 let cameraFrame = null;
 
-// ------------------------------------------------------------------ derivations
+// ------------------------------------------------------------------ derivation
 
 function emptyModel() {
   return {
-    runId: null, plan: null, toolchain: null, summary: null, complete: null,
+    runId: null, plan: null, catalog: null, toolchain: null, url: null,
     viewports: new Map(), viewportOrder: [],
-    elements: new Map(), elementOrder: [],
-    findings: [],
-    error: null, terminal: null, lastEvent: null, pageUrl: null,
+    elements: new Map(), order: [],
+    findings: [], excluded: [],
+    summary: null, complete: null, error: null, terminal: null, lastEvent: null,
   };
 }
 
 function derive(events, upto) {
   const model = emptyModel();
 
-  const ensureViewport = (id, seed = {}) => {
+  const viewport = (id, seed = {}) => {
     if (!model.viewports.has(id)) {
       model.viewports.set(id, {
         id, label: seed.label ?? id, width: seed.width ?? null, height: seed.height ?? null,
-        deviceScaleFactor: seed.deviceScaleFactor ?? 1,
-        state: 'pending', snapshot: null, errorCode: null, errorMessage: null,
-        matched: 0, total: 0, measured: 0, evaluated: 0, failed: 0, passed: 0, skipped: 0,
+        deviceScaleFactor: seed.deviceScaleFactor ?? 1, state: 'pending', snapshot: null,
+        matched: 0, excluded: 0, failed: 0, passed: 0,
       });
       model.viewportOrder.push(id);
     }
-    const viewport = model.viewports.get(id);
-    if (seed.label && !viewport.label) viewport.label = seed.label;
-    if (seed.width && !viewport.width) viewport.width = seed.width;
-    if (seed.height && !viewport.height) viewport.height = seed.height;
-    return viewport;
+    return model.viewports.get(id);
   };
 
-  const ensureElement = (key, identity) => {
+  const element = (key, seed = {}) => {
     if (!model.elements.has(key)) {
-      model.elements.set(key, { key, identity: identity ?? { kind: 'structural', stable: false, ambiguous: false }, byViewport: new Map() });
-      model.elementOrder.push(key);
+      model.elements.set(key, {
+        key, identity: seed.identity ?? { kind: 'structural', stable: false, ambiguous: false },
+        componentId: seed.componentId ?? 'unknown', component: seed.component ?? 'Element',
+        variant: seed.variant ?? 'default', size: seed.size ?? 'regular',
+        byViewport: new Map(),
+      });
+      model.order.push(key);
     }
-    return model.elements.get(key);
+    const entry = model.elements.get(key);
+    if (seed.componentId) entry.componentId = seed.componentId;
+    if (seed.component) entry.component = seed.component;
+    if (seed.variant) entry.variant = seed.variant;
+    if (seed.size) entry.size = seed.size;
+    if (seed.identity) entry.identity = seed.identity;
+    return entry;
+  };
+
+  const viewOf = (entry, viewportId, selector) => {
+    if (!entry.byViewport.has(viewportId)) {
+      entry.byViewport.set(viewportId, {
+        viewportId, selector, properties: new Map(), evidence: null,
+        documentRect: null, elementRect: null, measured: false,
+      });
+    }
+    const view = entry.byViewport.get(viewportId);
+    if (selector) view.selector = selector;
+    return view;
+  };
+
+  const propertyOf = (view, property) => {
+    if (!view.properties.has(property)) view.properties.set(property, { property, status: 'pending' });
+    return view.properties.get(property);
   };
 
   for (let index = 0; index <= upto && index < events.length; index++) {
@@ -105,144 +129,113 @@ function derive(events, upto) {
       case 'run.started':
         model.runId = payload.runId;
         model.plan = payload.plan ?? null;
+        model.catalog = payload.catalog ?? null;
         model.toolchain = payload.toolchain ?? null;
-        for (const viewport of payload.plan?.viewports ?? []) {
-          ensureViewport(viewport.id, viewport);
-        }
-        if (!payload.plan?.viewports?.length) ensureViewport('default', { label: 'Default', width: 1280, height: 800 });
+        for (const entry of payload.plan?.viewports ?? []) viewport(entry.id, entry);
+        model.url = payload.plan?.url ?? null;
         break;
       case 'browser.ready':
         model.toolchain = { ...(model.toolchain ?? {}), chromium: payload.chromium };
-        model.pageUrl = payload.url ?? model.pageUrl;
         break;
-      case 'viewport.started': {
-        const viewport = ensureViewport(payload.viewportId ?? viewportId, payload);
-        viewport.state = 'loading';
+      case 'viewport.started':
+        viewport(viewportId, payload).state = 'loading';
         break;
-      }
       case 'page.started':
-        model.pageUrl = payload.url ?? model.pageUrl;
+        model.url = payload.url ?? model.url;
         break;
-      case 'page.ready': {
-        ensureViewport(viewportId).state = 'ready';
+      case 'page.ready':
+        viewport(viewportId).state = 'ready';
         break;
-      }
-      case 'page.captured': {
-        const viewport = ensureViewport(viewportId);
-        viewport.snapshot = {
+      case 'page.captured':
+        viewport(viewportId).snapshot = {
           path: payload.path, sha256: payload.sha256, documentSize: payload.documentSize,
-          url: `/api/runs/RUN/files/${payload.path}`,
         };
         break;
-      }
       case 'element.matched': {
-        const viewport = ensureViewport(viewportId);
-        const key = payload.elementKey ?? `selector:${payload.selector}`;
-        const element = ensureElement(key, payload.identity);
-        element.byViewport.set(viewportId, {
-          viewportId, key, selector: payload.selector, index: payload.index,
-          total: payload.total, status: 'pending', measured: false,
+        const entry = element(payload.elementKey ?? `selector:${payload.selector}`, {
+          identity: payload.identity, componentId: payload.componentId,
+          component: payload.component, variant: payload.variant, size: payload.size,
         });
-        viewport.matched = Math.max(viewport.matched, (payload.index ?? 0) + 1);
-        viewport.total = payload.total ?? viewport.total;
-        viewport.state = 'inspecting';
+        viewOf(entry, viewportId, payload.selector).measuring = true;
+        viewport(viewportId).matched += 1;
         break;
       }
-      case 'element.measure.started': {
-        const element = byOperation(model, viewportId, payload, event);
-        if (element) element.measuring = true;
+      case 'element.excluded':
+        viewport(viewportId).excluded += 1;
+        model.excluded.push({
+          viewportId, selector: payload.selector, elementKey: payload.elementKey,
+          componentId: payload.componentId, reason: payload.reason,
+        });
         break;
-      }
       case 'element.measured': {
-        const viewport = ensureViewport(viewportId);
-        const key = payload.elementKey ?? `selector:${payload.selector}`;
-        const element = ensureElement(key, payload.identity).byViewport.get(viewportId)
-          ?? elementFor(model, key, viewportId, payload.selector);
-        Object.assign(element, {
-          measured: true, measuring: false,
-          status: payload.status, actual: payload.actual, delta: payload.delta,
-          elementRect: payload.elementRect, documentRect: payload.documentRect,
-          documentSize: payload.documentSize,
+        const entry = element(payload.elementKey ?? `selector:${payload.selector}`);
+        const view = viewOf(entry, viewportId, payload.selector);
+        const property = propertyOf(view, payload.property);
+        Object.assign(property, {
+          actual: payload.actual, unit: payload.unit, source: payload.source,
+          status: payload.status, delta: payload.delta, reason: payload.reason,
         });
-        viewport.measured += 1;
+        view.documentRect = payload.documentRect ?? view.documentRect;
+        view.elementRect = payload.elementRect ?? view.elementRect;
+        view.measured = true;
         break;
       }
       case 'element.skipped': {
-        const viewport = ensureViewport(viewportId);
-        const key = payload.elementKey ?? `selector:${payload.selector}`;
-        const element = ensureElement(key, payload.identity).byViewport.get(viewportId)
-          ?? elementFor(model, key, viewportId, payload.selector);
-        Object.assign(element, {
-          measured: true, measuring: false, status: 'skipped',
-          reason: payload.reason, documentRect: payload.documentRect, elementRect: payload.elementRect,
-        });
-        viewport.measured += 1;
-        viewport.skipped += 1;
+        const entry = element(payload.elementKey ?? `selector:${payload.selector}`);
+        const view = viewOf(entry, viewportId, payload.selector);
+        const property = propertyOf(view, payload.property);
+        Object.assign(property, { status: 'skipped', reason: payload.reason });
+        view.measured = true;
         break;
       }
       case 'check.evaluated': {
-        const viewport = ensureViewport(viewportId);
-        const element = bySelector(model, viewportId, payload.selector);
-        if (element) {
-          element.status = payload.status;
-          element.expected = payload.expected?.value;
-          element.tolerance = payload.expected?.tolerance;
-          element.unit = payload.expected?.unit ?? 'px';
-          if (payload.delta !== undefined) element.delta = payload.delta;
-          element.evaluated = true;
-        }
-        viewport.evaluated += 1;
-        if (payload.status === 'pass') viewport.passed += 1;
-        if (payload.status === 'fail') viewport.failed += 1;
-        break;
-      }
-      case 'evidence.capture.started': {
-        const element = bySelector(model, viewportId, payload.selector);
-        if (element) element.capturing = true;
+        const entry = findBySelector(model, viewportId, payload.selector);
+        if (!entry) break;
+        const view = viewOf(entry, viewportId, payload.selector);
+        const property = propertyOf(view, payload.property ?? 'height');
+        Object.assign(property, {
+          expected: payload.expected?.value,
+          tolerance: payload.expected?.tolerance,
+          ruleId: payload.ruleId,
+          status: payload.status ?? property.status,
+          delta: payload.delta ?? property.delta,
+        });
+        if (payload.status === 'pass') viewport(viewportId).passed += 1;
+        if (payload.status === 'fail') viewport(viewportId).failed += 1;
         break;
       }
       case 'evidence.captured': {
-        const element = bySelector(model, viewportId, payload.selector)
-          ?? byFindingId(model, payload.findingId);
-        if (element) {
-          element.capturing = false;
-          element.findingId = payload.findingId;
-          element.evidence = {
-            path: payload.path, sha256: payload.sha256,
-            highlightRect: payload.highlightRect, elementRect: payload.elementRect,
+        const entry = findBySelector(model, viewportId, payload.selector);
+        if (entry) {
+          viewOf(entry, viewportId, payload.selector).evidence = {
+            path: payload.path, sha256: payload.sha256, highlightRect: payload.highlightRect,
           };
         }
         break;
       }
       case 'finding.recorded': {
-        const element = bySelector(model, viewportId, payload.selector);
-        if (element) {
-          element.findingId = payload.id ?? element.findingId;
-          model.findings.push({
-            key: element.key, viewportId, selector: payload.selector,
-            id: payload.id, actual: payload.actual?.value,
-            expected: payload.expected, delta: payload.delta,
-          });
-        }
+        const entry = findBySelector(model, viewportId, payload.selector);
+        if (!entry) break;
+        const view = viewOf(entry, viewportId, payload.selector);
+        const property = propertyOf(view, payload.property);
+        property.findingId = payload.id;
+        model.findings.push({
+          viewportId, elementKey: entry.key, componentId: payload.componentId ?? entry.componentId,
+          component: entry.component, property: payload.property, id: payload.id,
+          selector: payload.selector ?? view.selector,
+          actual: payload.actual?.value, expected: payload.expected, delta: payload.delta,
+          unit: property.unit,
+        });
         break;
       }
       case 'viewport.completed': {
-        const viewport = ensureViewport(payload.viewportId ?? viewportId);
-        viewport.state = payload.status === 'error' ? 'error' : 'done';
-        viewport.errorCode = payload.errorCode ?? null;
-        break;
-      }
-      case 'page.completed': {
-        const viewport = ensureViewport(viewportId);
-        if (viewport.state !== 'error') viewport.state = 'done';
+        const vp = viewport(payload.viewportId ?? viewportId);
+        vp.state = payload.status === 'error' ? 'error' : 'done';
+        vp.errorCode = payload.errorCode ?? null;
         break;
       }
       case 'error.raised':
         model.error = { code: payload.code, message: payload.message, viewportId: payload.viewportId ?? null };
-        if (payload.viewportId) {
-          const viewport = ensureViewport(payload.viewportId);
-          viewport.errorCode = payload.code;
-        }
         break;
       case 'run.completed':
         model.summary = payload.summary;
@@ -253,54 +246,34 @@ function derive(events, upto) {
         model.error = { code: payload.code, message: payload.message };
         model.terminal = { type: 'failed', payload };
         break;
-      default:
-        break;
+      default: break;
     }
   }
   return model;
 }
 
-function elementFor(model, key, viewportId, selector) {
-  const element = model.elements.get(key);
-  if (element?.byViewport.has(viewportId)) return element.byViewport.get(viewportId);
-  const created = { viewportId, key, selector, status: 'pending', measured: false };
-  if (element) element.byViewport.set(viewportId, created);
-  else {
-    ensureElementSafe(model, key);
-    model.elements.get(key).byViewport.set(viewportId, created);
-  }
-  return created;
-}
-
-function ensureElementSafe(model, key) {
-  if (!model.elements.has(key)) {
-    model.elements.set(key, { key, identity: { kind: 'structural', stable: false, ambiguous: false }, byViewport: new Map() });
-    model.elementOrder.push(key);
-  }
-}
-
-function byOperation(model, viewportId, payload, event) {
-  if (payload.selector) return bySelector(model, viewportId, payload.selector);
-  return null;
-}
-
-function bySelector(model, viewportId, selector) {
+function findBySelector(model, viewportId, selector) {
   if (!selector) return null;
-  for (const element of model.elements.values()) {
-    const entry = element.byViewport.get(viewportId);
-    if (entry && entry.selector === selector) return entry;
+  for (const entry of model.elements.values()) {
+    const view = entry.byViewport.get(viewportId);
+    if (view?.selector === selector) return entry;
   }
   return null;
 }
 
-function byFindingId(model, findingId) {
-  if (!findingId) return null;
-  for (const element of model.elements.values()) {
-    for (const entry of element.byViewport.values()) {
-      if (entry.findingId === findingId) return entry;
-    }
+function ruleMeta(model, ruleId) {
+  for (const component of model.plan?.components ?? []) {
+    for (const rule of component.rules ?? []) if (rule.id === ruleId) return rule;
   }
   return null;
+}
+
+function scopeOf(rule) {
+  if (!rule) return 'base';
+  if (rule.viewports) return 'viewport';
+  if (rule.sizes) return 'size';
+  if (rule.variants) return 'variant';
+  return 'base';
 }
 
 // ------------------------------------------------------------------ boot
@@ -320,8 +293,8 @@ function cacheNodes() {
     'run-list', 'stage', 'stage-id', 'stage-sub', 'devices', 'stage-empty', 'stage-note', 'caption',
     'inspector', 'progress', 'progress-fill', 'progress-label', 'rail', 'btn-prev', 'btn-play',
     'btn-next', 'speed', 'transport-pos', 'details-panel', 'details-event', 'details-artifacts',
-    'btn-details-close', 'viewport-config', 'viewport-progress', 'finding-list',
-    'view-focus', 'view-compare']) {
+    'btn-details-close', 'viewport-config', 'viewport-progress', 'finding-list', 'component-list',
+    'coverage-statement', 'view-focus', 'view-compare']) {
     nodes[id] = $(id);
   }
 }
@@ -330,7 +303,7 @@ async function loadFixtures() {
   try {
     const data = await (await fetch('/api/fixtures')).json();
     state.fixtures = data.fixtures ?? [];
-    state.selectedFixture = state.fixtures[0]?.id ?? null;
+    state.selectedFixture = state.fixtures.find(f => f.catalog)?.id ?? state.fixtures[0]?.id ?? null;
     nodes['run-hint'].textContent = 'Each viewport is audited in a real Chromium context.';
   } catch {
     nodes['run-hint'].textContent = 'Could not reach the Studio server.';
@@ -338,10 +311,7 @@ async function loadFixtures() {
 }
 
 async function loadRuns() {
-  try {
-    const data = await (await fetch('/api/runs')).json();
-    state.runs = data.runs ?? [];
-  } catch { state.runs = []; }
+  try { state.runs = (await (await fetch('/api/runs')).json()).runs ?? []; } catch { state.runs = []; }
 }
 
 // ------------------------------------------------------------------ interactions
@@ -372,7 +342,6 @@ function wireInteractions() {
     if (event.key === 'c') setViewMode('compare');
   });
 
-  // Pan with drag inside the stage (focus mode) so cropped content is always reachable.
   let drag = null;
   nodes.stage.addEventListener('pointerdown', (event) => {
     if (state.viewMode !== 'focus') return;
@@ -387,12 +356,10 @@ function wireInteractions() {
     const camera = getCamera('focus');
     camera.x = drag.camera.x + dx;
     camera.y = drag.camera.y + dy;
-    camera.tx = camera.x;
-    camera.ty = camera.y;
+    camera.tx = camera.x; camera.ty = camera.y;
     applyCameras(true);
   });
   nodes.stage.addEventListener('pointerup', (event) => {
-    if (drag && !drag.moved) { /* a click, handled by overlays */ }
     drag = null;
     try { nodes.stage.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
   });
@@ -407,7 +374,7 @@ function setViewMode(mode) {
   render();
 }
 
-// ------------------------------------------------------------------ run
+// ------------------------------------------------------------------ run lifecycle
 
 async function startRun() {
   if (!state.selectedFixture) return;
@@ -420,8 +387,7 @@ async function startRun() {
   setRunState('running');
   try {
     const response = await fetch('/api/runs', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ fixture: state.selectedFixture, viewports }),
     });
     const data = await response.json();
@@ -437,17 +403,11 @@ async function startRun() {
 }
 
 function resetForNewRun() {
-  state.events = [];
-  state.lastSeq = 0;
-  state.index = -1;
-  state.model = null;
-  state.manifest = null;
-  state.problems = [];
-  state.selectedKey = null;
-  state.focusKey = null;
-  state.streamEnded = false;
-  state.autoFollow = true;
-  state.runState = 'running';
+  Object.assign(state, {
+    events: [], lastSeq: 0, index: -1, model: null, manifest: null, report: null, problems: [],
+    selectedKey: null, selectedProperty: null, componentFilter: null,
+    focusKey: null, streamEnded: false, autoFollow: true, runState: 'running',
+  });
   cameras.clear();
   nodes['stage-empty'].hidden = true;
   nodes['stage-note'].hidden = true;
@@ -503,6 +463,7 @@ async function resync() {
 
 async function loadManifestAndReport(runId) {
   state.manifest = await fetch(`/api/runs/${runId}/manifest`).then(r => r.ok ? r.json() : null).catch(() => null);
+  state.report = await fetch(`/api/runs/${runId}/report`).then(r => r.ok ? r.json() : null).catch(() => null);
   const status = await fetch(`/api/runs/${runId}/status`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (status) {
     state.problems = status.problems ?? [];
@@ -512,20 +473,14 @@ async function loadManifestAndReport(runId) {
   render();
 }
 
-// ------------------------------------------------------------------ events
-
 function ingest(event) {
   if (!event || typeof event.seq !== 'number') return;
   if (event.seq <= state.lastSeq) return;
   if (event.seq > state.lastSeq + 1) { void recover(event); return; }
   state.events.push(event);
   state.lastSeq = event.seq;
-  if (isLive()) {
-    state.index = state.events.length - 1;
-    render();
-  } else if (state.playing) {
-    render();
-  }
+  if (isLive()) { state.index = state.events.length - 1; render(); }
+  else if (state.playing) render();
 }
 
 async function recover(incoming) {
@@ -546,7 +501,7 @@ const isLive = () => state.mode === 'live';
 function render() {
   if (!state.events.length) {
     state.model = emptyModel();
-    seedPlanFromConfig(state.model);
+    seedPlan(state.model);
     renderAll();
     return;
   }
@@ -560,26 +515,47 @@ function render() {
   if (!state.activeViewportId || !state.model.viewports.has(state.activeViewportId)) {
     state.activeViewportId = state.model.viewportOrder[0] ?? 'desktop';
   }
-  if (!state.selectedKey) {
-    const firstFinding = state.model.findings[0];
-    const lastInspected = [...state.model.elements.values()]
-      .flatMap(element => [...element.byViewport.values()])
-      .filter(entry => entry.measured).at(-1);
-    state.selectedKey = firstFinding?.key ?? lastInspected?.key ?? state.model.elementOrder[0] ?? null;
-  }
+  if (!state.selectedKey) selectDefault();
+  ensureValidSelection();
   renderAll();
   followSelection();
 }
 
-function seedPlanFromConfig(model) {
+function seedPlan(model) {
   model.viewportOrder = PRESETS.filter(preset => state.enabledViewports.has(preset.id)).map(preset => preset.id);
   for (const id of model.viewportOrder) {
     const preset = PRESETS.find(item => item.id === id);
     model.viewports.set(id, {
       id, label: preset.label, width: preset.width, height: preset.height, deviceScaleFactor: 1,
-      state: 'pending', snapshot: null, matched: 0, total: 0, measured: 0, evaluated: 0,
-      failed: 0, passed: 0, skipped: 0,
+      state: 'pending', snapshot: null, matched: 0, excluded: 0, failed: 0, passed: 0,
     });
+  }
+}
+
+function selectDefault() {
+  const firstFinding = state.model.findings[0];
+  if (firstFinding) {
+    state.selectedKey = firstFinding.elementKey;
+    state.selectedProperty = firstFinding.property;
+    return;
+  }
+  const firstElement = state.model.order[0];
+  if (firstElement) {
+    state.selectedKey = firstElement;
+    const view = state.model.elements.get(firstElement)?.byViewport.get(state.activeViewportId);
+    state.selectedProperty = [...(view?.properties.keys() ?? [])][0] ?? null;
+  }
+}
+
+function ensureValidSelection() {
+  const entry = state.selectedKey ? state.model.elements.get(state.selectedKey) : null;
+  if (!entry) { state.selectedKey = null; state.selectedProperty = null; return; }
+  const view = entry.byViewport.get(state.activeViewportId) ?? [...entry.byViewport.values()][0];
+  if (!view) return;
+  if (!state.selectedProperty || !view.properties.has(state.selectedProperty)) {
+    const failing = [...view.properties.values()].find(property => property.status === 'fail');
+    const ambiguous = [...view.properties.values()].find(property => property.status === 'ambiguous');
+    state.selectedProperty = (failing ?? ambiguous ?? [...view.properties.values()][0])?.property ?? null;
   }
 }
 
@@ -587,12 +563,14 @@ function renderAll() {
   renderMode();
   renderFixtures();
   renderViewportConfig();
+  renderComponents();
   renderFindings();
   renderRuns();
   renderDevices();
   renderInspector();
   renderTimeline();
   renderViewportProgress();
+  renderCoverage();
   renderDetails();
   renderCaption();
 }
@@ -615,12 +593,12 @@ function setRunState(runState) {
     showNote('This run was interrupted before it completed. The recording ends where the engine stopped.', 'error');
   }
   if (runState === 'completed' || runState === 'failed') {
-    // Land on the most interesting viewport rather than an arbitrary one.
     state.model = derive(state.events, state.events.length - 1);
     const finding = state.model.findings[0];
     if (finding && state.autoFollow) {
       state.activeViewportId = finding.viewportId;
-      state.selectedKey = finding.key;
+      state.selectedKey = finding.elementKey;
+      state.selectedProperty = finding.property;
       state.focusKey = null;
     }
   }
@@ -628,15 +606,12 @@ function setRunState(runState) {
 }
 
 function renderMode() {
-  const hasRun = state.events.length > 0;
-  nodes['btn-replay'].disabled = !hasRun;
+  nodes['btn-replay'].disabled = state.events.length === 0;
   nodes['btn-play'].disabled = state.events.length < 2;
   nodes['btn-prev'].disabled = state.index <= 0;
   nodes['btn-next'].disabled = state.index >= state.events.length - 1;
   nodes['btn-play'].textContent = state.playing ? '❚❚' : '▶';
   nodes['btn-play'].classList.toggle('is-playing', state.playing);
-  nodes['btn-play'].title = state.playing ? 'Pause playback' : 'Play recorded run';
-  nodes['btn-play'].setAttribute('aria-label', nodes['btn-play'].title);
 }
 
 function renderFixtures() {
@@ -680,7 +655,6 @@ function renderViewportConfig() {
       renderViewportConfig();
       render();
     });
-    // The whole row toggles the viewport, so the target is the row rather than a 14 px box.
     row.addEventListener('click', (event) => {
       if (event.target instanceof HTMLInputElement) return;
       checkbox.checked = !checkbox.checked;
@@ -701,12 +675,72 @@ function renderViewportConfig() {
   nodes['btn-run'].disabled = state.runState === 'running' || count === 0;
   nodes['run-hint'].textContent = count === 0
     ? 'Select at least one viewport.'
-    : `Runs ${state.selectedFixture ? 'the selected fixture' : 'a fixture'} at ${count} viewport${count === 1 ? '' : 's'}.`;
+    : `Runs at ${count} viewport${count === 1 ? '' : 's'}.`;
+}
+
+function componentStats(model) {
+  const stats = new Map();
+  for (const component of model.plan?.components ?? []) {
+    stats.set(component.id, { id: component.id, name: component.name, elements: 0, failed: 0, ambiguous: 0, excluded: 0 });
+  }
+  for (const entry of model.elements.values()) {
+    const stat = stats.get(entry.componentId);
+    if (!stat) continue;
+    for (const view of entry.byViewport.values()) {
+      stat.elements += 1;
+      const values = [...view.properties.values()];
+      if (values.some(property => property.status === 'fail')) stat.failed += 1;
+      else if (values.some(property => property.status === 'ambiguous')) stat.ambiguous += 1;
+    }
+  }
+  for (const exclusion of model.excluded) {
+    const stat = stats.get(exclusion.componentId);
+    if (stat) stat.excluded += 1;
+  }
+  return [...stats.values()];
+}
+
+function renderComponents() {
+  const model = state.model;
+  const list = nodes['component-list'];
+  list.innerHTML = '';
+  const stats = componentStats(model);
+  if (!stats.length) {
+    list.innerHTML = '<p class="empty">Run an audit to see components.</p>';
+    return;
+  }
+  for (const stat of stats) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'component-row';
+    button.setAttribute('aria-pressed', String(state.componentFilter === stat.id));
+    const total = stat.elements || 1;
+    button.innerHTML = `<span class="component-row__name">${escapeHtml(stat.name)}</span>
+      <span class="component-row__count">${stat.elements} · ${stat.failed} fail</span>
+      <span class="component-row__bar">
+        <i style="width:${(stat.elements - stat.failed - stat.ambiguous) / total * 100}%;background:var(--pass)"></i>
+        <i style="width:${stat.ambiguous / total * 100}%;background:var(--skip)"></i>
+        <i style="width:${stat.failed / total * 100}%;background:var(--fail)"></i>
+      </span>`;
+    button.addEventListener('click', () => {
+      state.componentFilter = state.componentFilter === stat.id ? null : stat.id;
+      renderComponents();
+      renderFindings();
+    });
+    list.append(button);
+  }
+  if (model.excluded.length) {
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = `${model.excluded.length} element(s) excluded by the catalog.`;
+    list.append(note);
+  }
 }
 
 function renderFindings() {
   const model = state.model;
-  const findings = model?.findings ?? [];
+  const findings = model.findings.filter(finding =>
+    !state.componentFilter || finding.componentId === state.componentFilter);
   if (!state.events.length) {
     nodes['finding-list'].innerHTML = '<p class="empty">No run yet.</p>';
     return;
@@ -717,36 +751,26 @@ function renderFindings() {
   }
   nodes['finding-list'].innerHTML = '';
   for (const finding of findings) {
-    const viewport = model.viewports.get(finding.viewportId);
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'finding-row';
-    row.setAttribute('aria-current', String(finding.key === state.selectedKey && finding.viewportId === state.activeViewportId));
+    row.setAttribute('aria-current', String(
+      finding.elementKey === state.selectedKey && finding.viewportId === state.activeViewportId));
+    const viewport = model.viewports.get(finding.viewportId);
     row.innerHTML = `<span class="finding-row__vp">${escapeHtml(viewport?.label ?? finding.viewportId)}</span>
-      <span class="finding-row__sel">${escapeHtml(finding.selector)}</span>
-      <span class="finding-row__delta">${finding.delta > 0 ? '+' : ''}${fmt(finding.delta)} px</span>`;
+      <span class="finding-row__sel">${escapeHtml(finding.component)} · ${escapeHtml(finding.property)}</span>
+      <span class="finding-row__delta">${finding.delta > 0 ? '+' : ''}${fmtValue(finding.delta, finding.unit)}</span>`;
     row.addEventListener('click', () => {
       pause();
-      state.selectedKey = finding.key;
+      state.selectedKey = finding.elementKey;
+      state.selectedProperty = finding.property;
       state.activeViewportId = finding.viewportId;
       state.autoFollow = false;
-      // A finished run is inspected from its end state, so the cross-viewport comparison
-      // is complete. A running one jumps to the moment the finding was recorded.
+      state.componentFilter = null;
       if (state.runState === 'completed' || state.runState === 'failed') seek(state.events.length - 1);
-      else seekToFinding(finding);
       render();
     });
     nodes['finding-list'].append(row);
-  }
-}
-
-function seekToFinding(finding) {
-  for (let index = 0; index < state.events.length; index++) {
-    const event = state.events[index];
-    if (event.type === 'finding.recorded' && event.payload?.id === finding.id) {
-      seek(index);
-      return;
-    }
   }
 }
 
@@ -756,20 +780,20 @@ function renderRuns() {
     return;
   }
   nodes['run-list'].innerHTML = '';
-  for (const run of state.runs.slice(0, 10)) {
+  for (const run of state.runs.slice(0, 8)) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'run-item';
     button.setAttribute('aria-current', String(run.runId === state.runId));
     const summary = run.summary
-      ? `${run.summary.failed ?? 0} failed · ${run.summary.passed ?? 0} passed${run.summary.errors ? ` · ${run.summary.errors} error` : ''}`
+      ? `${run.summary.failed ?? 0} failed · ${run.summary.passed ?? 0} passed${run.summary.errors ? ` · ${run.summary.errors} err` : ''}`
       : 'no report';
     button.innerHTML = `<span class="run-item__top">
         <span class="run-item__id">${run.runId.slice(0, 8)}</span>
         <span class="run-item__state" data-s="${run.status}">${run.status}</span>
       </span>
-      <span class="run-item__meta">${escapeHtml(run.fixture ?? 'run')} · ${run.viewports ?? 1} viewport(s) · ${summary}</span>`;
+      <span class="run-item__meta">${escapeHtml(run.fixture ?? 'run')} · ${run.viewports ?? 1} vp · ${summary}</span>`;
     button.addEventListener('click', () => openRecordedRun(run.runId));
     item.append(button);
     nodes['run-list'].append(item);
@@ -787,32 +811,27 @@ function deviceFor(key, viewport) {
     <div class="device__window">
       <div class="page-layer"><img class="shot" alt=""><img class="shot ghost" alt=""></div>
     </div>
-    <div class="overlay-layer"></div>
+    <div class="overlay-layer"><div class="annotations"></div></div>
     <span class="vp-badge"></span>
     <span class="vp-size"></span>`;
   const record = {
-    key,
-    root,
+    key, root,
     window: root.querySelector('.device__window'),
     layer: root.querySelector('.page-layer'),
     shot: root.querySelector('img.shot:not(.ghost)'),
     ghost: root.querySelector('img.ghost'),
-    overlay: root.querySelector('.overlay-layer'),
+    annotations: root.querySelector('.annotations'),
     badge: root.querySelector('.vp-badge'),
     sizeLabel: root.querySelector('.vp-size'),
-    boxes: new Map(),
-    viewportId: viewport.id,
-    snapshotPath: null,
-    pageWidth: null,
-    pageHeight: null,
-    fit: 1,
+    viewportId: viewport.id, snapshotPath: null, pageWidth: null, pageHeight: null, fit: 1,
   };
   root.addEventListener('click', (event) => {
-    const box = event.target.closest('.box');
+    const box = event.target.closest('.anno-box');
     if (box?.dataset.key) {
       state.selectedKey = box.dataset.key;
       state.activeViewportId = record.viewportId;
       state.autoFollow = false;
+      ensureValidSelection();
       render();
     }
   });
@@ -828,13 +847,8 @@ function clearDevices() {
 }
 
 function renderDevices() {
-  const model = state.model;
-  const empty = !state.events.length && !state.model?.viewportOrder.length;
-  nodes['stage-empty'].hidden = !empty && Boolean(model?.lastEvent || state.events.length);
-
   if (state.viewMode === 'focus') renderFocusDevice();
   else renderCompareDevices();
-
   layoutDevices();
   applyCameras(true);
 }
@@ -842,14 +856,10 @@ function renderDevices() {
 function renderFocusDevice() {
   const model = state.model;
   const viewport = model.viewports.get(state.activeViewportId);
-  const wanted = new Set(['focus']);
   for (const key of [...devices.keys()]) {
-    if (!wanted.has(key)) { devices.get(key).root.remove(); devices.delete(key); }
+    if (key !== 'focus') { devices.get(key).root.remove(); devices.delete(key); }
   }
-  if (!viewport) {
-    nodes['stage-empty'].hidden = false;
-    return;
-  }
+  if (!viewport) { nodes['stage-empty'].hidden = false; return; }
   const record = deviceFor('focus', viewport);
   record.viewportId = viewport.id;
   record.root.dataset.viewport = viewport.id;
@@ -864,15 +874,12 @@ function renderCompareDevices() {
     const viewport = model.viewports.get(viewportId);
     if (!viewport) continue;
     wanted.add(viewportId);
-    const record = deviceFor(viewportId, viewport);
-    record.viewportId = viewport.id;
-    updateDevice(record, viewport, false);
+    updateDevice(deviceFor(viewportId, viewport), viewport, false);
   }
   for (const key of [...devices.keys()]) {
     if (!wanted.has(key)) { devices.get(key).root.remove(); devices.delete(key); }
   }
-  if (devices.size === 0) nodes['stage-empty'].hidden = false;
-  else nodes['stage-empty'].hidden = true;
+  nodes['stage-empty'].hidden = devices.size > 0;
 }
 
 function updateDevice(record, viewport, isFocus) {
@@ -885,14 +892,9 @@ function updateDevice(record, viewport, isFocus) {
   if (snapshot && record.snapshotPath !== snapshot.path) {
     const url = `/api/runs/${state.runId}/files/${snapshot.path}`;
     if (record.snapshotPath && record.pageWidth) {
-      // Cross-fade between two real captured frames. Interpolation of imagery never happens:
-      // both layers are engine-captured PNGs.
       record.ghost.src = record.shot.src;
       record.ghost.style.opacity = '1';
-      record.shot.onload = () => {
-        record.ghost.style.opacity = '0';
-        record.shot.onload = null;
-      };
+      record.shot.onload = () => { record.ghost.style.opacity = '0'; record.shot.onload = null; };
     }
     record.shot.src = url;
     record.snapshotPath = snapshot.path;
@@ -903,173 +905,208 @@ function updateDevice(record, viewport, isFocus) {
       record.layer.style.height = `${record.pageHeight}px`;
       layoutDevices();
       applyCameras(true);
-      checkSnapshotConsistency(viewport, record);
     };
     if (record.shot.complete) applySize();
     else record.shot.onload = () => { applySize(); record.shot.onload = null; };
   }
-
-  if (!snapshot) {
-    record.root.style.visibility = 'hidden';
-    return;
-  }
-  record.root.style.visibility = 'visible';
-  renderDeviceOverlays(record, viewport);
+  record.root.style.visibility = snapshot ? 'visible' : 'hidden';
+  if (snapshot) renderAnnotations(record, viewport);
 }
 
-function checkSnapshotConsistency(viewport, record) {
-  const size = viewport.snapshot?.documentSize;
-  if (!size || !record.pageWidth) return;
-  if (Math.abs(size.width - record.pageWidth) > 1 || Math.abs(size.height - record.pageHeight) > 1) {
-    showNote(`Snapshot and reported geometry disagree for ${viewport.label} `
-      + `(${record.pageWidth}×${record.pageHeight} vs ${size.width}×${size.height}).`, 'error');
-  }
+// ------------------------------------------------------------------ property visualisations
+
+function project(record, rect) {
+  const camera = getCamera(record.key);
+  const scale = record.fit * camera.z;
+  return {
+    left: rect.x * scale + camera.x,
+    top: rect.y * scale + camera.y,
+    width: rect.width * scale,
+    height: rect.height * scale,
+    scale,
+  };
 }
 
-function renderDeviceOverlays(record, viewport) {
+const statusOf = (view) => {
+  const values = [...view.properties.values()];
+  if (values.some(property => property.status === 'fail')) return 'fail';
+  if (values.some(property => property.status === 'ambiguous')) return 'ambiguous';
+  if (values.some(property => property.status === 'unsupported')) return 'unsupported';
+  if (values.some(property => property.status === 'skipped')) return 'skipped';
+  if (values.length && values.every(property => property.status === 'pass')) return 'pass';
+  return 'pending';
+};
+
+function renderAnnotations(record, viewport) {
+  const layer = record.annotations;
+  layer.replaceChildren();
   const model = state.model;
-  const wanted = new Set();
-  const selectedElement = state.selectedKey ? model.elements.get(state.selectedKey) : null;
 
-  for (const element of model.elements.values()) {
-    const entry = element.byViewport.get(viewport.id);
-    if (!entry?.documentRect) continue;
-    if (entry.documentRect.width <= 0 || entry.documentRect.height <= 0) continue;
-    wanted.add(element.key);
-    let box = record.boxes.get(element.key);
-    if (!box) {
-      box = document.createElement('div');
-      box.className = 'box';
-      box.dataset.key = element.key;
-      record.overlay.append(box);
-      record.boxes.set(element.key, box);
-    }
-    box.dataset.status = entry.status ?? 'pending';
-    box.classList.toggle('is-focus', element.key === state.selectedKey);
+  for (const entry of model.elements.values()) {
+    const view = entry.byViewport.get(viewport.id);
+    if (!view?.documentRect || view.documentRect.width <= 0 || view.documentRect.height <= 0) continue;
+    const box = document.createElement('div');
+    box.className = `anno-box${entry.key === state.selectedKey ? ' is-selected' : ''}`;
+    box.dataset.status = statusOf(view);
+    box.dataset.key = entry.key;
     box.style.pointerEvents = 'auto';
     box.style.cursor = 'pointer';
-    positionBox(record, box, entry.documentRect);
+    const rect = project(record, view.documentRect);
+    Object.assign(box.style, {
+      left: `${rect.left}px`, top: `${rect.top}px`,
+      width: `${rect.width}px`, height: `${rect.height}px`,
+    });
+    layer.append(box);
   }
 
-  // Elements the selected key is missing from are marked, not invented.
-  if (selectedElement && !selectedElement.byViewport.has(viewport.id)) {
-    const box = record.boxes.get('__missing__') ?? (() => {
-      const created = document.createElement('div');
-      created.className = 'box';
-      created.dataset.status = 'missing';
-      record.overlay.append(created);
-      record.boxes.set('__missing__', created);
-      return created;
-    })();
-    box.style.left = '12px';
-    box.style.top = '36px';
-    box.style.width = '120px';
-    box.style.height = '22px';
-    box.style.pointerEvents = 'none';
-    wanted.add('__missing__');
-  }
-
-  for (const [key, box] of record.boxes) {
-    if (!wanted.has(key) && key !== '__missing__') { box.remove(); record.boxes.delete(key); }
-    if (key === '__missing__' && (selectedElement?.byViewport.has(viewport.id))) {
-      box.remove();
-      record.boxes.delete(key);
-    }
-  }
-
-  positionAnnotations(record, viewport);
+  const entry = state.selectedKey ? model.elements.get(state.selectedKey) : null;
+  const view = entry?.byViewport.get(viewport.id);
+  if (!entry || !view?.documentRect || view.documentRect.width <= 0) return;
+  drawProperty(record, layer, view, state.selectedProperty);
 }
 
-function positionBox(record, box, docRect) {
-  const camera = getCamera(record.key);
-  const scale = record.fit * camera.z;
-  box.style.left = `${docRect.x * scale + camera.x}px`;
-  box.style.top = `${docRect.y * scale + camera.y}px`;
-  box.style.width = `${docRect.width * scale}px`;
-  box.style.height = `${docRect.height * scale}px`;
+function label(layer, text, status, left, top) {
+  const node = document.createElement('div');
+  node.className = 'anno-label';
+  node.dataset.status = status;
+  node.textContent = text;
+  node.style.left = `${left}px`;
+  node.style.top = `${top}px`;
+  layer.append(node);
+  return node;
 }
 
-function positionAnnotations(record, viewport) {
-  const model = state.model;
-  const element = state.selectedKey ? model.elements.get(state.selectedKey) : null;
-  const entry = element?.byViewport.get(viewport.id);
-  if (!record.measure) {
-    const measure = document.createElement('div');
-    measure.className = 'measure';
-    measure.innerHTML = `<div class="measure__line measure__line--vertical" data-part="line"></div>
-      <div class="measure__line measure__line--tick" data-part="tickTop"></div>
-      <div class="measure__line measure__line--tick" data-part="tickBottom"></div>
-      <div class="measure__label" data-part="label"></div>`;
-    const expected = document.createElement('div');
-    expected.className = 'expected-line';
-    expected.innerHTML = '<span class="expected-line__label"></span>';
-    const delta = document.createElement('div');
-    delta.className = 'delta-chip';
-    record.overlay.append(measure, expected, delta);
-    record.measure = measure;
-    record.expected = expected;
-    record.delta = delta;
-    record.parts = {
-      line: measure.querySelector('[data-part="line"]'),
-      tickTop: measure.querySelector('[data-part="tickTop"]'),
-      tickBottom: measure.querySelector('[data-part="tickBottom"]'),
-      label: measure.querySelector('[data-part="label"]'),
-      expectedLabel: expected.querySelector('.expected-line__label'),
-    };
-  }
-  const { measure, expected, delta, parts } = record;
-  if (!entry?.documentRect || entry.documentRect.width <= 0 || entry.documentRect.height <= 0) {
-    measure.classList.remove('is-on'); expected.classList.remove('is-on'); delta.classList.remove('is-on');
+function drawProperty(record, layer, view, property) {
+  const prop = property ? view.properties.get(property) : null;
+  if (!prop) return;
+  const status = prop.status ?? 'pending';
+  const rect = project(record, view.documentRect);
+  const unit = prop.unit ?? 'px';
+  const measured = fmtValue(prop.actual?.value, unit);
+  const expected = fmtValue(prop.expected, unit);
+  const text = `${property}: ${measured}${expected !== '—' ? ` (expected ${expected})` : ''}`;
+  const kind = VISUAL[property] ?? 'dimension-v';
+
+  if (kind === 'dimension-v') {
+    const x = rect.left + rect.width + 18;
+    layer.append(bracket(record, x, rect.top, x, rect.top + rect.height, status));
+    label(layer, text, status, x + 34, rect.top + rect.height / 2);
     return;
   }
-  const camera = getCamera(record.key);
-  const scale = record.fit * camera.z;
-  const left = entry.documentRect.x * scale + camera.x;
-  const top = entry.documentRect.y * scale + camera.y;
-  const width = entry.documentRect.width * scale;
-  const height = entry.documentRect.height * scale;
-  const status = entry.status ?? 'pending';
-  const color = status === 'fail' ? '#f87171' : status === 'pass' ? '#34d399' : status === 'skipped' ? '#fbbf24' : '#7fb0ff';
-
-  parts.line.style.background = color;
-  parts.tickTop.style.background = color;
-  parts.tickBottom.style.background = color;
-  parts.label.style.background = color;
-  parts.label.style.borderColor = color;
-
-  parts.line.style.left = `${left + width + 22}px`;
-  parts.line.style.top = `${top}px`;
-  parts.line.style.height = `${Math.max(height, 1)}px`;
-  parts.tickTop.style.left = `${left + width + 16}px`;
-  parts.tickTop.style.top = `${top}px`;
-  parts.tickBottom.style.left = `${left + width + 16}px`;
-  parts.tickBottom.style.top = `${top + height}px`;
-  parts.label.textContent = status === 'skipped'
-    ? `skipped · ${entry.reason ?? ''}`
-    : `${fmt(entry.actual?.value)} px`;
-  parts.label.style.top = `${top + height / 2}px`;
-  parts.label.style.left = `${left + width + 22}px`;
-  measure.classList.add('is-on');
-
-  if (entry.expected !== undefined && status !== 'skipped') {
-    expected.style.left = `${left - 12}px`;
-    expected.style.width = `${width + 34}px`;
-    expected.style.top = `${top + entry.expected * scale}px`;
-    parts.expectedLabel.textContent = `expected ${fmt(entry.expected)} px`;
-    expected.classList.add('is-on');
-  } else {
-    expected.classList.remove('is-on');
+  if (kind === 'dimension-h') {
+    const y = rect.top + rect.height + 16;
+    layer.append(bracket(record, rect.left, y, rect.left + rect.width, y, status, true));
+    label(layer, text, status, rect.left + rect.width / 2, y + 18);
+    return;
   }
-
-  if (entry.delta !== undefined && entry.delta !== null && status !== 'skipped') {
-    delta.textContent = `${entry.delta > 0 ? '+' : ''}${fmt(entry.delta)} px · ${status.toUpperCase()}`;
-    delta.dataset.status = status;
-    delta.style.left = `${left}px`;
-    delta.style.top = `${top + height + 8}px`;
-    delta.classList.add('is-on');
-  } else {
-    delta.classList.remove('is-on');
+  if (kind === 'region-in' || kind === 'region-out') {
+    const side = property.split('-')[1];
+    const value = Number(prop.actual?.value ?? 0);
+    const thickness = Math.max(value * rect.scale, 2);
+    const region = document.createElement('div');
+    region.className = `anno-region${kind === 'region-out' ? ' anno-region--margin' : ''}${status === 'fail' ? ' anno-region--fail' : ''}`;
+    Object.assign(region.style, regionRect(rect, side, thickness));
+    layer.append(region);
+    label(layer, text, status, regionCenter(rect, side, thickness).x, regionCenter(rect, side, thickness).y);
+    return;
   }
+  if (kind.startsWith('edge-')) {
+    const edge = kind.slice(5);
+    const value = Number(prop.actual?.value ?? 0);
+    const thickness = Math.max(value * rect.scale, 3);
+    const bar = document.createElement('div');
+    bar.className = `anno-edge${status === 'fail' ? ' anno-edge--fail' : ''}`;
+    const vertical = edge === 'top' || edge === 'bottom';
+    Object.assign(bar.style, vertical
+      ? {
+        left: `${rect.left}px`, width: `${rect.width}px`,
+        top: `${edge === 'top' ? rect.top : rect.top + rect.height - thickness / 2}px`,
+        height: `${thickness}px`,
+      }
+      : {
+        top: `${rect.top}px`, height: `${rect.height}px`,
+        left: `${edge === 'left' ? rect.left : rect.left + rect.width - thickness / 2}px`,
+        width: `${thickness}px`,
+      });
+    layer.append(bar);
+    label(layer, text, status, rect.left + rect.width / 2, edge === 'top' ? rect.top - 12 : rect.top + rect.height + 12);
+    return;
+  }
+  if (kind.startsWith('corner-')) {
+    const size = Math.max(Number(prop.actual?.value ?? 0) * rect.scale, 10);
+    const corner = kind.slice(7);
+    const arc = document.createElement('div');
+    arc.className = `anno-arc${status === 'fail' ? ' anno-arc--fail' : ''}`;
+    arc.style.width = `${size * 2}px`;
+    arc.style.height = `${size * 2}px`;
+    const anchor = {
+      tl: [rect.left - size, rect.top - size],
+      tr: [rect.left + rect.width - size, rect.top - size],
+      br: [rect.left + rect.width - size, rect.top + rect.height - size],
+      bl: [rect.left - size, rect.top + rect.height - size],
+    }[corner] ?? [rect.left, rect.top];
+    arc.style.left = `${anchor[0]}px`;
+    arc.style.top = `${anchor[1]}px`;
+    layer.append(arc);
+    label(layer, text, status, rect.left + rect.width / 2, rect.top - 14);
+    return;
+  }
+  if (kind === 'type') {
+    const lineHeight = Number(view.properties.get('line-height')?.actual?.value ?? 0);
+    const lines = lineHeight > 0 ? Math.max(1, Math.round(rect.height / (lineHeight * rect.scale))) : 1;
+    for (let index = 1; index <= lines; index++) {
+      const guide = document.createElement('div');
+      guide.className = 'anno-guide';
+      guide.style.left = `${rect.left}px`;
+      guide.style.width = `${rect.width}px`;
+      guide.style.top = `${rect.top + (rect.height / lines) * index}px`;
+      layer.append(guide);
+    }
+    label(layer, text, status, rect.left + rect.width / 2, rect.top - 12);
+    return;
+  }
+  if (kind === 'colour') {
+    const swatch = document.createElement('div');
+    swatch.className = 'anno-swatch';
+    swatch.style.left = `${rect.left}px`;
+    swatch.style.top = `${rect.top - 26}px`;
+    swatch.innerHTML = `<i style="background:${escapeHtml(String(prop.actual?.value ?? 'transparent'))}"></i>
+      <span>${escapeHtml(measured)}</span>
+      <i style="background:${escapeHtml(String(prop.expected ?? 'transparent'))}"></i>
+      <span>${escapeHtml(expected)}</span>`;
+    layer.append(swatch);
+    return;
+  }
+  label(layer, text, status, rect.left + rect.width / 2, rect.top - 12);
+}
+
+function bracket(record, x1, y1, x2, y2, status, horizontal = false) {
+  const group = document.createElement('div');
+  const cls = status === 'fail' ? ' anno-bracket--fail' : status === 'pass' ? ' anno-bracket--pass' : '';
+  if (horizontal) {
+    group.innerHTML = `<div class="anno-bracket${cls}" style="position:absolute;left:${x1}px;top:${y1}px;width:${Math.max(x2 - x1, 1)}px;height:1.5px"></div>
+      <div class="anno-bracket${cls}" style="position:absolute;left:${x1}px;top:${y1 - 5}px;width:1.5px;height:11px"></div>
+      <div class="anno-bracket${cls}" style="position:absolute;left:${x2}px;top:${y1 - 5}px;width:1.5px;height:11px"></div>`;
+  } else {
+    group.innerHTML = `<div class="anno-bracket${cls}" style="position:absolute;left:${x1}px;top:${y1}px;width:1.5px;height:${Math.max(y2 - y1, 1)}px"></div>
+      <div class="anno-bracket${cls}" style="position:absolute;left:${x1 - 5}px;top:${y1}px;width:11px;height:1.5px"></div>
+      <div class="anno-bracket${cls}" style="position:absolute;left:${x1 - 5}px;top:${y2}px;width:11px;height:1.5px"></div>`;
+  }
+  return group;
+}
+
+function regionRect(rect, side, thickness) {
+  if (side === 'top') return { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${thickness}px` };
+  if (side === 'bottom') return { left: `${rect.left}px`, top: `${rect.top + rect.height - thickness}px`, width: `${rect.width}px`, height: `${thickness}px` };
+  if (side === 'left') return { left: `${rect.left}px`, top: `${rect.top}px`, width: `${thickness}px`, height: `${rect.height}px` };
+  return { left: `${rect.left + rect.width - thickness}px`, top: `${rect.top}px`, width: `${thickness}px`, height: `${rect.height}px` };
+}
+
+function regionCenter(rect, side, thickness) {
+  if (side === 'top') return { x: rect.left + rect.width - 40, y: rect.top + thickness / 2 };
+  if (side === 'bottom') return { x: rect.left + rect.width - 40, y: rect.top + rect.height - thickness / 2 };
+  if (side === 'left') return { x: rect.left + thickness / 2, y: rect.top + rect.height / 2 };
+  return { x: rect.left + rect.width - thickness / 2, y: rect.top + rect.height / 2 };
 }
 
 // ------------------------------------------------------------------ layout & camera
@@ -1092,14 +1129,12 @@ function layoutDevices() {
     const width = viewport.width * fit;
     const height = viewport.height * fit;
     record.fit = fit;
-    record.root.style.width = `${width}px`;
-    record.root.style.height = `${height}px`;
-    record.root.style.left = `${(stage.width - width) / 2}px`;
-    record.root.style.top = `${(stage.height - height) / 2}px`;
-    record.window.style.borderRadius = '8px';
+    Object.assign(record.root.style, {
+      width: `${width}px`, height: `${height}px`,
+      left: `${(stage.width - width) / 2}px`, top: `${(stage.height - height) / 2}px`,
+    });
     return;
   }
-
   const list = state.model.viewportOrder.filter(id => devices.has(id));
   if (!list.length) return;
   const gap = 18;
@@ -1110,16 +1145,15 @@ function layoutDevices() {
     const record = devices.get(id);
     const viewport = state.model.viewports.get(id);
     if (!viewport?.width) return;
-    // Each frame fills its own cell: a narrow mobile frame stays tall, a wide desktop
-    // frame stays wide. Scaling every frame to one global factor would shrink all of them.
     const scale = Math.min(cellWidth / viewport.width, availableHeight / viewport.height);
     const width = viewport.width * scale;
     const height = viewport.height * scale;
     record.fit = scale;
-    record.root.style.width = `${width}px`;
-    record.root.style.height = `${height}px`;
-    record.root.style.left = `${pad + index * (cellWidth + gap) + (cellWidth - width) / 2}px`;
-    record.root.style.top = `${(stage.height - height) / 2}px`;
+    Object.assign(record.root.style, {
+      width: `${width}px`, height: `${height}px`,
+      left: `${pad + index * (cellWidth + gap) + (cellWidth - width) / 2}px`,
+      top: `${(stage.height - height) / 2}px`,
+    });
   });
 }
 
@@ -1129,34 +1163,26 @@ function applyCameras(instant = false) {
     if (instant) { camera.x = camera.tx; camera.y = camera.ty; camera.z = camera.tz; }
     record.layer.style.transform = `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${record.fit * camera.z})`;
     const viewport = state.model.viewports.get(record.viewportId);
-    if (viewport) {
-      for (const [elementKey, box] of record.boxes) {
-        if (elementKey === '__missing__') continue;
-        const element = state.model.elements.get(elementKey);
-        const entry = element?.byViewport.get(viewport.id);
-        if (entry?.documentRect) positionBox(record, box, entry.documentRect);
-      }
-      positionAnnotations(record, viewport);
-    }
+    if (viewport && record.root.style.visibility !== 'hidden') renderAnnotations(record, viewport);
   }
 }
 
 function focusSelection() {
   const model = state.model;
-  const element = state.selectedKey ? model.elements.get(state.selectedKey) : null;
+  const entry = state.selectedKey ? model.elements.get(state.selectedKey) : null;
   for (const [key, record] of devices) {
-    const entry = element?.byViewport.get(record.viewportId);
+    const view = entry?.byViewport.get(record.viewportId);
     const camera = getCamera(key);
-    if (!entry?.documentRect || entry.documentRect.width <= 0) {
+    if (!view?.documentRect || view.documentRect.width <= 0) {
       Object.assign(camera, { tx: 0, ty: 0, tz: 1 });
       continue;
     }
     const windowWidth = record.root.clientWidth;
     const windowHeight = record.root.clientHeight;
-    const z = state.viewMode === 'focus' ? (entry.documentRect.height * record.fit < 160 ? 1.5 : 1.15) : 1;
+    const z = state.viewMode === 'focus' ? (view.documentRect.height * record.fit < 160 ? 1.45 : 1.12) : 1;
     const scale = record.fit * z;
-    const cx = entry.documentRect.x + entry.documentRect.width / 2;
-    const cy = entry.documentRect.y + entry.documentRect.height / 2;
+    const cx = view.documentRect.x + view.documentRect.width / 2;
+    const cy = view.documentRect.y + view.documentRect.height / 2;
     let x = windowWidth / 2 - cx * scale;
     let y = windowHeight / 2 - cy * scale;
     const pageW = (record.pageWidth ?? windowWidth) * scale;
@@ -1170,12 +1196,11 @@ function focusSelection() {
 }
 
 function followSelection() {
-  const element = state.selectedKey ? state.model.elements.get(state.selectedKey) : null;
-  const active = element?.byViewport.get(state.activeViewportId);
-  const key = `${state.selectedKey}:${state.activeViewportId}:${active?.status ?? 'pending'}:${state.viewMode}`;
+  const entry = state.selectedKey ? state.model.elements.get(state.selectedKey) : null;
+  const view = entry?.byViewport.get(state.activeViewportId);
+  const key = `${state.selectedKey}:${state.activeViewportId}:${state.selectedProperty}:${state.viewMode}:${view?.documentRect ? 'r' : 'n'}`;
   if (key === state.focusKey) return;
   state.focusKey = key;
-  if (state.viewMode === 'focus' && !active?.measured && !state.events.length) return;
   focusSelection();
 }
 
@@ -1185,13 +1210,13 @@ function animateCameras() {
   if (!targets.length) { applyCameras(); return; }
   if (reducedMotion.matches) { applyCameras(true); return; }
   if (cameraFrame) cancelAnimationFrame(cameraFrame);
-  const start = targets.map(([key, camera]) => ({ key, camera, from: { x: camera.x, y: camera.y, z: camera.z } }));
+  const started = targets.map(([key, camera]) => ({ camera, from: { x: camera.x, y: camera.y, z: camera.z } }));
   const began = performance.now();
-  const duration = 560;
+  const duration = 540;
   const step = (now) => {
     const t = clamp((now - began) / duration, 0, 1);
     const eased = 1 - Math.pow(1 - t, 3);
-    for (const { camera, from } of start) {
+    for (const { camera, from } of started) {
       camera.x = from.x + (camera.tx - from.x) * eased;
       camera.y = from.y + (camera.ty - from.y) * eased;
       camera.z = from.z + (camera.tz - from.z) * eased;
@@ -1206,125 +1231,207 @@ function animateCameras() {
 
 function renderInspector() {
   const model = state.model;
-  const element = model && state.selectedKey ? model.elements.get(state.selectedKey) : null;
   const container = nodes.inspector;
-  if (!element) {
+  const entry = model && state.selectedKey ? model.elements.get(state.selectedKey) : null;
+  if (!entry) {
     container.innerHTML = `<p class="empty">${state.events.length ? 'Waiting for the engine to match an element…' : 'No element selected.'}</p>`;
     return;
   }
-  const activeEntry = element.byViewport.get(state.activeViewportId);
-  const rows = model.viewportOrder.map((viewportId) => {
-    const viewport = model.viewports.get(viewportId);
-    const entry = element.byViewport.get(viewportId);
-    const status = entry?.status ?? (element.byViewport.size && !entry ? 'missing' : 'pending');
-    const value = entry?.status === 'skipped'
-      ? (entry.reason ?? 'skipped')
-      : entry?.actual
-        ? `${fmt(entry.actual.value)} px`
-        : status === 'missing' ? 'not matched' : '—';
-    return `<tr>
-      <td class="vp-name">${escapeHtml(viewport?.label ?? viewportId)}</td>
-      <td class="vp-size">${viewport?.width ?? '?'}×${viewport?.height ?? '?'}</td>
-      <td class="vp-value" data-status="${status}">${escapeHtml(value)}</td>
-      <td><span class="pill" data-status="${status}">${status === 'missing' ? 'N/A' : status === 'pending' ? '…' : status.toUpperCase()}</span></td>
+  const view = entry.byViewport.get(state.activeViewportId);
+  const properties = view ? [...view.properties.values()] : [];
+  const rows = properties.map((property) => {
+    const rule = ruleMeta(model, property.ruleId);
+    const scope = scopeOf(rule);
+    const selected = property.property === state.selectedProperty;
+    return `<tr data-property="${escapeHtml(property.property)}" aria-selected="${selected}">
+      <td class="name">${escapeHtml(property.property)}</td>
+      <td class="num">${fmtValue(property.expected, property.unit ?? 'px')}</td>
+      <td class="num" data-status="${property.status}">${fmtValue(property.actual?.value, property.unit ?? 'px')}</td>
+      <td><span class="pill" data-status="${property.status}">${statusLabel(property.status)}</span>
+          ${scope !== 'base' ? `<span class="scope-badge" data-scope="${scope}">${scope}</span>` : ''}</td>
     </tr>`;
   }).join('');
 
-  const failing = model.viewportOrder.filter((viewportId) => element.byViewport.get(viewportId)?.status === 'fail');
-  const measured = model.viewportOrder.filter((viewportId) => element.byViewport.get(viewportId)?.measured);
-  const consistency = failing.length === 0
-    ? (measured.length ? `Within tolerance in <strong>${measured.length}</strong> measured viewport${measured.length === 1 ? '' : 's'}.` : 'Not measured yet.')
-    : failing.length === measured.length
-      ? `Fails in <strong>all ${measured.length}</strong> measured viewport${measured.length === 1 ? '' : 's'} — a consistent defect.`
-      : `Fails in <strong>${failing.map(id => model.viewports.get(id)?.label ?? id).join(', ')}</strong> only — viewport-specific.`;
+  const failing = properties.filter(property => property.status === 'fail');
 
-  const evidence = activeEntry?.evidence
+  // The same property across every viewport: consistent defect or viewport-specific?
+  const selected = state.selectedProperty;
+  const across = model.viewportOrder.map((viewportId) => {
+    const vp = model.viewports.get(viewportId);
+    const view2 = entry.byViewport.get(viewportId);
+    const prop = selected ? view2?.properties.get(selected) : null;
+    return { viewportId, vp, prop, present: Boolean(view2) };
+  });
+  const measuredAcross = across.filter(item => item.prop?.status && item.prop.status !== 'pending');
+  const failingAcross = across.filter(item => item.prop?.status === 'fail');
+  const consistency = !selected ? ''
+    : failingAcross.length === 0
+      ? (measuredAcross.length ? `Within tolerance in <strong>${measuredAcross.length}</strong> measured viewport${measuredAcross.length === 1 ? '' : 's'}.` : 'Not measured yet.')
+      : failingAcross.length === measuredAcross.length
+        ? `Fails in <strong>all ${measuredAcross.length}</strong> measured viewport${measuredAcross.length === 1 ? '' : 's'} — a consistent defect.`
+        : `Fails in <strong>${failingAcross.map(item => item.vp?.label ?? item.viewportId).join(', ')}</strong> only — viewport-specific.`;
+  const acrossRows = across.map((item) => {
+    const unit = item.prop?.unit ?? 'px';
+    const value = item.prop?.actual
+      ? (unit === 'color' ? String(item.prop.actual.value) : `${fmtValue(item.prop.actual.value, unit)} ${unit}`)
+      : item.prop?.status === 'skipped' ? (item.prop.reason ?? 'skipped')
+        : item.present ? '—' : 'not matched';
+    const status = item.prop?.status ?? (item.present ? 'pending' : 'missing');
+    return `<tr>
+      <td class="vp-name">${escapeHtml(item.vp?.label ?? item.viewportId)}</td>
+      <td class="vp-size">${item.vp?.width ?? '?'}×${item.vp?.height ?? '?'}</td>
+      <td class="vp-value" data-status="${status}">${escapeHtml(value)}</td>
+      <td><span class="pill" data-status="${status}">${statusLabel(status)}</span></td>
+    </tr>`;
+  }).join('');
+  const evidence = view?.evidence
     ? `<div class="evidence">
-         <img src="/api/runs/${state.runId}/files/${activeEntry.evidence.path}" alt="Evidence for ${escapeHtml(element.key)} at ${escapeHtml(state.activeViewportId)}">
+         <img src="/api/runs/${state.runId}/files/${view.evidence.path}" alt="Evidence for ${escapeHtml(entry.key)}">
          <div class="evidence__row">
-           <span>sha256 ${activeEntry.evidence.sha256.slice(0, 12)}…</span>
-           <a href="/api/runs/${state.runId}/files/${activeEntry.evidence.path}" target="_blank" rel="noreferrer">open PNG</a>
+           <span>sha256 ${view.evidence.sha256.slice(0, 10)}…</span>
+           <a href="/api/runs/${state.runId}/files/${view.evidence.path}" target="_blank" rel="noreferrer">open PNG</a>
          </div>
        </div>`
-    : `<div class="evidence"><p class="empty">${activeEntry?.capturing ? 'Capturing evidence…'
-      : activeEntry?.status === 'pass' ? 'No evidence taken — this element passed.'
-        : activeEntry?.status === 'skipped' ? 'No evidence taken — nothing was measured.'
-          : activeEntry?.status === 'missing' ? 'This element was not matched at this width.'
-            : 'No evidence for this element yet.'}</p></div>`;
+    : `<div class="evidence"><p class="empty">No evidence for this element at this viewport.</p></div>`;
 
-  const why = activeEntry?.status === 'fail'
-    ? `<div class="why">Measured <strong>${fmt(activeEntry.actual?.value)} px</strong> against a confirmed rule of
-       <strong>${fmt(activeEntry.expected)} px</strong>${activeEntry.delta !== undefined ? ` · delta <strong>${activeEntry.delta > 0 ? '+' : ''}${fmt(activeEntry.delta)} px</strong>` : ''}.</div>`
-    : activeEntry?.status === 'pass'
-      ? `<div class="why">Measured <strong>${fmt(activeEntry.actual?.value)} px</strong>, within tolerance of the confirmed rule.</div>`
-      : activeEntry?.status === 'skipped'
-        ? `<div class="why">Not measured: <strong>${escapeHtml(activeEntry.reason ?? 'skipped')}</strong>. Recorded rather than guessed.</div>`
-        : `<div class="why">${activeEntry ? 'Measuring…' : 'This element is absent at this width; the engine reports no correspondence rather than inventing one.'}</div>`;
+  const rule = state.selectedProperty ? properties.find(property => property.property === state.selectedProperty) : null;
+  const ruleInfo = rule ? ruleMeta(model, rule.ruleId) : null;
+  const ruleText = rule
+    ? `<div class="why"><strong>${escapeHtml(rule.property)}</strong> ·
+         expected <strong>${fmtValue(rule.expected, rule.unit ?? 'px')}</strong>
+         (${ruleInfo?.unit ?? 'px'}, tolerance ${rule.tolerance ?? 0}, source user-confirmed)
+         ${ruleInfo?.viewports ? `· applies to viewport <strong>${ruleInfo.viewports.join(', ')}</strong>` : ''}
+         ${ruleInfo?.variants ? `· variant <strong>${ruleInfo.variants.join(', ')}</strong>` : ''}
+         ${ruleInfo?.sizes ? `· size <strong>${ruleInfo.sizes.join(', ')}</strong>` : ''}
+       </div>`
+    : '';
+
+  const missing = !view
+    ? `<div class="why">This element was not matched at this width. The engine reports absence rather than inventing a correspondence.</div>`
+    : '';
 
   container.innerHTML = `
     <div class="insp-head">
       <div>
-        <div class="insp-title">Input · height</div>
-        <div class="insp-sub">${escapeHtml(element.key)}</div>
+        <div class="insp-title">${escapeHtml(entry.component)} · <span style="color:var(--muted-2)">${escapeHtml(entry.variant)}${entry.size !== 'regular' ? ` / ${escapeHtml(entry.size)}` : ''}</span></div>
+        <div class="insp-sub">${escapeHtml(entry.key)}</div>
       </div>
-      <span class="pill" data-status="${activeEntry?.status ?? 'pending'}">${(activeEntry?.status ?? 'pending').toUpperCase()}</span>
+      <span class="pill" data-status="${view ? statusOf(view) : 'pending'}">${statusLabel(view ? statusOf(view) : 'pending')}</span>
     </div>
-    <table class="vp-table">
-      <thead><tr><th>Viewport</th><th>Size</th><th style="text-align:right">Measured</th><th></th></tr></thead>
-      <tbody>${rows}</tbody>
+    ${missing}
+    <table class="prop-table">
+      <thead><tr><th>Property</th><th style="text-align:right">Expected</th><th style="text-align:right">Measured</th><th>Status</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="empty">No properties inspected at this viewport.</td></tr>'}</tbody>
     </table>
-    <div class="consistency">${consistency}</div>
-    ${why}
+    <table class="vp-table">
+      <thead><tr><th>${escapeHtml(selected ?? 'Property')}</th><th>Size</th><th style="text-align:right">Measured</th><th></th></tr></thead>
+      <tbody>${acrossRows}</tbody>
+    </table>
+    ${consistency ? `<div class="consistency">${consistency}</div>` : ''}
+    ${ruleText}
+    ${failing.length > 1 ? `<div class="why">${failing.length} properties fail on this element at this viewport.</div>` : ''}
     ${evidence}
     <dl class="meta">
-      <dt>Identity</dt><dd>${escapeHtml(element.identity.kind)}${element.identity.stable ? '' : ' (unstable)'}${element.identity.ambiguous ? ' · ambiguous' : ''}</dd>
-      <dt>Selector</dt><dd>${escapeHtml(activeEntry?.selector ?? [...element.byViewport.values()][0]?.selector ?? '—')}</dd>
-      <dt>Finding</dt><dd>${escapeHtml(activeEntry?.findingId ?? '—')}</dd>
+      <dt>Identity</dt><dd>${escapeHtml(entry.identity.kind)}${entry.identity.stable ? '' : ' (unstable)'}${entry.identity.ambiguous ? ' · ambiguous' : ''}</dd>
+      <dt>Selector</dt><dd>${escapeHtml(view?.selector ?? '—')}</dd>
     </dl>`;
+
+  for (const row of container.querySelectorAll('tr[data-property]')) {
+    row.addEventListener('click', () => {
+      state.selectedProperty = row.dataset.property;
+      render();
+    });
+  }
 }
 
-// ------------------------------------------------------------------ timeline & progress
+function statusLabel(status) {
+  return status === 'pass' ? 'PASS'
+    : status === 'fail' ? 'FAIL'
+      : status === 'skipped' ? 'SKIP'
+        : status === 'unsupported' ? 'N/A'
+          : status === 'ambiguous' ? 'AMBIG'
+            : '…';
+}
+
+function renderCoverage() {
+  const model = state.model;
+  const statement = nodes['coverage-statement'];
+  if (!model.plan) { statement.textContent = ''; return; }
+  // The coverage statement is written by the engine, not by the interface.
+  const engine = state.report?.coverage?.statement;
+  if (engine) { statement.textContent = engine; return; }
+  const rules = (model.plan.components ?? []).reduce((total, component) => total + (component.rules?.length ?? 0), 0);
+  const inspected = new Set([...model.elements.values()].flatMap(entry =>
+    [...entry.byViewport.keys()].map(viewportId => `${viewportId}:${entry.key}`))).size;
+  statement.textContent = `${model.plan.components.length} components · ${rules} confirmed rules · `
+    + `${inspected} element/viewport pairs inspected`
+    + `${model.excluded.length ? ` · ${model.excluded.length} excluded` : ''}`;
+}
+
+// ------------------------------------------------------------------ timeline
 
 function renderTimeline() {
   const rail = nodes.rail;
-  rail.innerHTML = '';
-  for (const [index, event] of state.events.entries()) {
-    const tick = document.createElement('button');
-    tick.type = 'button';
-    tick.className = 'tick';
-    tick.dataset.kind = kindOf(event);
-    if (event.viewportId) tick.dataset.viewport = event.viewportId;
-    tick.dataset.current = String(index === state.index);
-    tick.title = `${event.seq} · ${event.type}${event.viewportId ? ` · ${event.viewportId}` : ''}`;
-    tick.setAttribute('aria-label', tick.title);
-    tick.addEventListener('click', (clickEvent) => {
-      clickEvent.preventDefault();
-      pause();
-      const operationViewport = event.viewportId;
-      if (operationViewport && state.model.viewports.has(operationViewport)) {
-        state.activeViewportId = operationViewport;
-        state.autoFollow = false;
-      }
-      const selector = event.payload?.selector;
-      if (selector && operationViewport) {
-        const element = bySelector(state.model, operationViewport, selector);
-        if (element) { state.selectedKey = element.key; state.focusKey = null; }
-      }
-      seek(index);
-      if (state.mode === 'live') setMode('recorded');
-    });
-    rail.append(tick);
+  // Ticks are appended incrementally: a long recording must not rebuild the rail per event.
+  if (rail.dataset.runId !== String(state.runId ?? '')) {
+    rail.innerHTML = '';
+    rail.dataset.runId = String(state.runId ?? '');
+    state.currentTick = null;
+  }
+  for (let index = rail.children.length; index < state.events.length; index++) {
+    rail.append(makeTick(index));
+  }
+  for (let index = rail.children.length - 1; index >= state.events.length; index--) {
+    rail.children[index].remove();
+  }
+  if (state.currentTick && state.currentTick !== rail.children[state.index]) {
+    state.currentTick.dataset.current = 'false';
+  }
+  const current = rail.children[state.index];
+  if (current) {
+    current.dataset.current = 'true';
+    state.currentTick = current;
+    current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   rail.setAttribute('aria-valuemax', String(Math.max(state.events.length - 1, 0)));
   rail.setAttribute('aria-valuenow', String(Math.max(state.index, 0)));
   nodes['transport-pos'].textContent = `${state.events.length ? state.index + 1 : 0} / ${state.events.length}`;
-  const active = rail.querySelector('[data-current="true"]');
-  if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function makeTick(index) {
+  const event = state.events[index];
+  const tick = document.createElement('button');
+  tick.type = 'button';
+  tick.className = 'tick';
+  tick.dataset.kind = kindOf(event);
+  if (event.viewportId) tick.dataset.viewport = event.viewportId;
+  tick.title = `${event.seq} · ${event.type}${event.viewportId ? ` · ${event.viewportId}` : ''}`;
+  tick.setAttribute('aria-label', tick.title);
+  tick.addEventListener('click', (clickEvent) => {
+    clickEvent.preventDefault();
+    pause();
+    if (event.viewportId && state.model.viewports.has(event.viewportId)) {
+      state.activeViewportId = event.viewportId;
+      state.autoFollow = false;
+    }
+    const selector = event.payload?.selector;
+    if (selector && event.viewportId) {
+      const entry = findBySelector(state.model, event.viewportId, selector);
+      if (entry) {
+        state.selectedKey = entry.key;
+        if (event.payload?.property) state.selectedProperty = event.payload.property;
+        state.focusKey = null;
+      }
+    }
+    seek(index);
+    if (state.mode === 'live') setMode('recorded');
+  });
+  return tick;
 }
 
 function kindOf(event) {
   if (event.type?.startsWith('evidence.')) return 'evidence';
-  if (event.type === 'error.raised' || event.type === 'run.failed') return 'error';
+  if (event.type === 'error.raised' || event.type === 'run.failed') return 'failed';
   return event.phase;
 }
 
@@ -1333,17 +1440,16 @@ function renderViewportProgress() {
   const container = nodes['viewport-progress'];
   container.innerHTML = '';
   if (!model?.viewportOrder.length) {
-    nodes['progress'].dataset.state = 'idle';
-    nodes['progress-fill'].style.width = '0%';
     nodes['progress-label'].textContent = 'idle';
+    nodes['progress-fill'].style.width = '0%';
     return;
   }
-
-  let completed = 0;
+  let done = 0;
   for (const viewportId of model.viewportOrder) {
     const viewport = model.viewports.get(viewportId);
-    const fraction = viewport.total > 0 ? viewport.evaluated / viewport.total : (viewport.state === 'done' ? 1 : 0);
-    if (viewport.state === 'done' || viewport.state === 'error') completed += 1;
+    if (viewport.state === 'done' || viewport.state === 'error') done += 1;
+    const total = viewport.matched || 1;
+    const fraction = viewport.state === 'done' || viewport.state === 'error' ? 1 : Math.min(1, (viewport.passed + viewport.failed) / (total * 4));
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'vp-chip';
@@ -1355,22 +1461,19 @@ function renderViewportProgress() {
       <span class="vp-chip__size">${viewport.width ?? '?'}×${viewport.height ?? '?'}</span>
       <span class="vp-chip__bar"><i style="width:${Math.round(clamp(fraction, 0, 1) * 100)}%"></i></span>
       <span class="vp-chip__counts">${viewport.state === 'error' ? escapeHtml(viewport.errorCode ?? 'error')
-        : viewport.total ? `${viewport.evaluated}/${viewport.total} checks${viewport.failed ? ` · ${viewport.failed} fail` : ''}`
-          : viewport.state === 'loading' ? 'loading' : viewport.state === 'pending' ? 'queued' : 'ready'}</span>`;
+        : `${viewport.matched} el · ${viewport.failed} fail`}</span>`;
     chip.addEventListener('click', () => {
       state.activeViewportId = viewportId;
       state.autoFollow = false;
       state.focusKey = null;
+      ensureValidSelection();
       render();
     });
     container.append(chip);
   }
-
-  const total = model.viewportOrder.length;
-  nodes['progress'].dataset.state = completed < total ? 'determinate' : 'done';
-  nodes['progress-fill'].style.width = `${Math.round((completed / total) * 100)}%`;
+  nodes['progress-fill'].style.width = `${Math.round((done / model.viewportOrder.length) * 100)}%`;
   const errors = model.viewportOrder.filter(id => model.viewports.get(id).state === 'error').length;
-  nodes['progress-label'].textContent = `${completed} / ${total} viewports${errors ? ` · ${errors} error` : ''}`;
+  nodes['progress-label'].textContent = `${done} / ${model.viewportOrder.length} viewports${errors ? ` · ${errors} error` : ''}`;
 }
 
 function renderCaption() {
@@ -1382,29 +1485,28 @@ function renderCaption() {
   const event = model.lastEvent;
   const viewport = model.viewports.get(event.viewportId ?? '');
   nodes.caption.innerHTML = `<span><b>${event.seq}</b> ${escapeHtml(describe(event))}</span>
-    ${viewport ? `<span style="color:var(--muted-2)">${escapeHtml(viewport.label)} · ${viewport.width}×${viewport.height}</span>` : ''}
-    <span style="color:var(--muted-2)">${new Date(event.at).toLocaleTimeString()}</span>`;
+    ${viewport ? `<span style="color:var(--muted-2)">${escapeHtml(viewport.label)} · ${viewport.width}×${viewport.height}</span>` : ''}`;
 }
 
 function describe(event) {
   const payload = event.payload ?? {};
   switch (event.type) {
-    case 'run.started': return `Run started · plan: ${payload.plan?.viewports?.length ?? 1} viewport(s)`;
+    case 'run.started': return `Run started · ${payload.plan?.viewports?.length ?? 1} viewports · ${payload.plan?.components?.length ?? 0} components`;
     case 'browser.ready': return `Chromium ${payload.chromium} ready`;
     case 'viewport.started': return `Inspecting ${payload.label} at ${payload.width}×${payload.height}`;
     case 'page.started': return `Navigating to ${payload.url}`;
     case 'page.ready': return `Page ready in ${payload.waitedMs} ms`;
     case 'page.captured': return `Snapshot captured (${payload.documentSize?.width}×${payload.documentSize?.height})`;
-    case 'element.matched': return `Matched ${payload.selector} (${payload.index + 1}/${payload.total})`;
-    case 'element.measure.started': return `Measuring ${payload.selector}`;
-    case 'element.measured': return `Measured ${payload.selector} · ${payload.actual?.value} px`;
-    case 'element.skipped': return `Skipped ${payload.selector} · ${payload.reason}`;
-    case 'check.evaluated': return `Evaluated ${payload.selector} · ${payload.status}`;
+    case 'element.matched': return `Matched ${payload.component} ${payload.selector}`;
+    case 'element.excluded': return `Excluded ${payload.selector} · ${payload.reason}`;
+    case 'element.measure.started': return `Measuring ${payload.property} on ${payload.selector}`;
+    case 'element.measured': return `${payload.property} = ${payload.actual?.value ?? '—'} (${payload.status})`;
+    case 'element.skipped': return `Skipped ${payload.property ?? payload.selector} · ${payload.reason}`;
+    case 'check.evaluated': return `Evaluated ${payload.property} · ${payload.status}`;
     case 'evidence.capture.started': return `Capturing evidence for ${payload.selector}`;
     case 'evidence.captured': return `Evidence captured · ${payload.sha256?.slice(0, 12)}…`;
-    case 'finding.recorded': return `Finding ${payload.id} recorded`;
+    case 'finding.recorded': return `Finding ${payload.id} · ${payload.component ?? ''} ${payload.property ?? ''}`;
     case 'viewport.completed': return `${payload.viewportId} completed · ${payload.checks} checks`;
-    case 'page.completed': return `Page completed · ${payload.checks} checks`;
     case 'run.completed': return `Run completed${payload.complete === false ? ' (incomplete)' : ''}`;
     case 'error.raised': return `Error ${payload.code}: ${payload.message}`;
     case 'run.failed': return `Run failed · ${payload.code}`;
@@ -1434,11 +1536,11 @@ function renderDetails() {
   nodes['details-event'].textContent = event ? JSON.stringify(event, null, 2) : '—';
   const artifacts = state.manifest?.artifacts ?? [];
   if (!artifacts.length) {
-    nodes['details-artifacts'].innerHTML = '<p class="empty">No manifest yet. It is written when the engine finishes.</p>';
+    nodes['details-artifacts'].innerHTML = '<p class="empty">No manifest yet.</p>';
     return;
   }
   const bad = new Set((state.problems ?? []).map(problem => problem.split(': ').at(-1)));
-  nodes['details-artifacts'].innerHTML = artifacts.map(artifact => `
+  nodes['details-artifacts'].innerHTML = artifacts.slice(0, 40).map(artifact => `
     <div class="artifact" data-bad="${String(bad.has(artifact.path))}">
       <span class="artifact__role">${escapeHtml(artifact.role)}</span>
       <span class="artifact__path" title="${escapeHtml(artifact.path)}">${escapeHtml(artifact.path)}</span>
@@ -1461,6 +1563,7 @@ function seek(index) {
     if (viewportId && state.model.viewports.has(viewportId)) state.activeViewportId = viewportId;
   }
   if (state.mode === 'live' && state.runState !== 'running') setMode('recorded');
+  ensureValidSelection();
   render();
 }
 
@@ -1494,8 +1597,12 @@ function tickPlayback() {
   const current = state.events[state.index];
   const next = state.events[state.index + 1];
   seek(state.index + 1);
-  const gap = next ? Math.max(320, Math.min(1300, new Date(next.at) - new Date(current.at))) : 700;
-  state.timer = setTimeout(tickPlayback, gap / state.speed);
+  // Pace adapts to the length of the recording: a 20-event run gets slow, deliberate steps;
+  // a 1500-event run still completes in a reasonable time without skipping any event.
+  const target = state.events.length > 200 ? 45_000 : 18_000;
+  const evenPace = target / Math.max(state.events.length, 1);
+  const gap = next ? Math.max(24, Math.min(900, new Date(next.at) - new Date(current.at))) : 400;
+  state.timer = setTimeout(tickPlayback, Math.max(24, Math.min(gap, evenPace * 4)) / state.speed);
 }
 
 function replayFromStart() {
@@ -1510,14 +1617,10 @@ function replayFromStart() {
 async function openRecordedRun(runId) {
   pause();
   closeStream();
-  state.runId = runId;
-  state.events = [];
-  state.lastSeq = 0;
-  state.index = 0;
-  state.selectedKey = null;
-  state.focusKey = null;
-  state.streamEnded = true;
-  state.autoFollow = true;
+  Object.assign(state, {
+    runId, events: [], lastSeq: 0, index: 0, selectedKey: null, selectedProperty: null,
+    componentFilter: null, focusKey: null, streamEnded: true, autoFollow: true,
+  });
   clearDevices();
   nodes['stage-empty'].hidden = true;
   nodes['stage-note'].hidden = true;
@@ -1535,13 +1638,12 @@ async function openRecordedRun(runId) {
   await loadManifestAndReport(runId);
   state.model = derive(state.events, state.index);
   state.activeViewportId = state.model.viewportOrder.at(-1) ?? 'desktop';
-  const lastFinding = state.model.findings.at(-1);
-  state.selectedKey = lastFinding?.key ?? state.model.elementOrder.at(-1) ?? null;
+  const finding = state.model.findings.at(-1);
+  state.selectedKey = finding?.elementKey ?? state.model.order.at(-1) ?? null;
+  state.selectedProperty = finding?.property ?? null;
   state.focusKey = null;
   render();
 }
-
-// ------------------------------------------------------------------ start
 
 boot().catch((error) => {
   console.error(error);

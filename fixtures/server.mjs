@@ -15,6 +15,8 @@ const assets = new Map([
   ['/responsive-checkout.html', 'text/html'],
   ['/responsive-offscreen.html', 'text/html'],
   ['/responsive.css', 'text/css'],
+  ['/workshop.html', 'text/html'],
+  ['/workshop.css', 'text/css'],
 ]);
 
 export async function startFixtureServer() {

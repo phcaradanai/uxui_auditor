@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwind checkout — inspection workshop</title>
+  <link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="link brand" href="#" data-nav="home">Northwind</a>
+    <nav>
+      <a class="link" id="nav-products" href="#">Products</a>
+      <a class="link" id="nav-pricing" href="#">Pricing</a>
+      <button class="btn btn-primary" type="button" id="signin" data-variant="primary">Sign in</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Checkout</h1>
+      <p class="prose" id="hero-copy">Three steps, a handful of fields and a confirmed design
+        system. Every control on this page is expected to match the catalog.</p>
+      <p class="prose" id="hero-note">This paragraph deliberately leaves line height to the
+        browser, so the line-height rule cannot be evaluated here.</p>
+    </section>
+
+    <section class="card-grid">
+      <article class="card" id="card-basic">
+        <h2>Basic</h2>
+        <p class="prose">For individuals getting started.</p>
+        <button class="btn btn-secondary" type="button" id="basic-cta" data-variant="secondary">View details</button>
+      </article>
+      <article class="card" id="card-pro" data-variant="featured">
+        <h2>Pro</h2>
+        <p class="prose">For teams that ship every week.</p>
+        <button class="btn btn-primary" type="button" id="pro-cta" data-variant="primary">Choose Pro</button>
+      </article>
+      <article class="card card--tight" id="card-team">
+        <h2>Team</h2>
+        <p class="prose">For departments with shared budgets.</p>
+        <button class="btn btn-secondary btn-lg" data-size="lg" type="button" id="team-cta" data-variant="secondary">Contact sales</button>
+      </article>
+    </section>
+
+    <form class="form" id="checkout-form" action="#" method="post">
+      <label class="prose" for="email">Email address</label>
+      <input class="field" id="email" name="email" type="email" autocomplete="email">
+
+      <label class="prose" for="full-name">Full name</label>
+      <input class="field" id="full-name" name="full-name" type="text" autocomplete="name">
+
+      <label class="prose" for="country">Country</label>
+      <select class="field" id="country" name="country">
+        <option>Thailand</option>
+        <option>Singapore</option>
+      </select>
+
+      <label class="prose" for="notes">Delivery notes</label>
+      <textarea class="field" id="notes" name="notes"></textarea>
+
+      <div class="choice-row">
+        <input class="choice" id="terms" name="terms" type="checkbox">
+        <label class="prose" for="terms">I accept the terms</label>
+      </div>
+      <div></div>
+
+      <fieldset>
+        <span class="choice-row"><input class="choice" type="radio" name="plan" value="monthly"><span class="prose">Monthly</span></span>
+        <span class="choice-row"><input class="choice choice--sm" type="radio" name="plan" value="yearly"><span class="prose">Yearly</span></span>
+      </fieldset>
+      <div></div>
+
+      <button class="btn btn-primary" id="submit" data-variant="primary" type="submit">Place order</button>
+      <button class="btn btn-secondary" id="save" data-variant="secondary" type="button">Save draft</button>
+
+      <input class="field" id="locked" aria-disabled="true" value="Locked field" readonly>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <p class="prose">Questions? Read the <a class="link" id="footer-link" href="#">terms</a>.</p>
+  </footer>
+</body>
+</html>
