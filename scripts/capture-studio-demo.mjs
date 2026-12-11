@@ -1,7 +1,6 @@
 /**
- * Capture the Phase 1 experience: real screenshots of the Studio plus an end-to-end
- * screen recording. Everything here is produced by driving the actual application —
- * no mockups, no composited images.
+ * Capture the Phase 2 experience: real screenshots of a multi-viewport session plus an
+ * end-to-end screen recording. Everything is produced by driving the actual application.
  *
  *   npm run demo
  */
@@ -12,26 +11,24 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const OUT = join(ROOT, 'evidence', 'phase1');
+const OUT = join(ROOT, 'evidence', 'phase2');
 const PORT = Number(process.env.STUDIO_PORT ?? 4400);
 const BASE = `http://127.0.0.1:${PORT}`;
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function healthy() {
   try {
-    const response = await fetch(`${BASE}/api/health`);
-    return response.ok;
+    return (await fetch(`${BASE}/api/health`)).ok;
   } catch {
     return false;
   }
 }
 
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
 async function waitForHealth(timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await healthy()) return;
-    await new Promise(resil => setTimeout(resil, 200));
+    await delay(200);
   }
   throw new Error('Studio server did not start');
 }
@@ -60,7 +57,7 @@ async function main() {
     recordVideo: { dir: videoDir, size: { width: 1600, height: 1000 } },
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(25_000);
   const consoleErrors = [];
   page.on('pageerror', error => consoleErrors.push(error.message));
 
@@ -71,84 +68,100 @@ async function main() {
 
   try {
     await page.goto(BASE, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     await shot('01-idle.png');
 
-    // Baseline audit, driven entirely from the interface.
-    await page.locator('.fixture', { hasText: 'Baseline' }).click();
+    // A genuine three-viewport audit against the responsive fixture.
+    await page.locator('.fixture', { hasText: 'Responsive checkout' }).click();
     await page.locator('#btn-run').click();
     await page.waitForFunction(
       () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
-      null, { timeout: 60_000 },
+      null, { timeout: 120_000 },
     );
+    await page.waitForTimeout(1200);
+    if ((await page.locator('.vp-chip').count()) !== 3) throw new Error('expected three viewport chips');
+    await shot('02-finding-mobile.png');
+
+    // Viewport transition: the frame resizes and the same element stays selected.
+    const selected = await page.locator('.insp-sub').textContent();
+    await page.locator('.vp-chip').nth(1).click();
+    await page.waitForTimeout(420);
+    await shot('03-viewport-transition.png');
     await page.waitForTimeout(900);
-    await shot('02-finding-focus.png');
+    if ((await page.locator('.insp-sub').textContent()) !== selected) {
+      throw new Error('element selection was lost across the viewport switch');
+    }
+    await shot('04-finding-tablet.png');
 
-    await page.locator('#inspector').screenshot({ path: join(OUT, '03-inspector.png') });
+    // Comparative inspection: every captured width side by side.
+    await page.locator('#view-compare').click();
+    await page.waitForTimeout(1400);
+    if ((await page.locator('.device').count()) !== 3) throw new Error('compare view did not render three frames');
+    await shot('05-compare.png');
+    await page.locator('#inspector').screenshot({ path: join(OUT, '06-inspector.png') });
 
-    // Guided playback of the same recorded session — explicitly labelled REPLAY.
+    // From a finding to its evidence, at the viewport where it occurs.
+    await page.locator('#view-focus').click();
+    await page.waitForTimeout(700);
+    await page.locator('.finding-row').first().click();
+    await page.waitForTimeout(900);
+    if (!(await page.locator('.evidence img').count())) throw new Error('finding did not surface its evidence');
+    await shot('07-finding-evidence.png');
+
+    // Guided playback of the whole multi-viewport session.
     await page.locator('#btn-replay').click();
     await page.waitForFunction(
       () => document.querySelector('#mode-badge').textContent === 'REPLAY',
       null, { timeout: 5_000 },
     );
-    await page.waitForTimeout(1600);
-    await shot('04-replay.png');
+    await page.waitForTimeout(2200);
+    await shot('08-replay.png');
     await page.waitForFunction(
       () => document.querySelector('#mode-badge').textContent !== 'REPLAY',
-      null, { timeout: 30_000 },
+      null, { timeout: 120_000 },
     );
 
-    // Technical detail, one deliberate action away.
+    // Technical detail on demand.
     await page.locator('#btn-details').click();
-    await page.waitForTimeout(400);
-    await shot('05-details.png');
+    await page.waitForTimeout(500);
+    await shot('09-details.png');
     await page.locator('#btn-details-close').click();
 
-    // A skipped element is a real state, and it is shown as one: the engine recorded it
-    // with display:none, so there is no drawable box — the inspector carries the state.
-    await page.locator('.fixture', { hasText: 'Hidden input' }).click();
-    await page.locator('#btn-run').click();
-    await page.waitForFunction(
-      () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
-      null, { timeout: 60_000 },
-    );
-    await page.waitForTimeout(900);
-    await page.locator('.tick[title*="element.skipped"]').first().click();
-    await page.waitForTimeout(700);
-    const skipped = await page.locator('.pill[data-status="skipped"]').first().textContent();
-    if (!skipped.includes('SKIPPED')) throw new Error('the skipped state did not reach the inspector');
-    const reason = await page.locator('.why').first().textContent();
-    if (!reason.includes('display-none')) throw new Error('the skip reason is not shown');
-    await shot('06-skipped-state.png');
-
-    // Responsive behaviour of the instrument itself.
+    // The instrument at a narrower desktop width.
     await page.setViewportSize({ width: 1180, height: 900 });
-    await page.waitForTimeout(700);
-    await shot('07-compact-viewport.png');
+    await page.waitForTimeout(800);
+    await shot('10-compact.png');
     await page.setViewportSize({ width: 1600, height: 1000 });
+
+    // Reduced motion: the same session must remain usable without animation.
+    const reducedContext = await browser.newContext({
+      viewport: { width: 1600, height: 1000 }, reducedMotion: 'reduce',
+    });
+    const reducedPage = await reducedContext.newPage();
+    await reducedPage.goto(BASE, { waitUntil: 'networkidle' });
+    await reducedPage.waitForTimeout(500);
+    await reducedPage.screenshot({ path: join(OUT, '11-reduced-motion.png'), animations: 'disabled' });
+    process.stdout.write('captured 11-reduced-motion.png\n');
+    await reducedContext.close();
 
     if (consoleErrors.length) throw new Error(`console errors: ${consoleErrors.join(' | ')}`);
   } finally {
-    // Video finalisation can outlive a busy page; never let capture hang the build.
-    await Promise.race([context.close().catch(() => {}), delay(15_000)]);
-    await Promise.race([browser.close().catch(() => {}), delay(15_000)]);
+    await Promise.race([context.close().catch(() => {}), delay(20_000)]);
+    await Promise.race([browser.close().catch(() => {}), delay(20_000)]);
   }
 
   const videos = await readdir(videoDir).catch(() => []);
   if (videos.length) {
-    const source = join(videoDir, videos[0]);
-    const target = join(OUT, 'studio-demo.webm');
+    const target = join(OUT, 'studio-responsive-demo.webm');
     await rm(target, { force: true });
-    await rename(source, target);
+    await rename(join(videoDir, videos[0]), target);
     const info = await stat(target);
-    process.stdout.write(`recorded studio-demo.webm (${(info.size / 1024 / 1024).toFixed(1)} MB)\n`);
+    process.stdout.write(`recorded studio-responsive-demo.webm (${(info.size / 1024 / 1024).toFixed(1)} MB)\n`);
     await rm(videoDir, { recursive: true, force: true });
   } else {
     process.stdout.write('warning: no video was produced\n');
   }
 
-  // A contact sheet so the recording can be reviewed without opening it.
   const files = (await readdir(OUT)).filter(name => name.endsWith('.png')).sort();
   process.stdout.write(`screenshots: ${files.join(', ')}\n`);
 

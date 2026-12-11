@@ -1,6 +1,6 @@
 {
   "name": "uxui-auditor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,8 @@
     "repeat": "node scripts/repeat.mjs",
     "versions": "node scripts/versions.mjs",
     "fixture": "node fixtures/server.mjs",
-    "probe": "node fixtures/probe.mjs"
+    "probe": "node fixtures/probe.mjs",
+    "probe:responsive": "node fixtures/probe-responsive.mjs"
   },
   "dependencies": {
     "playwright": "1.56.1"

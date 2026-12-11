@@ -6,25 +6,40 @@
   <title>Living Inspection Studio</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body data-mode="idle">
+<body data-mode="idle" data-view="focus">
   <header class="chrome" role="banner">
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1 class="chrome__title">UX/UI AUDITOR <span>— INSPECTION STUDIO</span></h1>
     <div class="chrome__right">
       <span class="mode" id="mode-badge" data-mode="idle" role="status" aria-live="polite">IDLE</span>
+      <div class="segmented" role="group" aria-label="Inspection view">
+        <button type="button" id="view-focus" aria-pressed="true">Focus</button>
+        <button type="button" id="view-compare" aria-pressed="false">Compare</button>
+      </div>
       <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
       <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Details</button>
     </div>
   </header>
 
   <main class="shell" role="main">
-    <aside class="panel panel--left" aria-label="Fixtures and recorded runs">
+    <aside class="panel panel--left" aria-label="Fixtures, viewports and findings">
       <section class="block">
-        <h2 class="panel__title">Fixtures</h2>
+        <h2 class="panel__title">Fixture</h2>
         <ul class="fixture-list" id="fixture-list"></ul>
-        <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
-        <p class="hint" id="fixture-hint">Loading fixtures…</p>
       </section>
+
+      <section class="block">
+        <h2 class="panel__title">Viewports</h2>
+        <div class="viewports" id="viewport-config"></div>
+        <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
+        <p class="hint" id="run-hint">Select at least one viewport.</p>
+      </section>
+
+      <section class="block block--findings">
+        <h2 class="panel__title">Findings</h2>
+        <div class="findings" id="finding-list"><p class="empty">No run yet.</p></div>
+      </section>
+
       <section class="block block--runs">
         <h2 class="panel__title">Recorded runs</h2>
         <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
@@ -33,18 +48,15 @@
 
     <section class="stage-wrap" aria-label="Inspected interface">
       <div class="stage-head">
-        <span class="stage-head__id" id="stage-id">DESKTOP · 1280 × 800</span>
-        <span class="stage-head__sub" id="stage-sub">No audit has run</span>
+        <span class="stage-head__id" id="stage-id">NO AUDIT</span>
+        <span class="stage-head__sub" id="stage-sub">Nothing has been inspected yet</span>
       </div>
       <div class="stage" id="stage">
-        <div class="page-layer" id="page-layer">
-          <img id="page-image" alt="Browser-rendered snapshot of the audited page" hidden>
-        </div>
-        <div class="overlay-layer" id="overlay-layer" aria-hidden="true"></div>
+        <div class="devices" id="devices"></div>
         <div class="stage-empty" id="stage-empty">
           <p class="stage-empty__title">Nothing inspected yet</p>
-          <p class="stage-empty__body">Choose a fixture and run an audit. The Studio drives a real
-            Chromium session and shows you the page it actually rendered.</p>
+          <p class="stage-empty__body">Choose a fixture and viewports, then run an audit. The Studio drives
+            a real Chromium session at each width and shows you the pages it actually rendered.</p>
         </div>
         <div class="stage-note" id="stage-note" hidden></div>
       </div>
@@ -60,10 +72,12 @@
   </main>
 
   <footer class="timeline" role="contentinfo">
-    <div class="stages" id="stages" aria-label="Execution stages"></div>
-    <div class="progress" id="progress" data-state="idle">
-      <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
-      <span class="progress__label" id="progress-label">idle</span>
+    <div class="timeline__top">
+      <div class="vp-chips" id="viewport-progress" aria-label="Per-viewport progress"></div>
+      <div class="progress" id="progress" data-state="idle">
+        <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+        <span class="progress__label" id="progress-label">idle</span>
+      </div>
     </div>
     <div class="rail-wrap">
       <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"

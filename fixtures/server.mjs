@@ -12,6 +12,9 @@ const assets = new Map([
   ['/input-height-hidden.html', 'text/html'],
   ['/input-height-compact.html', 'text/html'],
   ['/style.css', 'text/css'],
+  ['/responsive-checkout.html', 'text/html'],
+  ['/responsive-offscreen.html', 'text/html'],
+  ['/responsive.css', 'text/css'],
 ]);
 
 export async function startFixtureServer() {

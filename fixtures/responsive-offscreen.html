@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Responsive failure fixture</title>
+  <link rel="stylesheet" href="responsive.css">
+  <style>
+    /* On narrow viewports the promo field is parked outside the document, so evidence
+       capture for it cannot succeed. This fixture exists to prove that one failing
+       viewport does not destroy the results of the others. */
+    @media (max-width: 480px) {
+      #promo-offscreen {
+        position: fixed;
+        left: -9999px;
+        top: 0;
+        height: 38px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <span class="brand">Northwind Supply</span>
+        <h1>Failure injection</h1>
+        <p>At mobile width the promo field sits outside the document.</p>
+      </div>
+    </header>
+    <form class="checkout">
+      <div class="field">
+        <label for="promo-offscreen">Promo code</label>
+        <input class="text-input" id="promo-offscreen" type="text" name="promo">
+      </div>
+      <div class="field">
+        <label for="email-safe">Email address</label>
+        <input class="text-input" id="email-safe" type="email" name="email-safe">
+      </div>
+    </form>
+  </div>
+</body>
+</html>

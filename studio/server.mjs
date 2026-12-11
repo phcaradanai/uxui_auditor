@@ -45,6 +45,13 @@ const FIXTURES = [
   { id: 'input-height-41', file: 'input-height-41.html', label: '41 px', badge: '41 / 40', note: 'one pixel over' },
   { id: 'input-height-hidden', file: 'input-height-hidden.html', label: 'Hidden input', badge: 'skip', note: 'display:none is recorded as skipped' },
   { id: 'input-height-compact', file: 'input-height-compact.html', label: 'Compact input', badge: 'subset', note: '32 px input is outside the matcher' },
+  { id: 'responsive-checkout', file: 'responsive-checkout.html', label: 'Responsive checkout', badge: 'responsive', note: 'layout and field heights change by width' },
+];
+
+const VIEWPORT_PRESETS = [
+  { id: 'mobile', label: 'Mobile', width: 375, height: 812, deviceScaleFactor: 1 },
+  { id: 'tablet', label: 'Tablet', width: 768, height: 1024, deviceScaleFactor: 1 },
+  { id: 'desktop', label: 'Desktop', width: 1280, height: 800, deviceScaleFactor: 1 },
 ];
 
 const args = process.argv.slice(2);
@@ -281,21 +288,59 @@ async function runSummary(runId) {
     exitCode: manifest?.exitCode ?? null,
     summary: report?.summary ?? null,
     durationMs: report?.run?.durationMs ?? null,
+    viewports: report?.summary?.viewports ?? 1,
+    errors: report?.summary?.errors ?? 0,
     fixture,
   };
 }
 
-async function startRun(fixtureId) {
+/** Validate the viewports requested by the interface; default to the three presets. */
+function normaliseViewports(requested) {
+  const list = Array.isArray(requested) && requested.length ? requested : VIEWPORT_PRESETS;
+  if (list.length > 4) throw Object.assign(new Error('at most 4 viewports per run'), { status: 400 });
+  const seen = new Set();
+  return list.map((entry, index) => {
+    const id = String(entry?.id ?? '').trim().toLowerCase();
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) {
+      throw Object.assign(new Error(`viewports[${index}].id must be a lowercase id`), { status: 400 });
+    }
+    if (seen.has(id)) throw Object.assign(new Error(`duplicate viewport id: ${id}`), { status: 400 });
+    seen.add(id);
+    const width = Math.round(Number(entry?.width));
+    const height = Math.round(Number(entry?.height));
+    if (!Number.isFinite(width) || width < 320 || width > 1920) {
+      throw Object.assign(new Error(`viewports[${index}].width must be between 320 and 1920`), { status: 400 });
+    }
+    if (!Number.isFinite(height) || height < 480 || height > 1440) {
+      throw Object.assign(new Error(`viewports[${index}].height must be between 480 and 1440`), { status: 400 });
+    }
+    return {
+      id,
+      label: String(entry?.label ?? id),
+      width,
+      height,
+      deviceScaleFactor: 1,
+    };
+  });
+}
+
+async function startRun(fixtureId, requestedViewports) {
   const fixture = FIXTURES.find(item => item.id === fixtureId);
   if (!fixture) throw Object.assign(new Error(`unknown fixture: ${fixtureId}`), { status: 400 });
   if (!(await exists(CLI))) throw Object.assign(new Error('dist/cli.js is missing — run `npm run build` first'), { status: 500 });
 
+  const viewports = normaliseViewports(requestedViewports);
   const runId = randomUUID();
   const dir = runDir(runId);
   await mkdir(dir, { recursive: true });
 
   const template = JSON.parse(await readFile(TEMPLATE_CONFIG, 'utf8'));
-  const config = { ...template, target: { url: `${fixtureOrigin}/${fixture.file}` } };
+  const config = {
+    schemaVersion: '2',
+    target: { url: `${fixtureOrigin}/${fixture.file}` },
+    viewports,
+    components: template.components,
+  };
   const configPath = join(dir, 'config.json');
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 
@@ -340,7 +385,7 @@ async function startRun(fixtureId) {
   const exited = new Promise(resolve => child.on('close', resolve));
   exited.then(onExit);
 
-  return { runId, fixture: fixture.id, url: `${fixtureOrigin}/${fixture.file}` };
+  return { runId, fixture: fixture.id, viewports, url: `${fixtureOrigin}/${fixture.file}` };
 }
 
 // ---------------------------------------------------------------- http
@@ -379,6 +424,7 @@ async function handle(req, res) {
   if (req.method === 'GET' && path === '/api/fixtures') {
     return json(res, 200, {
       fixtures: FIXTURES.map(fixture => ({ ...fixture, url: `${fixtureOrigin}/${fixture.file}` })),
+      viewportPresets: VIEWPORT_PRESETS,
       fixtureOrigin,
     });
   }
@@ -398,7 +444,7 @@ async function handle(req, res) {
       return fail(res, 400, error.message);
     }
     try {
-      const started = await startRun(body.fixture);
+      const started = await startRun(body.fixture, body.viewports);
       return json(res, 201, started);
     } catch (error) {
       return fail(res, error.status ?? 500, error.message);
