@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1",
+  "run": {
+    "id": "4751fea8-0867-4e0c-aa0e-67222072a8b8",
+    "startedAt": "2026-11-14T06:07:59.522Z",
+    "durationMs": 5708,
+    "toolVersion": "1.0.0",
+    "nodeVersion": "24.22.3",
+    "playwrightVersion": "1.56.1",
+    "chromiumVersion": "141.0.7390.37",
+    "configSha256": "a214b14003923b9f7d4925607098df93bfda74470203b35a1408e17648696be6"
+  },
+  "summary": {
+    "checked": 2,
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0
+  },
+  "checks": [
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selector": "#regular-first",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "elementRect": {
+        "x": 120,
+        "y": 154,
+        "width": 320,
+        "height": 38
+      },
+      "id": "f_167ef3ea78d9",
+      "status": "fail",
+      "actual": {
+        "value": 38,
+        "unit": "px"
+      },
+      "delta": -2,
+      "screenshot": {
+        "path": "screenshots/f_167ef3ea78d9.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 320,
+          "height": 38
+        },
+        "sha256": "395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"
+      }
+    },
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selector": "[data-testid=regular-second]",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "elementRect": {
+        "x": 120,
+        "y": 226,
+        "width": 320,
+        "height": 40
+      },
+      "status": "pass",
+      "actual": {
+        "value": 40,
+        "unit": "px"
+      },
+      "delta": 0
+    }
+  ],
+  "findings": [
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selector": "#regular-first",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "elementRect": {
+        "x": 120,
+        "y": 154,
+        "width": 320,
+        "height": 38
+      },
+      "id": "f_167ef3ea78d9",
+      "status": "fail",
+      "actual": {
+        "value": 38,
+        "unit": "px"
+      },
+      "delta": -2,
+      "screenshot": {
+        "path": "screenshots/f_167ef3ea78d9.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 320,
+          "height": 38
+        },
+        "sha256": "395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"
+      }
+    }
+  ]
+}

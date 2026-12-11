@@ -1,0 +1,43 @@
+
+> uxui-auditor@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.mjs
+
+{"url":"http://127.0.0.1:4173/input-height.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+{"url":"http://127.0.0.1:4173/input-height-40.html","exit":0,"summary":{"checked":2,"passed":2,"failed":0,"skipped":0},"actuals":[40,40]}
+{"url":"http://127.0.0.1:4173/input-height-39.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[39,40]}
+{"url":"http://127.0.0.1:4173/input-height-41.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[41,40]}
+{"url":"http://127.0.0.1:4173/input-height-hidden.html","exit":1,"summary":{"checked":3,"passed":1,"failed":1,"skipped":1},"actuals":[38,40,null]}
+{"url":"http://127.0.0.1:4173/input-height-compact.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+✔ CLI reports audited coverage and returns documented exit codes (49389.1608ms)
+Selector validation failed: #unstable matched 2 elements; same element: true (exit 2)
+✔ CLI fails if a selector becomes ambiguous after choosing it (6941.4788ms)
+✔ reads the confirmed regular input rule (1.5774ms)
+✔ invalid config names the first bad field (0.6129ms)
+✔ uses the pinned Node, Playwright and Chromium versions (4224.0449ms)
+{"before":{"x":120,"y":154,"width":320,"height":38},"after":{"x":120,"y":154,"width":320,"height":38},"highlightRect":{"x":24,"y":24,"width":320,"height":38},"screenshot":{"path":"screenshots/fixture-38.png","highlightRect":{"x":24,"y":24,"width":320,"height":38},"sha256":"395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"}}
+✔ captures the fixture border at clip coordinates without changing layout (5795.1407ms)
+{"url":"http://127.0.0.1:4173/input-height.html","heights":[38,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-40.html","heights":[40,40],"statuses":["pass","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-39.html","heights":[39,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-41.html","heights":[41,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-hidden.html","heights":[38,40,null],"statuses":["fail","pass","skipped"]}
+{"url":"http://127.0.0.1:4173/input-height-compact.html","heights":[38,40],"statuses":["fail","pass"]}
+✔ measures main fixture and all mutations in DOM order (34027.9989ms)
+✔ report schema accepts the example and rejects an altered required field (68.2659ms)
+✔ HTML round-trips all report fields and points to the bundled screenshot (5666.8782ms)
+{"selector":"#first","count":1,"height":38}
+{"selector":"[data-testid=second]","count":1,"height":40}
+{"selector":"input[name=third]","count":1,"height":21}
+{"selector":"#form > input:nth-of-type(4)","count":1,"height":21}
+Selector validation failed: #dupe matched 2 elements; same element: true (exit 2)
+✔ selector priority, element identity, remeasurement and duplicate recovery (5816.9904ms)
+✔ selector validation errors map to exit 2 (6824.2958ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126976.1572
+exit=0 expected=0

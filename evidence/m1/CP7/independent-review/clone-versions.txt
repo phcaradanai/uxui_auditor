@@ -1,0 +1,10 @@
+
+> uxui-auditor@1.0.0 versions
+> node scripts/versions.mjs
+
+{
+  "node": "v24.22.3",
+  "playwright": "1.56.1",
+  "chromium": "141.0.7390.37"
+}
+exit=0 expected=0

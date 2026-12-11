@@ -1,0 +1,22 @@
+
+> uxui-auditor@1.0.0 test
+> node --test tests/*.test.mjs
+
+✔ reads the confirmed regular input rule (2.1418ms)
+✔ invalid config names the first bad field (0.8952ms)
+✔ uses the pinned Node, Playwright and Chromium versions (4175.9469ms)
+{"url":"http://127.0.0.1:4173/input-height.html","heights":[38,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-40.html","heights":[40,40],"statuses":["pass","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-39.html","heights":[39,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-41.html","heights":[41,40],"statuses":["fail","pass"]}
+{"url":"http://127.0.0.1:4173/input-height-hidden.html","heights":[38,40,null],"statuses":["fail","pass","skipped"]}
+{"url":"http://127.0.0.1:4173/input-height-compact.html","heights":[38,40],"statuses":["fail","pass"]}
+✔ measures main fixture and all mutations in DOM order (33818.6002ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36740.0558

@@ -1,0 +1,53 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f7fa;
+  color: #182332;
+  font: 16px Arial, sans-serif;
+}
+
+main {
+  margin: 56px 96px;
+  width: 400px;
+  padding: 24px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 24px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  margin: 18px 0 6px;
+}
+
+input {
+  display: block;
+  width: 320px;
+  border: 1px solid #7e8b9d;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #fff;
+  color: #182332;
+  font: inherit;
+}
+
+[data-testid="regular-second"] {
+  height: 40px;
+}
+
+#regular-hidden {
+  display: none;
+  height: 40px;
+}
+
+#compact-input {
+  height: 32px;
+}

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { chromium } from 'playwright';
+import { PNG } from 'pngjs';
+import { createHash } from 'node:crypto';
+
+const directory = resolve(process.argv[2] ?? 'out');
+const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'));
+const schema = JSON.parse(await readFile(new URL('../schemas/report.schema.json', import.meta.url), 'utf8'));
+const ajv = new Ajv2020({ strict: false });
+ajv.addFormat('date-time', value => !Number.isNaN(Date.parse(value)) && value.includes('T'));
+ajv.addFormat('uri', value => URL.canParse(value));
+const validate = ajv.compile(schema);
+assert.ok(validate(report), JSON.stringify(validate.errors));
+console.log('JSON Schema: valid');
+
+function flatten(value, prefix = '') {
+  if (value === null || typeof value !== 'object') return [[prefix, value]];
+  return Object.entries(value).flatMap(([key, child]) => flatten(child, prefix ? prefix + '.' + key : key));
+}
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/^https?:/, route => route.abort());
+  await page.goto(pathToFileURL(join(directory, 'report.html')).href);
+  const findings = page.locator('[data-finding-id]');
+  assert.equal(await findings.count(), report.findings.length);
+  const fields = await page.locator('[data-field]').evaluateAll(elements =>
+    Object.fromEntries(elements.map(element => [element.dataset.field, JSON.parse(element.dataset.value)])));
+  assert.deepEqual(fields, Object.fromEntries(flatten(report)));
+  for (const [index, finding] of report.findings.entries()) {
+    const section = findings.nth(index);
+    assert.equal(await section.getAttribute('data-finding-id'), finding.id);
+    const img = section.locator('img');
+    assert.equal(await img.getAttribute('src'), finding.screenshot.path);
+    const bytes = await readFile(join(directory, finding.screenshot.path));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), finding.screenshot.sha256);
+    const png = PNG.sync.read(bytes);
+    assert.deepEqual(await img.evaluate(img => [img.complete, img.naturalWidth, img.naturalHeight]),
+      [true, png.width, png.height]);
+  }
+  assert.deepEqual(errors, []);
+  console.log('Offline HTML: every report field matches JSON, PNG assets loaded');
+  if (process.argv[3]) await page.screenshot({ path: process.argv[3], fullPage: true, caret: 'hide', animations: 'disabled' });
+} finally {
+  await browser.close();
+}

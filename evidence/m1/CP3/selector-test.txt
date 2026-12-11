@@ -1,0 +1,15 @@
+{"selector":"#first","count":1,"height":38}
+{"selector":"[data-testid=second]","count":1,"height":40}
+{"selector":"input[name=third]","count":1,"height":21}
+{"selector":"#form > input:nth-of-type(4)","count":1,"height":21}
+Selector validation failed: #dupe matched 2 elements; same element: true (exit 2)
+✔ selector priority, element identity, remeasurement and duplicate recovery (5610.2311ms)
+✔ selector validation errors map to exit 2 (6995.5312ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14020.3476

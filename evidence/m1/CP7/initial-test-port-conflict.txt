@@ -1,0 +1,52 @@
+
+> uxui-auditor@1.0.0 test
+> node --test tests/*.test.mjs
+
+{"url":"http://127.0.0.1:4173/input-height.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+{"url":"http://127.0.0.1:4173/input-height-40.html","exit":0,"summary":{"checked":2,"passed":2,"failed":0,"skipped":0},"actuals":[40,40]}
+{"url":"http://127.0.0.1:4173/input-height-39.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[39,40]}
+{"url":"http://127.0.0.1:4173/input-height-41.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[41,40]}
+{"url":"http://127.0.0.1:4173/input-height-hidden.html","exit":1,"summary":{"checked":3,"passed":1,"failed":1,"skipped":1},"actuals":[38,40,null]}
+{"url":"http://127.0.0.1:4173/input-height-compact.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+✔ CLI reports audited coverage and returns documented exit codes (50180.361ms)
+Selector validation failed: #unstable matched 2 elements; same element: true (exit 2)
+✔ CLI fails if a selector becomes ambiguous after choosing it (7262.4355ms)
+✔ reads the confirmed regular input rule (2.346ms)
+✔ invalid config names the first bad field (0.7313ms)
+✔ uses the pinned Node, Playwright and Chromium versions (4598.0835ms)
+{"before":{"x":120,"y":154,"width":320,"height":38},"after":{"x":120,"y":154,"width":320,"height":38},"highlightRect":{"x":24,"y":24,"width":320,"height":38},"screenshot":{"path":"screenshots/fixture-38.png","highlightRect":{"x":24,"y":24,"width":320,"height":38},"sha256":"395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"}}
+✔ captures the fixture border at clip coordinates without changing layout (6095.5275ms)
+✖ measures main fixture and all mutations in DOM order (7.4486ms)
+✔ report schema accepts the example and rejects an altered required field (73.486ms)
+✔ HTML round-trips all report fields and points to the bundled screenshot (6065.8426ms)
+{"selector":"#first","count":1,"height":38}
+{"selector":"[data-testid=second]","count":1,"height":40}
+{"selector":"input[name=third]","count":1,"height":21}
+{"selector":"#form > input:nth-of-type(4)","count":1,"height":21}
+Selector validation failed: #dupe matched 2 elements; same element: true (exit 2)
+✔ selector priority, element identity, remeasurement and duplicate recovery (5980.0188ms)
+✔ selector validation errors map to exit 2 (7197.949ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58406.6366
+
+✖ failing tests:
+
+test at tests\measurement.test.mjs:22:1
+✖ measures main fixture and all mutations in DOM order (7.4486ms)
+  Error: listen EADDRINUSE: address already in use 127.0.0.1:4173
+      at Server.setupListenHandle [as _listen2] (node:net:2390:16)
+      at listenInCluster (node:net:2499:12)
+      at node:net:2728:7
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'EADDRINUSE',
+    errno: -4091,
+    syscall: 'listen',
+    address: '127.0.0.1',
+    port: 4173
+  }

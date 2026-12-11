@@ -1,0 +1,21 @@
+Chromium 141.0.7390.37, viewport 1280×800 @1x
+input-height.html
+  #regular-first | 38.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,226) width=320 | regular=true | display=block | matches=1 | same=true
+input-height-40.html
+  #regular-first | 40.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,228) width=320 | regular=true | display=block | matches=1 | same=true
+input-height-39.html
+  #regular-first | 39.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,227) width=320 | regular=true | display=block | matches=1 | same=true
+input-height-41.html
+  #regular-first | 41.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,229) width=320 | regular=true | display=block | matches=1 | same=true
+input-height-hidden.html
+  #regular-first | 38.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,226) width=320 | regular=true | display=block | matches=1 | same=true
+  #regular-hidden | 0.00 CSS px | (0,0) width=0 | regular=true | display=none | matches=1 | same=true
+input-height-compact.html
+  #regular-first | 38.00 CSS px | (120,154) width=320 | regular=true | display=block | matches=1 | same=true
+  [data-testid="regular-second"] | 40.00 CSS px | (120,226) width=320 | regular=true | display=block | matches=1 | same=true
+  #compact-input | 32.00 CSS px | (120,306) width=320 | regular=false | display=block | matches=1 | same=true

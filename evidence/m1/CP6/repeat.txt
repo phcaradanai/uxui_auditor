@@ -1,0 +1,8 @@
+Fixture listening at http://127.0.0.1:4173
+Output C:\Users\phcar\project_uxui_auditor\evidence\m1\CP6\runs-elvuyu
+Excluded run.id, run.startedAt, run.durationMs
+Run 1: f_167ef3ea78d9 sha256=395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d
+Run 2: f_167ef3ea78d9 sha256=395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d pixel diff=0
+Run 2: normalized JSON byte diff=0
+Run 3: f_167ef3ea78d9 sha256=395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d pixel diff=0
+Run 3: normalized JSON byte diff=0

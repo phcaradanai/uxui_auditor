@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uxui-auditor.local/schemas/report.schema.json",
+  "title": "UX/UI auditor report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "run", "summary", "checks", "findings"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startedAt", "durationMs", "toolVersion", "nodeVersion", "playwrightVersion", "chromiumVersion", "configSha256"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "toolVersion": { "type": "string", "minLength": 1 },
+        "nodeVersion": { "type": "string", "minLength": 1 },
+        "playwrightVersion": { "type": "string", "minLength": 1 },
+        "chromiumVersion": { "type": "string", "minLength": 1 },
+        "configSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "passed", "failed", "skipped"],
+      "properties": {
+        "checked": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "deviceScaleFactor"],
+      "properties": {
+        "width": { "const": 1280 },
+        "height": { "const": 800 },
+        "deviceScaleFactor": { "const": 1 }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "checkBase": {
+      "type": "object",
+      "required": ["ruleId", "component", "size", "url", "selector", "selectorMatchCount", "viewport", "property", "expected", "elementRect", "actual", "delta", "status"],
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1 },
+        "component": { "const": "Input" },
+        "size": { "const": "regular" },
+        "url": { "type": "string", "format": "uri" },
+        "selector": { "type": "string", "minLength": 1 },
+        "selectorMatchCount": { "const": 1 },
+        "viewport": { "$ref": "#/$defs/viewport" },
+        "property": { "const": "height" },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit", "tolerance", "source"],
+          "properties": {
+            "value": { "type": "number" },
+            "unit": { "const": "px" },
+            "tolerance": { "type": "number", "minimum": 0 },
+            "source": { "const": "user-confirmed" }
+          }
+        },
+        "elementRect": { "$ref": "#/$defs/rect" },
+        "actual": {
+          "anyOf": [
+            { "type": "object", "additionalProperties": false, "required": ["value", "unit"], "properties": { "value": { "type": "number" }, "unit": { "const": "px" } } },
+            { "type": "null" }
+          ]
+        },
+        "delta": { "type": ["number", "null"] },
+        "status": { "enum": ["pass", "fail", "skipped"] }
+      }
+    },
+    "passCheck": {
+      "allOf": [
+        { "$ref": "#/$defs/checkBase" },
+        { "properties": { "status": { "const": "pass" }, "actual": { "type": "object" }, "delta": { "type": "number" } }, "not": { "anyOf": [{ "required": ["reason"] }, { "required": ["id"] }, { "required": ["screenshot"] }] } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "skippedCheck": {
+      "allOf": [
+        { "$ref": "#/$defs/checkBase" },
+        { "properties": { "status": { "const": "skipped" }, "actual": { "type": "null" }, "delta": { "type": "null" }, "reason": { "enum": ["display-none", "visibility-hidden", "zero-size"] } },
+          "required": ["reason"],
+          "not": { "anyOf": [{ "required": ["id"] }, { "required": ["screenshot"] }] } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "screenshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "highlightRect", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "highlightRect": { "$ref": "#/$defs/rect" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "finding": {
+      "allOf": [
+        { "$ref": "#/$defs/checkBase" },
+        { "properties": { "status": { "const": "fail" }, "actual": { "type": "object" }, "delta": { "type": "number" }, "id": { "type": "string", "pattern": "^f_[a-f0-9]{12}$" }, "screenshot": { "$ref": "#/$defs/screenshot" } }, "required": ["id", "screenshot"] }
+      ],
+      "unevaluatedProperties": false
+    },
+    "check": { "anyOf": [{ "$ref": "#/$defs/passCheck" }, { "$ref": "#/$defs/skippedCheck" }, { "$ref": "#/$defs/finding" }] }
+  }
+}

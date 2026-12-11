@@ -1,0 +1,5 @@
+
+> uxui-auditor@1.0.0 build
+> tsc
+
+exit=0 expected=0

@@ -1,0 +1,12 @@
+[
+  {
+    "selector": "#regular-first",
+    "selectorMatchCount": 1,
+    "status": "fail"
+  },
+  {
+    "selector": "[data-testid=regular-second]",
+    "selectorMatchCount": 1,
+    "status": "pass"
+  }
+]

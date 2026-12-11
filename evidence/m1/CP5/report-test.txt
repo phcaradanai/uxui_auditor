@@ -1,0 +1,10 @@
+✔ report schema accepts the example and rejects an altered required field (73.2036ms)
+✔ HTML round-trips all report fields and points to the bundled screenshot (5908.1021ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7295.2256

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1",
+  "run": {
+    "id": "example-run",
+    "startedAt": "2026-11-14T05:00:00.000Z",
+    "durationMs": 42,
+    "toolVersion": "1.0.0",
+    "nodeVersion": "v24.22.3",
+    "playwrightVersion": "1.56.1",
+    "chromiumVersion": "example-chromium-version",
+    "configSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "summary": {
+    "checked": 2,
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0
+  },
+  "checks": [
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "status": "fail",
+      "selector": "#input-38",
+      "actual": {
+        "value": 38,
+        "unit": "px"
+      },
+      "delta": -2,
+      "elementRect": {
+        "x": 120,
+        "y": 212,
+        "width": 320,
+        "height": 38
+      },
+      "id": "f_3a9c1e5b7d4e",
+      "screenshot": {
+        "path": "screenshots/fixture-38.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 320,
+          "height": 38
+        },
+        "sha256": "395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"
+      }
+    },
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "status": "pass",
+      "selector": "#input-40",
+      "actual": {
+        "value": 40,
+        "unit": "px"
+      },
+      "delta": 0,
+      "elementRect": {
+        "x": 120,
+        "y": 274,
+        "width": 320,
+        "height": 40
+      }
+    }
+  ],
+  "findings": [
+    {
+      "ruleId": "input.regular.height",
+      "component": "Input",
+      "size": "regular",
+      "url": "http://127.0.0.1:4173/input-height.html",
+      "selectorMatchCount": 1,
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "deviceScaleFactor": 1
+      },
+      "property": "height",
+      "expected": {
+        "value": 40,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "status": "fail",
+      "selector": "#input-38",
+      "actual": {
+        "value": 38,
+        "unit": "px"
+      },
+      "delta": -2,
+      "elementRect": {
+        "x": 120,
+        "y": 212,
+        "width": 320,
+        "height": 38
+      },
+      "id": "f_3a9c1e5b7d4e",
+      "screenshot": {
+        "path": "screenshots/fixture-38.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 320,
+          "height": 38
+        },
+        "sha256": "395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"
+      }
+    }
+  ]
+}

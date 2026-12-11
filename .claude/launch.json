@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "run-page",
+      "runtimeExecutable": "C:\\Users\\phcar\\project_uxui_auditor\\.runtime\\node-v24.22.3-win-x64\\node.exe",
+      "runtimeArgs": ["C:\\Users\\phcar\\project_uxui_auditor\\.runtime\\ui\\scripts\\ui-server.mjs", "--no-open", "--port", "4310"],
+      "port": 4310,
+      "url": "http://127.0.0.1:4310"
+    },
+    {
+      "name": "run-page-m6",
+      "runtimeExecutable": "C:\\Users\\phcar\\project_uxui_auditor\\.runtime\\node-v24.22.3-win-x64\\node.exe",
+      "runtimeArgs": ["C:\\Users\\phcar\\project_uxui_auditor\\.runtime\\m6\\scripts\\ui-server.mjs", "--no-open", "--port", "4320"],
+      "port": 4320,
+      "url": "http://127.0.0.1:4320"
+    }
+  ]
+}

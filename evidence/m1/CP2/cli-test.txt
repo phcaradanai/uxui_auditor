@@ -1,0 +1,17 @@
+{"url":"http://127.0.0.1:4173/input-height.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+{"url":"http://127.0.0.1:4173/input-height-40.html","exit":0,"summary":{"checked":2,"passed":2,"failed":0,"skipped":0},"actuals":[40,40]}
+{"url":"http://127.0.0.1:4173/input-height-39.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[39,40]}
+{"url":"http://127.0.0.1:4173/input-height-41.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[41,40]}
+{"url":"http://127.0.0.1:4173/input-height-hidden.html","exit":1,"summary":{"checked":3,"passed":1,"failed":1,"skipped":1},"actuals":[38,40,null]}
+{"url":"http://127.0.0.1:4173/input-height-compact.html","exit":1,"summary":{"checked":2,"passed":1,"failed":1,"skipped":0},"actuals":[38,40]}
+✔ CLI reports audited coverage and returns documented exit codes (50090.2759ms)
+Selector validation failed: #unstable matched 2 elements; same element: true (exit 2)
+✔ CLI fails if a selector becomes ambiguous after choosing it (7018.6902ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58153.4877

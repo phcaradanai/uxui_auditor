@@ -1,0 +1,2 @@
+components[0].rules[0].expected: expected a positive finite number
+exit=2 expected=2

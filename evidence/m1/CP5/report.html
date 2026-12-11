@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI audit report</title>
+  <style>
+    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    body { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 0 0 20px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 10px; overflow-wrap: anywhere; font: 600 14px/1.4 ui-monospace, monospace; }
+    .panel, .finding, .check { margin: 16px 0; padding: 18px; border: 1px solid #d8deea; border-radius: 12px; background: white; }
+    .finding { border-left: 5px solid #d64545; }
+    .check.pass { border-left: 5px solid #25835b; }
+    .check.fail { border-left: 5px solid #d64545; }
+    .check.skipped { border-left: 5px solid #9a6b13; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; margin: 0; }
+    .field { min-width: 0; }
+    dt { color: #667085; font-size: 12px; }
+    dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+    figure { margin: 0 0 18px; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 6px; color: #667085; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>UX/UI audit report</h1>
+  <section class="panel"><h2>Schema</h2><dl><div class="field"><dt>schemaVersion</dt><dd data-field="schemaVersion" data-value="&quot;1&quot;">1</dd></div></dl></section>
+  <section class="panel"><h2>Summary</h2><dl><div class="field"><dt>summary.checked</dt><dd data-field="summary.checked" data-value="2">2</dd></div>
+<div class="field"><dt>summary.passed</dt><dd data-field="summary.passed" data-value="1">1</dd></div>
+<div class="field"><dt>summary.failed</dt><dd data-field="summary.failed" data-value="1">1</dd></div>
+<div class="field"><dt>summary.skipped</dt><dd data-field="summary.skipped" data-value="0">0</dd></div></dl></section>
+  <section class="panel"><h2>Findings (1)</h2><article class="finding" data-finding-id="f_167ef3ea78d9"><h2>Input · regular · height</h2><figure><img src="screenshots/f_167ef3ea78d9.png" alt="Highlighted element for finding f_167ef3ea78d9"><figcaption>Screenshot · screenshots/f_167ef3ea78d9.png</figcaption></figure><dl><div class="field"><dt>findings.0.ruleId</dt><dd data-field="findings.0.ruleId" data-value="&quot;input.regular.height&quot;">input.regular.height</dd></div>
+<div class="field"><dt>findings.0.component</dt><dd data-field="findings.0.component" data-value="&quot;Input&quot;">Input</dd></div>
+<div class="field"><dt>findings.0.size</dt><dd data-field="findings.0.size" data-value="&quot;regular&quot;">regular</dd></div>
+<div class="field"><dt>findings.0.url</dt><dd data-field="findings.0.url" data-value="&quot;http://127.0.0.1:4173/input-height.html&quot;">http://127.0.0.1:4173/input-height.html</dd></div>
+<div class="field"><dt>findings.0.selector</dt><dd data-field="findings.0.selector" data-value="&quot;#regular-first&quot;">#regular-first</dd></div>
+<div class="field"><dt>findings.0.selectorMatchCount</dt><dd data-field="findings.0.selectorMatchCount" data-value="1">1</dd></div>
+<div class="field"><dt>findings.0.viewport.width</dt><dd data-field="findings.0.viewport.width" data-value="1280">1280</dd></div>
+<div class="field"><dt>findings.0.viewport.height</dt><dd data-field="findings.0.viewport.height" data-value="800">800</dd></div>
+<div class="field"><dt>findings.0.viewport.deviceScaleFactor</dt><dd data-field="findings.0.viewport.deviceScaleFactor" data-value="1">1</dd></div>
+<div class="field"><dt>findings.0.property</dt><dd data-field="findings.0.property" data-value="&quot;height&quot;">height</dd></div>
+<div class="field"><dt>findings.0.expected.value</dt><dd data-field="findings.0.expected.value" data-value="40">40</dd></div>
+<div class="field"><dt>findings.0.expected.unit</dt><dd data-field="findings.0.expected.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>findings.0.expected.tolerance</dt><dd data-field="findings.0.expected.tolerance" data-value="0">0</dd></div>
+<div class="field"><dt>findings.0.expected.source</dt><dd data-field="findings.0.expected.source" data-value="&quot;user-confirmed&quot;">user-confirmed</dd></div>
+<div class="field"><dt>findings.0.elementRect.x</dt><dd data-field="findings.0.elementRect.x" data-value="120">120</dd></div>
+<div class="field"><dt>findings.0.elementRect.y</dt><dd data-field="findings.0.elementRect.y" data-value="154">154</dd></div>
+<div class="field"><dt>findings.0.elementRect.width</dt><dd data-field="findings.0.elementRect.width" data-value="320">320</dd></div>
+<div class="field"><dt>findings.0.elementRect.height</dt><dd data-field="findings.0.elementRect.height" data-value="38">38</dd></div>
+<div class="field"><dt>findings.0.id</dt><dd data-field="findings.0.id" data-value="&quot;f_167ef3ea78d9&quot;">f_167ef3ea78d9</dd></div>
+<div class="field"><dt>findings.0.status</dt><dd data-field="findings.0.status" data-value="&quot;fail&quot;">fail</dd></div>
+<div class="field"><dt>findings.0.actual.value</dt><dd data-field="findings.0.actual.value" data-value="38">38</dd></div>
+<div class="field"><dt>findings.0.actual.unit</dt><dd data-field="findings.0.actual.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>findings.0.delta</dt><dd data-field="findings.0.delta" data-value="-2">-2</dd></div>
+<div class="field"><dt>findings.0.screenshot.path</dt><dd data-field="findings.0.screenshot.path" data-value="&quot;screenshots/f_167ef3ea78d9.png&quot;">screenshots/f_167ef3ea78d9.png</dd></div>
+<div class="field"><dt>findings.0.screenshot.highlightRect.x</dt><dd data-field="findings.0.screenshot.highlightRect.x" data-value="24">24</dd></div>
+<div class="field"><dt>findings.0.screenshot.highlightRect.y</dt><dd data-field="findings.0.screenshot.highlightRect.y" data-value="24">24</dd></div>
+<div class="field"><dt>findings.0.screenshot.highlightRect.width</dt><dd data-field="findings.0.screenshot.highlightRect.width" data-value="320">320</dd></div>
+<div class="field"><dt>findings.0.screenshot.highlightRect.height</dt><dd data-field="findings.0.screenshot.highlightRect.height" data-value="38">38</dd></div>
+<div class="field"><dt>findings.0.screenshot.sha256</dt><dd data-field="findings.0.screenshot.sha256" data-value="&quot;395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d&quot;">395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d</dd></div></dl></article></section>
+  <section class="panel"><h2>Checks (2)</h2><section class="check fail"><h3>#regular-first</h3><dl><div class="field"><dt>checks.0.ruleId</dt><dd data-field="checks.0.ruleId" data-value="&quot;input.regular.height&quot;">input.regular.height</dd></div>
+<div class="field"><dt>checks.0.component</dt><dd data-field="checks.0.component" data-value="&quot;Input&quot;">Input</dd></div>
+<div class="field"><dt>checks.0.size</dt><dd data-field="checks.0.size" data-value="&quot;regular&quot;">regular</dd></div>
+<div class="field"><dt>checks.0.url</dt><dd data-field="checks.0.url" data-value="&quot;http://127.0.0.1:4173/input-height.html&quot;">http://127.0.0.1:4173/input-height.html</dd></div>
+<div class="field"><dt>checks.0.selector</dt><dd data-field="checks.0.selector" data-value="&quot;#regular-first&quot;">#regular-first</dd></div>
+<div class="field"><dt>checks.0.selectorMatchCount</dt><dd data-field="checks.0.selectorMatchCount" data-value="1">1</dd></div>
+<div class="field"><dt>checks.0.viewport.width</dt><dd data-field="checks.0.viewport.width" data-value="1280">1280</dd></div>
+<div class="field"><dt>checks.0.viewport.height</dt><dd data-field="checks.0.viewport.height" data-value="800">800</dd></div>
+<div class="field"><dt>checks.0.viewport.deviceScaleFactor</dt><dd data-field="checks.0.viewport.deviceScaleFactor" data-value="1">1</dd></div>
+<div class="field"><dt>checks.0.property</dt><dd data-field="checks.0.property" data-value="&quot;height&quot;">height</dd></div>
+<div class="field"><dt>checks.0.expected.value</dt><dd data-field="checks.0.expected.value" data-value="40">40</dd></div>
+<div class="field"><dt>checks.0.expected.unit</dt><dd data-field="checks.0.expected.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>checks.0.expected.tolerance</dt><dd data-field="checks.0.expected.tolerance" data-value="0">0</dd></div>
+<div class="field"><dt>checks.0.expected.source</dt><dd data-field="checks.0.expected.source" data-value="&quot;user-confirmed&quot;">user-confirmed</dd></div>
+<div class="field"><dt>checks.0.elementRect.x</dt><dd data-field="checks.0.elementRect.x" data-value="120">120</dd></div>
+<div class="field"><dt>checks.0.elementRect.y</dt><dd data-field="checks.0.elementRect.y" data-value="154">154</dd></div>
+<div class="field"><dt>checks.0.elementRect.width</dt><dd data-field="checks.0.elementRect.width" data-value="320">320</dd></div>
+<div class="field"><dt>checks.0.elementRect.height</dt><dd data-field="checks.0.elementRect.height" data-value="38">38</dd></div>
+<div class="field"><dt>checks.0.id</dt><dd data-field="checks.0.id" data-value="&quot;f_167ef3ea78d9&quot;">f_167ef3ea78d9</dd></div>
+<div class="field"><dt>checks.0.status</dt><dd data-field="checks.0.status" data-value="&quot;fail&quot;">fail</dd></div>
+<div class="field"><dt>checks.0.actual.value</dt><dd data-field="checks.0.actual.value" data-value="38">38</dd></div>
+<div class="field"><dt>checks.0.actual.unit</dt><dd data-field="checks.0.actual.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>checks.0.delta</dt><dd data-field="checks.0.delta" data-value="-2">-2</dd></div>
+<div class="field"><dt>checks.0.screenshot.path</dt><dd data-field="checks.0.screenshot.path" data-value="&quot;screenshots/f_167ef3ea78d9.png&quot;">screenshots/f_167ef3ea78d9.png</dd></div>
+<div class="field"><dt>checks.0.screenshot.highlightRect.x</dt><dd data-field="checks.0.screenshot.highlightRect.x" data-value="24">24</dd></div>
+<div class="field"><dt>checks.0.screenshot.highlightRect.y</dt><dd data-field="checks.0.screenshot.highlightRect.y" data-value="24">24</dd></div>
+<div class="field"><dt>checks.0.screenshot.highlightRect.width</dt><dd data-field="checks.0.screenshot.highlightRect.width" data-value="320">320</dd></div>
+<div class="field"><dt>checks.0.screenshot.highlightRect.height</dt><dd data-field="checks.0.screenshot.highlightRect.height" data-value="38">38</dd></div>
+<div class="field"><dt>checks.0.screenshot.sha256</dt><dd data-field="checks.0.screenshot.sha256" data-value="&quot;395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d&quot;">395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d</dd></div></dl></section>
+<section class="check pass"><h3>[data-testid=regular-second]</h3><dl><div class="field"><dt>checks.1.ruleId</dt><dd data-field="checks.1.ruleId" data-value="&quot;input.regular.height&quot;">input.regular.height</dd></div>
+<div class="field"><dt>checks.1.component</dt><dd data-field="checks.1.component" data-value="&quot;Input&quot;">Input</dd></div>
+<div class="field"><dt>checks.1.size</dt><dd data-field="checks.1.size" data-value="&quot;regular&quot;">regular</dd></div>
+<div class="field"><dt>checks.1.url</dt><dd data-field="checks.1.url" data-value="&quot;http://127.0.0.1:4173/input-height.html&quot;">http://127.0.0.1:4173/input-height.html</dd></div>
+<div class="field"><dt>checks.1.selector</dt><dd data-field="checks.1.selector" data-value="&quot;[data-testid=regular-second]&quot;">[data-testid=regular-second]</dd></div>
+<div class="field"><dt>checks.1.selectorMatchCount</dt><dd data-field="checks.1.selectorMatchCount" data-value="1">1</dd></div>
+<div class="field"><dt>checks.1.viewport.width</dt><dd data-field="checks.1.viewport.width" data-value="1280">1280</dd></div>
+<div class="field"><dt>checks.1.viewport.height</dt><dd data-field="checks.1.viewport.height" data-value="800">800</dd></div>
+<div class="field"><dt>checks.1.viewport.deviceScaleFactor</dt><dd data-field="checks.1.viewport.deviceScaleFactor" data-value="1">1</dd></div>
+<div class="field"><dt>checks.1.property</dt><dd data-field="checks.1.property" data-value="&quot;height&quot;">height</dd></div>
+<div class="field"><dt>checks.1.expected.value</dt><dd data-field="checks.1.expected.value" data-value="40">40</dd></div>
+<div class="field"><dt>checks.1.expected.unit</dt><dd data-field="checks.1.expected.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>checks.1.expected.tolerance</dt><dd data-field="checks.1.expected.tolerance" data-value="0">0</dd></div>
+<div class="field"><dt>checks.1.expected.source</dt><dd data-field="checks.1.expected.source" data-value="&quot;user-confirmed&quot;">user-confirmed</dd></div>
+<div class="field"><dt>checks.1.elementRect.x</dt><dd data-field="checks.1.elementRect.x" data-value="120">120</dd></div>
+<div class="field"><dt>checks.1.elementRect.y</dt><dd data-field="checks.1.elementRect.y" data-value="226">226</dd></div>
+<div class="field"><dt>checks.1.elementRect.width</dt><dd data-field="checks.1.elementRect.width" data-value="320">320</dd></div>
+<div class="field"><dt>checks.1.elementRect.height</dt><dd data-field="checks.1.elementRect.height" data-value="40">40</dd></div>
+<div class="field"><dt>checks.1.status</dt><dd data-field="checks.1.status" data-value="&quot;pass&quot;">pass</dd></div>
+<div class="field"><dt>checks.1.actual.value</dt><dd data-field="checks.1.actual.value" data-value="40">40</dd></div>
+<div class="field"><dt>checks.1.actual.unit</dt><dd data-field="checks.1.actual.unit" data-value="&quot;px&quot;">px</dd></div>
+<div class="field"><dt>checks.1.delta</dt><dd data-field="checks.1.delta" data-value="0">0</dd></div></dl></section></section>
+  <details class="panel"><summary>Run details</summary><dl><div class="field"><dt>run.id</dt><dd data-field="run.id" data-value="&quot;e342d5c5-289e-455a-a9ef-5cf1731f7e3a&quot;">e342d5c5-289e-455a-a9ef-5cf1731f7e3a</dd></div>
+<div class="field"><dt>run.startedAt</dt><dd data-field="run.startedAt" data-value="&quot;2026-11-14T05:48:36.515Z&quot;">2026-11-14T05:48:36.515Z</dd></div>
+<div class="field"><dt>run.durationMs</dt><dd data-field="run.durationMs" data-value="5654">5654</dd></div>
+<div class="field"><dt>run.toolVersion</dt><dd data-field="run.toolVersion" data-value="&quot;1.0.0&quot;">1.0.0</dd></div>
+<div class="field"><dt>run.nodeVersion</dt><dd data-field="run.nodeVersion" data-value="&quot;24.22.3&quot;">24.22.3</dd></div>
+<div class="field"><dt>run.playwrightVersion</dt><dd data-field="run.playwrightVersion" data-value="&quot;1.56.1&quot;">1.56.1</dd></div>
+<div class="field"><dt>run.chromiumVersion</dt><dd data-field="run.chromiumVersion" data-value="&quot;141.0.7390.37&quot;">141.0.7390.37</dd></div>
+<div class="field"><dt>run.configSha256</dt><dd data-field="run.configSha256" data-value="&quot;44da6b9b873707fc6f4c0a6eecff4473bdafc5bb03465da61de5bddafcd7e3cd&quot;">44da6b9b873707fc6f4c0a6eecff4473bdafc5bb03465da61de5bddafcd7e3cd</dd></div></dl></details>
+</body>
+</html>

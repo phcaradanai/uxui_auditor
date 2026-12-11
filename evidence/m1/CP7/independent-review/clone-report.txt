@@ -1,0 +1,3 @@
+JSON Schema: valid
+Offline HTML: every report field matches JSON, PNG assets loaded
+exit=0 expected=0

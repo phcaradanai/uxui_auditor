@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1",
+  "target": {
+    "url": "http://127.0.0.1:4173/input-height.html"
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "deviceScaleFactor": 1
+  },
+  "components": [
+    {
+      "id": "input.regular",
+      "component": "Input",
+      "size": "regular",
+      "match": "input.text-input",
+      "rules": [
+        {
+          "id": "input.regular.height",
+          "property": "height",
+          "expected": 40,
+          "unit": "px",
+          "tolerance": 0,
+          "source": "user-confirmed"
+        }
+      ]
+    }
+  ]
+}

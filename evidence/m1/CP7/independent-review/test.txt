@@ -1,0 +1,86 @@
+
+> uxui-auditor@1.0.0 test
+> node --test --test-concurrency=1 tests/*.test.mjs
+
+✖ CLI reports audited coverage and returns documented exit codes (8363.018ms)
+✖ CLI fails if a selector becomes ambiguous after choosing it (8492.7584ms)
+✔ reads the confirmed regular input rule (2.2642ms)
+✔ invalid config names the first bad field (0.8892ms)
+✔ uses the pinned Node, Playwright and Chromium versions (4239.2344ms)
+{"before":{"x":120,"y":154,"width":320,"height":38},"after":{"x":120,"y":154,"width":320,"height":38},"highlightRect":{"x":24,"y":24,"width":320,"height":38},"screenshot":{"path":"screenshots/fixture-38.png","highlightRect":{"x":24,"y":24,"width":320,"height":38},"sha256":"395473b24cf2ebb1a410dbe08b68f5bf87b6f2ff4133546c125660c3b9e8d96d"}}
+✔ captures the fixture border at clip coordinates without changing layout (5712.9477ms)
+✖ measures main fixture and all mutations in DOM order (6832.8097ms)
+✔ report schema accepts the example and rejects an altered required field (65.8399ms)
+✔ HTML round-trips all report fields and points to the bundled screenshot (5661.5972ms)
+{"selector":"#first","count":1,"height":38}
+{"selector":"[data-testid=second]","count":1,"height":40}
+{"selector":"input[name=third]","count":1,"height":21}
+{"selector":"#form > input:nth-of-type(4)","count":1,"height":21}
+Selector validation failed: #dupe matched 2 elements; same element: true (exit 2)
+✔ selector priority, element identity, remeasurement and duplicate recovery (5873.6003ms)
+✔ selector validation errors map to exit 2 (7031.7064ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61402.6164
+
+✖ failing tests:
+
+test at tests\cli.test.mjs:21:1
+✖ CLI reports audited coverage and returns documented exit codes (8363.018ms)
+  AssertionError [ERR_ASSERTION]: page.goto: net::ERR_NETWORK_ACCESS_DENIED at http://127.0.0.1:4173/input-height.html
+  Call log:
+  [2m  - navigating to "http://127.0.0.1:4173/input-height.html", waiting until "load"[22m
+  
+  
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///C:/Users/phcar/project_uxui_auditor/tests/cli.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\cli.test.mjs:64:1
+✖ CLI fails if a selector becomes ambiguous after choosing it (8492.7584ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /#unstable matched 2 elements/. Input:
+  
+  'page.goto: net::ERR_NETWORK_ACCESS_DENIED at http://127.0.0.1:56736/\n' +
+    'Call log:\n' +
+    '\x1B[2m  - navigating to "http://127.0.0.1:56736/", waiting until "load"\x1B[22m\n' +
+    '\n'
+  
+      at TestContext.<anonymous> (file:///C:/Users/phcar/project_uxui_auditor/tests/cli.test.mjs:92:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'page.goto: net::ERR_NETWORK_ACCESS_DENIED at http://127.0.0.1:56736/\nCall log:\n\x1B[2m  - navigating to "http://127.0.0.1:56736/", waiting until "load"\x1B[22m\n\n',
+    expected: /#unstable matched 2 elements/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\measurement.test.mjs:22:1
+✖ measures main fixture and all mutations in DOM order (6832.8097ms)
+  page.goto: net::ERR_NETWORK_ACCESS_DENIED at http://127.0.0.1:4173/input-height.html
+  Call log:
+  [2m  - navigating to "http://127.0.0.1:4173/input-height.html", waiting until "load"[22m
+  
+      at openPage (C:\Users\phcar\project_uxui_auditor\dist\browser.js:15:37)
+      at async TestContext.<anonymous> (C:\Users\phcar\project_uxui_auditor\tests\measurement.test.mjs:26:31) {
+    name: 'Error'
+  }
+exit=1 expected=0
