@@ -58,16 +58,15 @@ export async function openPage(config: Config): Promise<{ browser: Browser; page
   }
 }
 
-/** All elements matching the configured selector, in DOM order. */
-export async function matchElements(page: Page, config: Config): Promise<ElementHandle<Element>[]> {
-  const [component] = config.components;
+/** All elements matching one CSS selector, in DOM order. */
+export async function matchSelector(page: Page, selector: string): Promise<ElementHandle<Element>[]> {
   const elements = await page.evaluateHandle(match => {
     try {
       return Array.from(document.querySelectorAll(match));
     } catch {
-      throw new Error('components[0].match: invalid CSS selector');
+      throw new Error(`invalid CSS selector: ${match}`);
     }
-  }, component.match);
+  }, selector);
   const properties = await elements.getProperties();
   await elements.dispose();
   const handles: ElementHandle<Element>[] = [];
@@ -76,6 +75,12 @@ export async function matchElements(page: Page, config: Config): Promise<Element
     if (element) handles.push(element as ElementHandle<Element>);
   }
   return handles;
+}
+
+/** All elements matching the configured selector, in DOM order. */
+export async function matchElements(page: Page, config: Config): Promise<ElementHandle<Element>[]> {
+  const [component] = config.components;
+  return matchSelector(page, component.match);
 }
 
 /** Document scroll size, used to map element geometry onto a full-page snapshot. */

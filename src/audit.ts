@@ -22,6 +22,9 @@ export interface AuditOptions {
   events?: EventSink;
   /** Capture a full-page snapshot of the audited page for each viewport. */
   capturePage?: boolean;
+  /** Loaded, confirmed catalog for schema-3 configurations. */
+  catalog?: import('./catalog.js').Catalog;
+  catalogSha256?: string;
 }
 
 /** One observation, before it is serialised into the report shape for its schema version. */
@@ -115,6 +118,20 @@ export async function audit(
   const runId = options.runId ?? randomUUID();
   const events: EventSink = options.events ?? nullEventSink();
   const configSha256 = sha256(raw);
+
+  // Schema 3 is the catalog-driven engine: components and properties come from a confirmed
+  // rule catalog instead of an inline single component. The v1/v2 paths below are untouched.
+  if (config.schemaVersion === '3') {
+    if (!options.catalog) throw new Error('a schema-3 configuration needs a loaded catalog');
+    const { auditCatalog } = await import('./audit-catalog.js');
+    return auditCatalog(config, raw, outDir, options.catalog, {
+      runId,
+      catalogSha256: options.catalogSha256 ?? '',
+      events,
+      capturePage: options.capturePage,
+    });
+  }
+
   const legacy = config.schemaVersion === '1';
   const component = config.components[0];
   const toolchain = {

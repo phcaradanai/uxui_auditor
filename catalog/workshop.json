@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "1",
+  "system": "northwind-workshop",
+  "status": "confirmed",
+  "confirmedBy": "product-owner",
+  "confirmedAt": "2026-12-11",
+  "exclusions": [
+    { "match": "[aria-disabled='true']", "reason": "disabled control (excluded by the catalog)" }
+  ],
+  "components": [
+    {
+      "id": "link",
+      "name": "Link",
+      "match": "a.link",
+      "description": "Inline and navigation links.",
+      "rules": [
+        { "id": "link.font-size", "property": "font-size", "expected": 15, "unit": "px", "tolerance": 0 },
+        { "id": "link.line-height", "property": "line-height", "expected": 24, "unit": "px", "tolerance": 0 },
+        { "id": "link.color", "property": "color", "expected": "#2563eb", "unit": "color", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "button",
+      "name": "Button",
+      "match": "button.btn",
+      "description": "Actions. Primary actions are brand-filled, secondary actions are neutral.",
+      "rules": [
+        { "id": "button.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+        { "id": "button.padding-left", "property": "padding-left", "expected": 16, "unit": "px", "tolerance": 0 },
+        { "id": "button.padding-right", "property": "padding-right", "expected": 16, "unit": "px", "tolerance": 0 },
+        { "id": "button.radius", "property": "border-top-left-radius", "expected": 8, "unit": "px", "tolerance": 0 },
+        { "id": "button.font-size", "property": "font-size", "expected": 15, "unit": "px", "tolerance": 0 },
+        { "id": "button.font-weight", "property": "font-weight", "expected": 600, "unit": "number", "tolerance": 0 },
+        { "id": "button.primary.background", "property": "background-color", "expected": "#2563eb", "unit": "color", "tolerance": 0, "variants": ["primary"] },
+        { "id": "button.primary.color", "property": "color", "expected": "#ffffff", "unit": "color", "tolerance": 0, "variants": ["primary"] },
+        { "id": "button.secondary.background", "property": "background-color", "expected": "#e2e8f0", "unit": "color", "tolerance": 0, "variants": ["secondary"] },
+        { "id": "button.secondary.color", "property": "color", "expected": "#1e293b", "unit": "color", "tolerance": 0, "variants": ["secondary"] },
+        { "id": "button.lg.height", "property": "height", "expected": 48, "unit": "px", "tolerance": 0, "sizes": ["lg"] },
+        { "id": "button.lg.padding-left", "property": "padding-left", "expected": 20, "unit": "px", "tolerance": 0, "sizes": ["lg"] },
+        { "id": "button.lg.padding-right", "property": "padding-right", "expected": 20, "unit": "px", "tolerance": 0, "sizes": ["lg"] },
+        { "id": "button.primary.mobile.height", "property": "height", "expected": 44, "unit": "px", "tolerance": 0, "variants": ["primary"], "viewports": ["mobile"], "description": "Touch targets grow on mobile." }
+      ]
+    },
+    {
+      "id": "card",
+      "name": "Card",
+      "match": ".card",
+      "description": "Surface containers.",
+      "rules": [
+        { "id": "card.padding-left", "property": "padding-left", "expected": 20, "unit": "px", "tolerance": 0 },
+        { "id": "card.padding-top", "property": "padding-top", "expected": 20, "unit": "px", "tolerance": 0 },
+        { "id": "card.radius", "property": "border-top-left-radius", "expected": 12, "unit": "px", "tolerance": 0 },
+        { "id": "card.background", "property": "background-color", "expected": "#ffffff", "unit": "color", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "input",
+      "name": "Input",
+      "match": "input.field",
+      "rules": [
+        { "id": "input.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+        { "id": "input.border", "property": "border-top-width", "expected": 1, "unit": "px", "tolerance": 0 },
+        { "id": "input.radius", "property": "border-top-left-radius", "expected": 8, "unit": "px", "tolerance": 0 },
+        { "id": "input.padding-left", "property": "padding-left", "expected": 12, "unit": "px", "tolerance": 0 },
+        { "id": "input.font-size", "property": "font-size", "expected": 15, "unit": "px", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "select",
+      "name": "Select",
+      "match": "select.field",
+      "rules": [
+        { "id": "select.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+        { "id": "select.radius", "property": "border-top-left-radius", "expected": 8, "unit": "px", "tolerance": 0 },
+        { "id": "select.font-size", "property": "font-size", "expected": 15, "unit": "px", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "textarea",
+      "name": "Textarea",
+      "match": "textarea.field",
+      "rules": [
+        { "id": "textarea.radius", "property": "border-top-left-radius", "expected": 8, "unit": "px", "tolerance": 0 },
+        { "id": "textarea.padding-left", "property": "padding-left", "expected": 12, "unit": "px", "tolerance": 0 },
+        { "id": "textarea.line-height", "property": "line-height", "expected": 24, "unit": "px", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "checkbox",
+      "name": "Checkbox",
+      "match": "input[type='checkbox'].choice",
+      "rules": [
+        { "id": "checkbox.width", "property": "width", "expected": 18, "unit": "px", "tolerance": 0 },
+        { "id": "checkbox.height", "property": "height", "expected": 18, "unit": "px", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "radio",
+      "name": "Radio",
+      "match": "input[type='radio'].choice",
+      "rules": [
+        { "id": "radio.width", "property": "width", "expected": 18, "unit": "px", "tolerance": 0 },
+        { "id": "radio.height", "property": "height", "expected": 18, "unit": "px", "tolerance": 0 }
+      ]
+    },
+    {
+      "id": "prose",
+      "name": "Prose",
+      "match": ".prose",
+      "rules": [
+        { "id": "prose.font-size", "property": "font-size", "expected": 15, "unit": "px", "tolerance": 0 },
+        { "id": "prose.line-height", "property": "line-height", "expected": 24, "unit": "px", "tolerance": 0 }
+      ]
+    }
+  ]
+}

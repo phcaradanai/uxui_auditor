@@ -40,10 +40,13 @@ export interface Component {
  * shape depends on it: a v1 configuration still produces a byte-identical v1 report.
  */
 export interface Config {
-  schemaVersion: '1' | '2';
+  schemaVersion: '1' | '2' | '3';
   target: { url: string };
   viewports: ViewportEntry[];
+  /** Schema 1 and 2 carry their rules inline. */
   components: Component[];
+  /** Schema 3 points at a confirmed catalog file. */
+  catalog?: { path: string; sha256?: string };
 }
 
 export interface Rect {
@@ -194,4 +197,134 @@ export interface ReportV2 {
   findings: FindingV2[];
 }
 
-export type AnyReport = Report | ReportV2;
+export type AnyReport = Report | ReportV2 | ReportV3;
+
+// ---------------------------------------------------------------- report v3 (catalog driven)
+
+export type CheckStatusV3 = 'pass' | 'fail' | 'skipped' | 'unsupported' | 'ambiguous';
+
+export interface CheckV3 {
+  viewportId: string;
+  componentId: string;
+  component: string;
+  variant: string;
+  size: string;
+  elementKey: string;
+  identity: IdentityInfo;
+  selector: string;
+  selectorMatchCount: 1;
+  url: string;
+  ruleId: string;
+  property: string;
+  unit: string;
+  source: 'rendered' | 'computed';
+  expected: { value: number | string; unit: string; tolerance: number; source: 'user-confirmed' };
+  actual: { value: number | string; unit: string } | null;
+  delta: number | null;
+  status: CheckStatusV3;
+  reason?: string;
+  elementRect: Rect;
+  id?: string;
+  screenshot?: Screenshot;
+}
+
+export interface FindingV3 extends CheckV3 {
+  status: 'fail';
+  actual: { value: number | string; unit: string };
+  delta: number;
+  id: string;
+  /** Absent only when evidence capture itself failed; the reason field explains why. */
+
+  screenshot?: Screenshot;
+}
+
+export interface ExcludedElement {
+  viewportId: string;
+  elementKey: string;
+  selector: string;
+  reason: string;
+  matchedComponents: string[];
+}
+
+export interface PropertyCoverage {
+  property: string;
+  ruleId: string;
+  inspected: number;
+  passed: number;
+  failed: number;
+  skipped: number;
+  unsupported: number;
+  ambiguous: number;
+}
+
+export interface ComponentCoverage {
+  id: string;
+  name: string;
+  matched: number;
+  excluded: number;
+  properties: PropertyCoverage[];
+  /** Supported properties this component has no confirmed rule for, per viewport. */
+  unruled: string[];
+}
+
+export interface CoverageV3 {
+  statement: string;
+  totals: {
+    elementsMatched: number;
+    elementsInspected: number;
+    checks: number;
+    failed: number;
+    excluded: number;
+    unruledProperties: number;
+  };
+  components: ComponentCoverage[];
+  excluded: ExcludedElement[];
+}
+
+export interface ViewportReportV3 {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  deviceScaleFactor: number;
+  status: 'ok' | 'error';
+  errorCode?: string;
+  errorMessage?: string;
+  url: string | null;
+  snapshot?: ViewportSnapshot;
+  matched: number;
+  excluded: number;
+  checks: CheckV3[];
+}
+
+export interface ReportV3 {
+  schemaVersion: '3';
+  run: {
+    id: string;
+    startedAt: string;
+    durationMs: number;
+    complete: boolean;
+    toolVersion: string;
+    nodeVersion: string;
+    playwrightVersion: string;
+    chromiumVersion: string;
+    configSha256: string;
+    catalog: { system: string; sha256: string; confirmedBy: string; confirmedAt: string; version: string };
+  };
+  summary: {
+    viewports: number;
+    components: number;
+    checked: number;
+    passed: number;
+    failed: number;
+    skipped: number;
+    unsupported: number;
+    ambiguous: number;
+    excluded: number;
+    errors: number;
+  };
+  viewports: ViewportReportV3[];
+  coverage: CoverageV3;
+  checks: CheckV3[];
+  findings: FindingV3[];
+}

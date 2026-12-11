@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 
 const directory = resolve(process.argv[2] ?? 'out');
 const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'));
-const schemaFile = report.schemaVersion === '2' ? '../schemas/report-v2.schema.json' : '../schemas/report.schema.json';
+const schemaFile = report.schemaVersion === '2' ? '../schemas/report-v2.schema.json'
+  : report.schemaVersion === '3' ? '../schemas/report-v3.schema.json'
+  : '../schemas/report.schema.json';
 const schema = JSON.parse(await readFile(new URL(schemaFile, import.meta.url), 'utf8'));
 const ajv = new Ajv2020({ strict: false });
 ajv.addFormat('date-time', value => !Number.isNaN(Date.parse(value)) && value.includes('T'));
@@ -37,6 +39,19 @@ try {
   if (report.schemaVersion === '1') {
     // v1 renders every report field, so the round-trip must be exact.
     assert.deepEqual(fields, Object.fromEntries(flatten(report)));
+  } else if (report.schemaVersion === '3') {
+    // v3 renders a coverage summary; validate the artifacts it references.
+    assert.ok(report.coverage.statement.length > 10, 'coverage statement is rendered');
+    for (const viewport of report.viewports) {
+      if (!viewport.snapshot) continue;
+      const bytes = await readFile(join(directory, viewport.snapshot.path));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), viewport.snapshot.sha256);
+    }
+    for (const finding of report.findings) {
+      if (!finding.screenshot) continue;
+      const bytes = await readFile(join(directory, finding.screenshot.path));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), finding.screenshot.sha256);
+    }
   } else {
     // v2 renders run, summary and per-finding fields; every one of them must match the JSON.
     const expected = Object.fromEntries([

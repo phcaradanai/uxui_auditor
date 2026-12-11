@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uxui-auditor.local/schemas/report-v3.schema.json",
+  "title": "UX/UI auditor report (catalog driven, schema 3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "run", "summary", "viewports", "coverage", "checks", "findings"],
+  "properties": {
+    "schemaVersion": { "const": "3" },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startedAt", "durationMs", "complete", "toolVersion", "nodeVersion",
+        "playwrightVersion", "chromiumVersion", "configSha256", "catalog"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "complete": { "type": "boolean" },
+        "toolVersion": { "type": "string", "minLength": 1 },
+        "nodeVersion": { "type": "string", "minLength": 1 },
+        "playwrightVersion": { "type": "string", "minLength": 1 },
+        "chromiumVersion": { "type": "string", "minLength": 1 },
+        "configSha256": { "$ref": "#/$defs/sha256" },
+        "catalog": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "sha256", "confirmedBy", "confirmedAt", "version"],
+          "properties": {
+            "system": { "type": "string", "minLength": 1 },
+            "sha256": { "$ref": "#/$defs/sha256" },
+            "confirmedBy": { "type": "string", "minLength": 1 },
+            "confirmedAt": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewports", "components", "checked", "passed", "failed", "skipped", "unsupported", "ambiguous", "excluded", "errors"],
+      "properties": {
+        "viewports": { "type": "integer", "minimum": 1 },
+        "components": { "type": "integer", "minimum": 0 },
+        "checked": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "unsupported": { "type": "integer", "minimum": 0 },
+        "ambiguous": { "type": "integer", "minimum": 0 },
+        "excluded": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "viewports": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/viewport" } },
+    "coverage": { "$ref": "#/$defs/coverage" },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" }, "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "stable", "ambiguous"],
+      "properties": {
+        "kind": { "enum": ["id", "testid", "name", "aria-label", "structural"] },
+        "stable": { "type": "boolean" },
+        "ambiguous": { "type": "boolean" }
+      }
+    },
+    "screenshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "highlightRect", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "highlightRect": { "$ref": "#/$defs/rect" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "documentSize"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "documentSize": {
+          "type": "object", "additionalProperties": false, "required": ["width", "height"],
+          "properties": { "width": { "type": "number" }, "height": { "type": "number" } }
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewportId", "componentId", "component", "variant", "size", "elementKey", "identity",
+        "selector", "selectorMatchCount", "url", "ruleId", "property", "unit", "source",
+        "expected", "actual", "delta", "status", "elementRect"],
+      "properties": {
+        "viewportId": { "type": "string", "minLength": 1 },
+        "componentId": { "type": "string", "minLength": 1 },
+        "component": { "type": "string", "minLength": 1 },
+        "variant": { "type": "string", "minLength": 1 },
+        "size": { "type": "string", "minLength": 1 },
+        "elementKey": { "type": "string", "minLength": 1 },
+        "identity": { "$ref": "#/$defs/identity" },
+        "selector": { "type": "string", "minLength": 1 },
+        "selectorMatchCount": { "const": 1 },
+        "url": { "type": "string", "format": "uri" },
+        "ruleId": { "type": "string", "minLength": 1 },
+        "property": { "type": "string", "minLength": 1 },
+        "unit": { "enum": ["px", "number", "color"] },
+        "source": { "enum": ["rendered", "computed"] },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit", "tolerance", "source"],
+          "properties": {
+            "value": { "type": ["number", "string"] },
+            "unit": { "enum": ["px", "number", "color"] },
+            "tolerance": { "type": "number", "minimum": 0 },
+            "source": { "const": "user-confirmed" }
+          }
+        },
+        "actual": {
+          "anyOf": [
+            {
+              "type": "object", "additionalProperties": false, "required": ["value", "unit"],
+              "properties": { "value": { "type": ["number", "string"] }, "unit": { "enum": ["px", "number", "color"] } }
+            },
+            { "type": "null" }
+          ]
+        },
+        "delta": { "type": ["number", "null"] },
+        "status": { "enum": ["pass", "fail", "skipped", "unsupported", "ambiguous"] },
+        "reason": { "type": "string" },
+        "elementRect": { "$ref": "#/$defs/rect" },
+        "id": { "type": "string", "pattern": "^f_[a-f0-9]{12}$" },
+        "screenshot": { "$ref": "#/$defs/screenshot" }
+      }
+    },
+    "finding": {
+      "allOf": [{ "$ref": "#/$defs/check" }],
+      "required": ["id"],
+      "properties": { "status": { "const": "fail" }, "id": { "type": "string", "pattern": "^f_[a-f0-9]{12}$" } }
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "width", "height", "deviceScaleFactor", "status", "url", "matched", "excluded", "checks"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "width": { "type": "integer", "minimum": 320, "maximum": 1920 },
+        "height": { "type": "integer", "minimum": 480, "maximum": 1440 },
+        "deviceScaleFactor": { "const": 1 },
+        "status": { "enum": ["ok", "error"] },
+        "errorCode": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "url": { "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }] },
+        "snapshot": { "$ref": "#/$defs/snapshot" },
+        "matched": { "type": "integer", "minimum": 0 },
+        "excluded": { "type": "integer", "minimum": 0 },
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "totals", "components", "excluded"],
+      "properties": {
+        "statement": { "type": "string", "minLength": 1 },
+        "totals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["elementsMatched", "elementsInspected", "checks", "failed", "excluded", "unruledProperties"],
+          "properties": {
+            "elementsMatched": { "type": "integer", "minimum": 0 },
+            "elementsInspected": { "type": "integer", "minimum": 0 },
+            "checks": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "excluded": { "type": "integer", "minimum": 0 },
+            "unruledProperties": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "matched", "excluded", "properties", "unruled"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "matched": { "type": "integer", "minimum": 0 },
+              "excluded": { "type": "integer", "minimum": 0 },
+              "properties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["property", "ruleId", "inspected", "passed", "failed", "skipped", "unsupported", "ambiguous"],
+                  "properties": {
+                    "property": { "type": "string", "minLength": 1 },
+                    "ruleId": { "type": "string", "minLength": 1 },
+                    "inspected": { "type": "integer", "minimum": 0 },
+                    "passed": { "type": "integer", "minimum": 0 },
+                    "failed": { "type": "integer", "minimum": 0 },
+                    "skipped": { "type": "integer", "minimum": 0 },
+                    "unsupported": { "type": "integer", "minimum": 0 },
+                    "ambiguous": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              },
+              "unruled": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["viewportId", "elementKey", "selector", "reason", "matchedComponents"],
+            "properties": {
+              "viewportId": { "type": "string", "minLength": 1 },
+              "elementKey": { "type": "string", "minLength": 1 },
+              "selector": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "matchedComponents": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

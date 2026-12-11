@@ -137,30 +137,10 @@ function parseV1(parsed: Record<string, unknown>): Config {
 /** Schema v2 — configurable viewports and viewport-scoped rules. */
 function parseV2(parsed: Record<string, unknown>): Config {
   const target = object(parsed.target, 'target', ['url']);
-  const viewportList = parsed.viewports;
-  if (!Array.isArray(viewportList) || viewportList.length === 0) {
-    invalid('viewports', 'a nonempty array');
-  }
-  if (viewportList.length > 6) invalid('viewports', 'at most 6 viewports');
-
-  const seen = new Set<string>();
-  const viewports: ViewportEntry[] = viewportList.map((entry, index) => {
-    const path = `viewports[${index}]`;
-    const viewport = object(entry, path, ['id', 'label', 'width', 'height', 'deviceScaleFactor']);
-    const id = nonempty(viewport.id, `${path}.id`);
-    if (!/^[a-z][a-z0-9-]*$/.test(id)) invalid(`${path}.id`, 'a lowercase id (a-z, 0-9, dashes)');
-    if (seen.has(id)) invalid(`${path}.id`, 'a unique viewport id');
-    seen.add(id);
-    return {
-      id,
-      label: nonempty(viewport.label, `${path}.label`),
-      width: integer(viewport.width, `${path}.width`, 320, 1920),
-      height: integer(viewport.height, `${path}.height`, 480, 1440),
-      deviceScaleFactor: literal(viewport.deviceScaleFactor, `${path}.deviceScaleFactor`, 1),
-    };
-  });
+  const viewports = parseViewports(parsed.viewports);
 
   const parsedComponents = components(parsed.components);
+  const seen = new Set(viewports.map(viewport => viewport.id));
   for (const [index, component] of parsedComponents.entries()) {
     for (const [ruleIndex, rule] of component.rules.entries()) {
       for (const id of rule.viewports ?? []) {
@@ -176,6 +156,48 @@ function parseV2(parsed: Record<string, unknown>): Config {
     target: { url: httpUrl(target.url) },
     viewports,
     components: parsedComponents,
+  };
+}
+
+function parseViewports(value: unknown): ViewportEntry[] {
+  if (!Array.isArray(value) || value.length === 0) invalid('viewports', 'a nonempty array');
+  if (value.length > 6) invalid('viewports', 'at most 6 viewports');
+
+  const seen = new Set<string>();
+  return value.map((entry, index) => {
+    const path = `viewports[${index}]`;
+    const viewport = object(entry, path, ['id', 'label', 'width', 'height', 'deviceScaleFactor']);
+    const id = nonempty(viewport.id, `${path}.id`);
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) invalid(`${path}.id`, 'a lowercase id (a-z, 0-9, dashes)');
+    if (seen.has(id)) invalid(`${path}.id`, 'a unique viewport id');
+    seen.add(id);
+    return {
+      id,
+      label: nonempty(viewport.label, `${path}.label`),
+      width: integer(viewport.width, `${path}.width`, 320, 1920),
+      height: integer(viewport.height, `${path}.height`, 480, 1440),
+      deviceScaleFactor: literal(viewport.deviceScaleFactor, `${path}.deviceScaleFactor`, 1),
+    };
+  });
+}
+
+/** Schema v3 — a catalog-driven configuration. The rules live in a confirmed catalog file. */
+function parseV3(parsed: Record<string, unknown>): Config {
+  const target = object(parsed.target, 'target', ['url']);
+  const catalog = object(parsed.catalog, 'catalog', ['path', 'sha256']);
+  const path = nonempty(catalog.path, 'catalog.path');
+  let sha256: string | undefined;
+  if (catalog.sha256 !== undefined) {
+    const value = nonempty(catalog.sha256, 'catalog.sha256');
+    if (!/^[a-f0-9]{64}$/.test(value)) invalid('catalog.sha256', 'a 64-character lowercase sha256');
+    sha256 = value;
+  }
+  return {
+    schemaVersion: '3',
+    target: { url: httpUrl(target.url) },
+    viewports: parseViewports(parsed.viewports),
+    components: [],
+    catalog: { path, ...(sha256 ? { sha256 } : {}) },
   };
 }
 
@@ -198,7 +220,11 @@ export function parseConfig(source: string): Config {
     object(record, '$', ['schemaVersion', 'target', 'viewports', 'components']);
     return parseV2(record);
   }
-  invalid('schemaVersion', 'either "1" or "2"');
+  if (record.schemaVersion === '3') {
+    object(record, '$', ['schemaVersion', 'target', 'viewports', 'catalog']);
+    return parseV3(record);
+  }
+  invalid('schemaVersion', 'either "1", "2" or "3"');
 }
 
 /** Rules that apply at a given viewport, in declaration order. */

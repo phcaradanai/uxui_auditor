@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRequire } from 'node:module';
 import { parseConfig } from './config.js';
+import { parseCatalog } from './catalog.js';
 import { createEventLog, nullEventSink } from './events.js';
 import { sha256 } from './evidence.js';
 import { writeManifest } from './manifest.js';
@@ -59,6 +60,27 @@ async function main(): Promise<number> {
 
   const record = Boolean(values.record);
   const runId = values['run-id'] ?? randomUUID();
+
+  // Schema 3 rules live in a confirmed catalog file, pinned by hash when the config says so.
+  // This runs before any artifact is created: an unconfirmed catalog must produce nothing.
+  let catalog;
+  let catalogSha256: string | undefined;
+  if (config.schemaVersion === '3') {
+    try {
+      const catalogPath = resolve(config.catalog!.path);
+      const catalogSource = await readFile(catalogPath, 'utf8');
+      catalogSha256 = sha256(catalogSource);
+      if (config.catalog!.sha256 && config.catalog!.sha256 !== catalogSha256) {
+        throw new Error(`catalog.sha256 does not match ${config.catalog!.path} `
+          + `(expected ${config.catalog!.sha256}, got ${catalogSha256})`);
+      }
+      catalog = parseCatalog(catalogSource);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 2;
+    }
+  }
+
   const events = record ? createEventLog(join(outDir, 'events.jsonl'), runId) : nullEventSink();
 
   let exitCode = 2;
@@ -70,10 +92,13 @@ async function main(): Promise<number> {
       runId,
       events,
       capturePage: Boolean(values['capture-page']),
+      ...(catalog ? { catalog, catalogSha256 } : {}),
     });
     await writeReport(outDir, report);
     console.log(JSON.stringify(report.summary));
-    const complete = report.schemaVersion === '1' ? true : report.run.complete;
+    const complete = report.schemaVersion === '3'
+      ? report.run.complete
+      : report.schemaVersion === '2' ? report.run.complete : true;
     exitCode = complete ? (report.findings.length ? 1 : 0) : 2;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

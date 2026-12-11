@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { AnyReport, Check, Finding, Report, ReportV2 } from './contracts.js';
+import type { AnyReport, Check, Finding, Report, ReportV2, ReportV3 } from './contracts.js';
 
 function escapeHtml(value: string): string {
   return value
@@ -153,12 +153,78 @@ ${STYLE}
 `;
 }
 
+/** Human-readable report for catalog-driven runs: coverage first, then findings. */
+function renderHtmlV3(report: ReportV3): string {
+  const componentRows = report.coverage.components.map((component) => {
+    const cells = component.properties.map(property => {
+      const parts = [];
+      if (property.passed) parts.push(`<span class="pass">${property.passed} pass</span>`);
+      if (property.failed) parts.push(`<span class="fail">${property.failed} fail</span>`);
+      if (property.skipped) parts.push(`<span class="skipped">${property.skipped} skipped</span>`);
+      if (property.unsupported) parts.push(`<span class="skipped">${property.unsupported} unsupported</span>`);
+      if (property.ambiguous) parts.push(`<span class="skipped">${property.ambiguous} ambiguous</span>`);
+      return `<td><strong>${escapeHtml(property.property)}</strong><br>${parts.join(' · ') || '—'}</td>`;
+    }).join('');
+    return `<tr><td>${escapeHtml(component.name)}<br><span class="field">${component.matched} element(s) · ${component.excluded} excluded</span></td>${cells}</tr>`;
+  }).join('\n');
+
+  const header = report.coverage.components
+    .flatMap(component => component.properties.map(property => property.property))
+    .filter((property, index, all) => all.indexOf(property) === index)
+    .map(property => `<th>${escapeHtml(property)}</th>`)
+    .join('');
+
+  const findings = report.findings.map((finding) => `
+    <article class="finding" data-finding-id="${escapeHtml(finding.id)}">
+      <h2>${escapeHtml(finding.component)} · ${escapeHtml(finding.property)} · ${escapeHtml(finding.selector)}</h2>
+      <p class="fail">measured ${escapeHtml(String(finding.actual.value))} ${escapeHtml(finding.unit)}
+        · expected ${escapeHtml(String(finding.expected.value))} ${escapeHtml(finding.unit)}
+        · delta ${finding.delta}</p>
+      ${finding.screenshot
+        ? `<figure><img src="${escapeHtml(finding.screenshot.path)}" alt="Evidence for ${escapeHtml(finding.selector)}"><figcaption>${escapeHtml(finding.screenshot.path)}</figcaption></figure>`
+        : `<p class="skipped">Evidence unavailable${finding.reason ? `: ${escapeHtml(finding.reason)}` : ''}</p>`}
+      <dl><div class="field"><dt>viewport</dt><dd>${escapeHtml(finding.viewportId)}</dd></div>
+          <div class="field"><dt>rule</dt><dd>${escapeHtml(finding.ruleId)}</dd></div>
+          <div class="field"><dt>element key</dt><dd>${escapeHtml(finding.elementKey)}</dd></div></dl>
+    </article>`).join('\n');
+
+  const runFields = flattenFields(report.run, 'run').join('\n');
+  const summaryFields = flattenFields(report.summary, 'summary').join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI inspection report</title>
+  <style>
+${STYLE}
+    .coverage-table td { vertical-align: top; font-size: 12px; }
+    .statement { padding: 12px 14px; border-left: 4px solid #2456a6; background: #eef4ff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>UX/UI inspection report</h1>
+  <section class="panel"><h2>Coverage</h2><p class="statement">${escapeHtml(report.coverage.statement)}</p>
+    <table class="coverage-table"><thead><tr><th>Component</th>${header}</tr></thead>
+    <tbody>${componentRows}</tbody></table>
+  </section>
+  <section class="panel"><h2>Summary</h2><dl>${summaryFields}</dl></section>
+  <section class="panel"><h2>Findings (${report.findings.length})</h2>${findings || '<p>No findings.</p>'}</section>
+  <details class="panel"><summary>Run details</summary><dl>${runFields}</dl></details>
+</body>
+</html>
+`;
+}
+
 export async function writeReport(outDir: string, report: AnyReport): Promise<void> {
   const absoluteOutDir = resolve(outDir);
   await mkdir(absoluteOutDir, { recursive: true });
   const jsonPath = join(absoluteOutDir, 'report.json');
   const htmlPath = join(absoluteOutDir, 'report.html');
-  const html = report.schemaVersion === '1' ? renderHtml(report) : renderHtmlV2(report);
+  const html = report.schemaVersion === '1'
+    ? renderHtml(report)
+    : report.schemaVersion === '2' ? renderHtmlV2(report) : renderHtmlV3(report);
   await Promise.all([
     writeFile(jsonPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8'),
     writeFile(htmlPath, html, 'utf8'),
