@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "2",
+  "target": {
+    "url": "http://127.0.0.1:4173/responsive-checkout.html"
+  },
+  "viewports": [
+    { "id": "mobile", "label": "Mobile", "width": 375, "height": 812, "deviceScaleFactor": 1 },
+    { "id": "tablet", "label": "Tablet", "width": 768, "height": 1024, "deviceScaleFactor": 1 },
+    { "id": "desktop", "label": "Desktop", "width": 1280, "height": 800, "deviceScaleFactor": 1 }
+  ],
+  "components": [
+    {
+      "id": "input.regular",
+      "component": "Input",
+      "size": "regular",
+      "match": "input.text-input",
+      "rules": [
+        {
+          "id": "input.regular.height",
+          "property": "height",
+          "expected": 40,
+          "unit": "px",
+          "tolerance": 0,
+          "source": "user-confirmed"
+        }
+      ]
+    }
+  ]
+}

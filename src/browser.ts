@@ -1,5 +1,6 @@
-import { chromium, type Browser, type Page, type ElementHandle } from 'playwright';
-import type { Config, Rect, Rule, SkipReason } from './contracts.js';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import type { ElementHandle } from 'playwright';
+import type { Config, Rect, Rule, SkipReason, ViewportEntry } from './contracts.js';
 
 interface Position {
   elementRect: Rect;
@@ -12,22 +13,44 @@ export type Measurement = Position & (
   { actual: null; status: 'skipped'; reason: SkipReason }
 );
 
-export async function openPage(config: Config): Promise<{ browser: Browser; page: Page }> {
-  const browser = await chromium.launch({ headless: true });
+export async function launchBrowser(): Promise<Browser> {
+  return chromium.launch({ headless: true });
+}
+
+/**
+ * Deterministic browser context for one viewport. Every measured pixel depends on these
+ * settings, so they are pinned here rather than at each call site.
+ */
+export async function openViewport(
+  browser: Browser,
+  url: string,
+  viewport: ViewportEntry,
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    deviceScaleFactor: viewport.deviceScaleFactor,
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
   try {
-    const { width, height, deviceScaleFactor } = config.viewport;
-    const context = await browser.newContext({
-      viewport: { width, height },
-      deviceScaleFactor,
-      locale: 'en-US',
-      timezoneId: 'UTC',
-      colorScheme: 'light',
-      reducedMotion: 'reduce',
-    });
     const page = await context.newPage();
-    const response = await page.goto(config.target.url, { waitUntil: 'load', timeout: 20_000 });
+    const response = await page.goto(url, { waitUntil: 'load', timeout: 20_000 });
     if (!response?.ok()) throw new Error(`Page load failed: HTTP ${response?.status() ?? 'unknown'}`);
     await page.evaluate(async () => { await document.fonts.ready; });
+    return { context, page };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}
+
+/** Compatibility wrapper: one browser, the configuration's first viewport. */
+export async function openPage(config: Config): Promise<{ browser: Browser; page: Page }> {
+  const browser = await launchBrowser();
+  try {
+    const { page } = await openViewport(browser, config.target.url, config.viewports[0]);
     return { browser, page };
   } catch (error) {
     await browser.close();

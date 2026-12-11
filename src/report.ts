@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { Check, Finding, Report } from './contracts.js';
+import type { AnyReport, Check, Finding, Report, ReportV2 } from './contracts.js';
 
 function escapeHtml(value: string): string {
   return value
@@ -46,21 +46,7 @@ function renderFinding(finding: Finding, index: number): string {
   return `<article class="finding" data-finding-id="${escapeHtml(finding.id)}"><h2>${escapeHtml(finding.component)} · ${escapeHtml(finding.size)} · ${escapeHtml(finding.property)}</h2>${image}<dl>${fields}</dl></article>`;
 }
 
-function renderHtml(report: Report): string {
-  const runFields = flattenFields(report.run, 'run').join('\n');
-  const summaryFields = flattenFields(report.summary, 'summary').join('\n');
-  const schemaVersion = field('schemaVersion', report.schemaVersion);
-  const checkSections = report.checks.map((check, index) => renderCheck(check, `checks.${index}`)).join('\n');
-  const findings = report.findings.map(renderFinding).join('\n');
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UX/UI audit report</title>
-  <style>
-    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+const STYLE = `    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
     body { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
     h1, h2, h3 { line-height: 1.2; }
     h1 { margin: 0 0 20px; font-size: 28px; }
@@ -78,6 +64,28 @@ function renderHtml(report: Report): string {
     figure { margin: 0 0 18px; }
     img { display: block; max-width: 100%; height: auto; }
     figcaption { margin-top: 6px; color: #667085; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #e5eaf3; }
+    th { color: #667085; font-weight: 600; }
+    .fail { color: #b42318; }
+    .pass { color: #067647; }
+    .skipped { color: #93610f; }`;
+
+function renderHtml(report: Report): string {
+  const runFields = flattenFields(report.run, 'run').join('\n');
+  const summaryFields = flattenFields(report.summary, 'summary').join('\n');
+  const schemaVersion = field('schemaVersion', report.schemaVersion);
+  const checkSections = report.checks.map((check, index) => renderCheck(check, `checks.${index}`)).join('\n');
+  const findings = report.findings.map(renderFinding).join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI audit report</title>
+  <style>
+${STYLE}
   </style>
 </head>
 <body>
@@ -92,14 +100,67 @@ function renderHtml(report: Report): string {
 `;
 }
 
-export async function writeReport(outDir: string, report: Report): Promise<void> {
+/** Human-readable report for multi-viewport runs. Data-first, matching the v1 spirit. */
+function renderHtmlV2(report: ReportV2): string {
+  const rows = report.viewports.map(viewport => {
+    const findings = viewport.checks.filter(check => check.status === 'fail').length;
+    const passed = viewport.checks.filter(check => check.status === 'pass').length;
+    const skipped = viewport.checks.filter(check => check.status === 'skipped').length;
+    return `<tr>
+      <td>${escapeHtml(viewport.label)} <span class="field">${viewport.width}×${viewport.height}</span></td>
+      <td class="${viewport.status === 'ok' ? 'pass' : 'fail'}">${viewport.status}${viewport.errorCode ? ` · ${escapeHtml(viewport.errorCode)}` : ''}</td>
+      <td>${viewport.checks.length}</td>
+      <td class="pass">${passed}</td>
+      <td class="fail">${findings}</td>
+      <td class="skipped">${skipped}</td>
+    </tr>`;
+  }).join('\n');
+
+  const findings = report.findings.map(finding => {
+    const viewport = report.viewports.find(item => item.id === finding.viewportId);
+    return `<article class="finding" data-finding-id="${escapeHtml(finding.id)}">
+      <h2>${escapeHtml(viewport?.label ?? finding.viewportId)} · ${escapeHtml(finding.selector)}</h2>
+      <p class="${finding.status}">measured ${finding.actual.value.toFixed(2)} px · expected ${finding.expected.value.toFixed(2)} px · delta ${finding.delta.toFixed(2)} px</p>
+      <figure><img src="${escapeHtml(finding.screenshot.path)}" alt="Highlighted element for finding ${escapeHtml(finding.id)}"><figcaption>${escapeHtml(finding.screenshot.path)}</figcaption></figure>
+      <dl>${flattenFields(finding, `findings.${report.findings.indexOf(finding)}`).join('\n')}</dl>
+    </article>`;
+  }).join('\n');
+
+  const runFields = flattenFields(report.run, 'run').join('\n');
+  const summaryFields = flattenFields(report.summary, 'summary').join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI responsive audit report</title>
+  <style>
+${STYLE}
+  </style>
+</head>
+<body>
+  <h1>UX/UI responsive audit report</h1>
+  <section class="panel"><h2>Viewports</h2>
+    <table><thead><tr><th>Viewport</th><th>Status</th><th>Checks</th><th>Pass</th><th>Fail</th><th>Skipped</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+  </section>
+  <section class="panel"><h2>Summary</h2><dl>${summaryFields}</dl></section>
+  <section class="panel"><h2>Findings (${report.findings.length})</h2>${findings || '<p>No findings.</p>'}</section>
+  <details class="panel"><summary>Run details</summary><dl>${runFields}</dl></details>
+</body>
+</html>
+`;
+}
+
+export async function writeReport(outDir: string, report: AnyReport): Promise<void> {
   const absoluteOutDir = resolve(outDir);
   await mkdir(absoluteOutDir, { recursive: true });
   const jsonPath = join(absoluteOutDir, 'report.json');
   const htmlPath = join(absoluteOutDir, 'report.html');
+  const html = report.schemaVersion === '1' ? renderHtml(report) : renderHtmlV2(report);
   await Promise.all([
     writeFile(jsonPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8'),
-    writeFile(htmlPath, renderHtml(report), 'utf8'),
+    writeFile(htmlPath, html, 'utf8'),
   ]);
 }
-

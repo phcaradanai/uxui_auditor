@@ -1,4 +1,4 @@
-import type { Config } from './contracts.js';
+import type { Config, Component, Rule, ViewportEntry } from './contracts.js';
 
 function invalid(path: string, expectation: string): never {
   throw new Error(`${path}: expected ${expectation}`);
@@ -15,11 +15,6 @@ function object(value: unknown, path: string, keys: string[]): Record<string, un
   return fields;
 }
 
-function single(value: unknown, path: string): unknown {
-  if (!Array.isArray(value) || value.length !== 1) invalid(path, 'an array with one item');
-  return value[0];
-}
-
 function literal<T extends string | number>(value: unknown, path: string, expected: T): T {
   if (value !== expected) invalid(path, String(expected));
   return expected;
@@ -27,6 +22,13 @@ function literal<T extends string | number>(value: unknown, path: string, expect
 
 function nonempty(value: unknown, path: string): string {
   if (typeof value !== 'string' || !value.trim()) invalid(path, 'a nonempty string');
+  return value;
+}
+
+function integer(value: unknown, path: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    invalid(path, `an integer between ${min} and ${max}`);
+  }
   return value;
 }
 
@@ -45,6 +47,138 @@ function httpUrl(value: unknown): string {
   return invalid('target.url', 'an HTTP(S) URL');
 }
 
+function components(value: unknown): Component[] {
+  if (!Array.isArray(value) || value.length === 0) invalid('components', 'a nonempty array');
+  return value.map((entry, index) => {
+    const path = `components[${index}]`;
+    const component = object(entry, path, ['id', 'component', 'size', 'match', 'rules']);
+    const rules = rulesFor(component.rules, `${path}.rules`);
+    return {
+      id: nonempty(component.id, `${path}.id`),
+      component: literal(component.component, `${path}.component`, 'Input'),
+      size: literal(component.size, `${path}.size`, 'regular'),
+      match: nonempty(component.match, `${path}.match`),
+      rules,
+    };
+  });
+}
+
+function rulesFor(value: unknown, path: string): Rule[] {
+  if (!Array.isArray(value) || value.length === 0) invalid(path, 'a nonempty array');
+  return value.map((entry, index) => {
+    const rulePath = `${path}[${index}]`;
+    const rule = object(entry, rulePath, ['id', 'property', 'expected', 'unit', 'tolerance', 'source', 'viewports']);
+    const parsed: Rule = {
+      id: nonempty(rule.id, `${rulePath}.id`),
+      property: literal(rule.property, `${rulePath}.property`, 'height'),
+      expected: numeric(rule.expected, `${rulePath}.expected`),
+      unit: literal(rule.unit, `${rulePath}.unit`, 'px'),
+      tolerance: numeric(rule.tolerance, `${rulePath}.tolerance`, true),
+      source: literal(rule.source, `${rulePath}.source`, 'user-confirmed'),
+    };
+    if (rule.viewports !== undefined) {
+      if (!Array.isArray(rule.viewports) || rule.viewports.length === 0) {
+        invalid(`${rulePath}.viewports`, 'a nonempty array of viewport ids');
+      }
+      parsed.viewports = rule.viewports.map((id, idIndex) =>
+        nonempty(id, `${rulePath}.viewports[${idIndex}]`));
+    }
+    return parsed;
+  });
+}
+
+/**
+ * Schema v1 — the frozen M1 contract.
+ *
+ * Migrated to the v2 execution model (a list of one viewport) so the engine has a single
+ * code path, while the emitted report stays a byte-identical v1 document.
+ */
+function parseV1(parsed: Record<string, unknown>): Config {
+  const target = object(parsed.target, 'target', ['url']);
+  const viewport = object(parsed.viewport, 'viewport', ['width', 'height', 'deviceScaleFactor']);
+  const width = literal(viewport.width, 'viewport.width', 1280);
+  const height = literal(viewport.height, 'viewport.height', 800);
+  const deviceScaleFactor = literal(viewport.deviceScaleFactor, 'viewport.deviceScaleFactor', 1);
+  const path = 'components[0]';
+  const component = object(
+    (parsed.components as unknown[])[0], path, ['id', 'component', 'size', 'match', 'rules'],
+  );
+  const rule = object((component.rules as unknown[])[0], `${path}.rules[0]`,
+    ['id', 'property', 'expected', 'unit', 'tolerance', 'source']);
+
+  if (!Array.isArray(parsed.components) || parsed.components.length !== 1) {
+    invalid('components', 'an array with one item');
+  }
+  if (!Array.isArray(component.rules) || component.rules.length !== 1) {
+    invalid(`${path}.rules`, 'an array with one item');
+  }
+
+  return {
+    schemaVersion: '1',
+    target: { url: httpUrl(target.url) },
+    viewports: [{ id: 'default', label: 'Desktop', width, height, deviceScaleFactor }],
+    components: [{
+      id: nonempty(component.id, `${path}.id`),
+      component: literal(component.component, `${path}.component`, 'Input'),
+      size: literal(component.size, `${path}.size`, 'regular'),
+      match: nonempty(component.match, `${path}.match`),
+      rules: [{
+        id: nonempty(rule.id, `${path}.rules[0].id`),
+        property: literal(rule.property, `${path}.rules[0].property`, 'height'),
+        expected: numeric(rule.expected, `${path}.rules[0].expected`),
+        unit: literal(rule.unit, `${path}.rules[0].unit`, 'px'),
+        tolerance: numeric(rule.tolerance, `${path}.rules[0].tolerance`, true),
+        source: literal(rule.source, `${path}.rules[0].source`, 'user-confirmed'),
+      }],
+    }],
+  };
+}
+
+/** Schema v2 — configurable viewports and viewport-scoped rules. */
+function parseV2(parsed: Record<string, unknown>): Config {
+  const target = object(parsed.target, 'target', ['url']);
+  const viewportList = parsed.viewports;
+  if (!Array.isArray(viewportList) || viewportList.length === 0) {
+    invalid('viewports', 'a nonempty array');
+  }
+  if (viewportList.length > 6) invalid('viewports', 'at most 6 viewports');
+
+  const seen = new Set<string>();
+  const viewports: ViewportEntry[] = viewportList.map((entry, index) => {
+    const path = `viewports[${index}]`;
+    const viewport = object(entry, path, ['id', 'label', 'width', 'height', 'deviceScaleFactor']);
+    const id = nonempty(viewport.id, `${path}.id`);
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) invalid(`${path}.id`, 'a lowercase id (a-z, 0-9, dashes)');
+    if (seen.has(id)) invalid(`${path}.id`, 'a unique viewport id');
+    seen.add(id);
+    return {
+      id,
+      label: nonempty(viewport.label, `${path}.label`),
+      width: integer(viewport.width, `${path}.width`, 320, 1920),
+      height: integer(viewport.height, `${path}.height`, 480, 1440),
+      deviceScaleFactor: literal(viewport.deviceScaleFactor, `${path}.deviceScaleFactor`, 1),
+    };
+  });
+
+  const parsedComponents = components(parsed.components);
+  for (const [index, component] of parsedComponents.entries()) {
+    for (const [ruleIndex, rule] of component.rules.entries()) {
+      for (const id of rule.viewports ?? []) {
+        if (!seen.has(id)) {
+          invalid(`components[${index}].rules[${ruleIndex}].viewports`, `a declared viewport id (got "${id}")`);
+        }
+      }
+    }
+  }
+
+  return {
+    schemaVersion: '2',
+    target: { url: httpUrl(target.url) },
+    viewports,
+    components: parsedComponents,
+  };
+}
+
 export function parseConfig(source: string): Config {
   let parsed: unknown;
   try {
@@ -52,38 +186,22 @@ export function parseConfig(source: string): Config {
   } catch {
     invalid('$', 'valid JSON');
   }
-  const config = object(parsed, '$', ['schemaVersion', 'target', 'viewport', 'components']);
-  const schemaVersion = literal(config.schemaVersion, 'schemaVersion', '1');
-  const target = object(config.target, 'target', ['url']);
-  const url = httpUrl(target.url);
-  const viewport = object(config.viewport, 'viewport', ['width', 'height', 'deviceScaleFactor']);
-  const width = literal(viewport.width, 'viewport.width', 1280);
-  const height = literal(viewport.height, 'viewport.height', 800);
-  const deviceScaleFactor = literal(viewport.deviceScaleFactor, 'viewport.deviceScaleFactor', 1);
-  const path = 'components[0]';
-  const component = object(single(config.components, 'components'), path,
-    ['id', 'component', 'size', 'match', 'rules']);
-  const rulePath = `${path}.rules[0]`;
-  const rule = object(single(component.rules, `${path}.rules`), rulePath,
-    ['id', 'property', 'expected', 'unit', 'tolerance', 'source']);
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    invalid('$', 'an object');
+  }
+  const record = parsed as Record<string, unknown>;
+  if (record.schemaVersion === '1') {
+    object(record, '$', ['schemaVersion', 'target', 'viewport', 'components']);
+    return parseV1(record);
+  }
+  if (record.schemaVersion === '2') {
+    object(record, '$', ['schemaVersion', 'target', 'viewports', 'components']);
+    return parseV2(record);
+  }
+  invalid('schemaVersion', 'either "1" or "2"');
+}
 
-  return {
-    schemaVersion,
-    target: { url },
-    viewport: { width, height, deviceScaleFactor },
-    components: [{
-      id: nonempty(component.id, `${path}.id`),
-      component: literal(component.component, `${path}.component`, 'Input'),
-      size: literal(component.size, `${path}.size`, 'regular'),
-      match: nonempty(component.match, `${path}.match`),
-      rules: [{
-        id: nonempty(rule.id, `${rulePath}.id`),
-        property: literal(rule.property, `${rulePath}.property`, 'height'),
-        expected: numeric(rule.expected, `${rulePath}.expected`),
-        unit: literal(rule.unit, `${rulePath}.unit`, 'px'),
-        tolerance: numeric(rule.tolerance, `${rulePath}.tolerance`, true),
-        source: literal(rule.source, `${rulePath}.source`, 'user-confirmed'),
-      }],
-    }],
-  };
+/** Rules that apply at a given viewport, in declaration order. */
+export function rulesForViewport(component: Component, viewportId: string): Rule[] {
+  return component.rules.filter(rule => !rule.viewports || rule.viewports.includes(viewportId));
 }

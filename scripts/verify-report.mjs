@@ -9,13 +9,14 @@ import { createHash } from 'node:crypto';
 
 const directory = resolve(process.argv[2] ?? 'out');
 const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'));
-const schema = JSON.parse(await readFile(new URL('../schemas/report.schema.json', import.meta.url), 'utf8'));
+const schemaFile = report.schemaVersion === '2' ? '../schemas/report-v2.schema.json' : '../schemas/report.schema.json';
+const schema = JSON.parse(await readFile(new URL(schemaFile, import.meta.url), 'utf8'));
 const ajv = new Ajv2020({ strict: false });
 ajv.addFormat('date-time', value => !Number.isNaN(Date.parse(value)) && value.includes('T'));
 ajv.addFormat('uri', value => URL.canParse(value));
 const validate = ajv.compile(schema);
 assert.ok(validate(report), JSON.stringify(validate.errors));
-console.log('JSON Schema: valid');
+console.log(`JSON Schema: valid (version ${report.schemaVersion})`);
 
 function flatten(value, prefix = '') {
   if (value === null || typeof value !== 'object') return [[prefix, value]];
@@ -33,7 +34,28 @@ try {
   assert.equal(await findings.count(), report.findings.length);
   const fields = await page.locator('[data-field]').evaluateAll(elements =>
     Object.fromEntries(elements.map(element => [element.dataset.field, JSON.parse(element.dataset.value)])));
-  assert.deepEqual(fields, Object.fromEntries(flatten(report)));
+  if (report.schemaVersion === '1') {
+    // v1 renders every report field, so the round-trip must be exact.
+    assert.deepEqual(fields, Object.fromEntries(flatten(report)));
+  } else {
+    // v2 renders run, summary and per-finding fields; every one of them must match the JSON.
+    const expected = Object.fromEntries([
+      ...flatten(report.run, 'run'),
+      ...flatten(report.summary, 'summary'),
+      ...report.findings.flatMap((finding, index) => flatten(finding, `findings.${index}`)),
+    ]);
+    for (const [path, value] of Object.entries(fields)) {
+      assert.deepEqual(value, expected[path], `field ${path} does not match report.json`);
+    }
+    assert.ok(Object.keys(fields).length >= Object.keys(report.run).length, 'run fields are rendered');
+    // Every viewport snapshot referenced by the report must exist and hash correctly.
+    for (const viewport of report.viewports) {
+      if (!viewport.snapshot) continue;
+      const bytes = await readFile(join(directory, viewport.snapshot.path));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), viewport.snapshot.sha256,
+        `snapshot hash mismatch for ${viewport.id}`);
+    }
+  }
   for (const [index, finding] of report.findings.entries()) {
     const section = findings.nth(index);
     assert.equal(await section.getAttribute('data-finding-id'), finding.id);

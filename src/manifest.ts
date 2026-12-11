@@ -144,5 +144,56 @@ export async function verifyRun(outDir: string): Promise<{ manifest: RunManifest
       problems.push(`lastSeq mismatch: manifest ${manifest.lastSeq}, log ${previous}`);
     }
   }
+
+  // Referential integrity: every check, finding and artifact must belong to a declared
+  // viewport of this run, and every referenced file must be part of the manifest.
+  const reportFile = onDisk.find(artifact => artifact.role === 'report-json');
+  if (reportFile) {
+    let report: Record<string, any>;
+    try {
+      report = JSON.parse(await readFile(join(outDir, 'report.json'), 'utf8'));
+    } catch {
+      report = {};
+      problems.push('report.json is not valid JSON');
+    }
+    const declared = new Set(manifest.artifacts.map(artifact => artifact.path));
+    const viewportIds = new Set<string>((report.viewports ?? []).map((viewport: any) => viewport.id));
+
+    for (const check of report.checks ?? []) {
+      if (viewportIds.size && !viewportIds.has(check.viewportId)) {
+        problems.push(`check references unknown viewport: ${check.viewportId}`);
+      }
+    }
+    for (const viewport of report.viewports ?? []) {
+      for (const check of viewport.checks ?? []) {
+        if (check.viewportId !== viewport.id) {
+          problems.push(`check ${check.elementKey} is filed under ${viewport.id} but claims ${check.viewportId}`);
+        }
+      }
+      if (viewport.snapshot) {
+        if (!declared.has(viewport.snapshot.path)) problems.push(`snapshot not in manifest: ${viewport.snapshot.path}`);
+        if (!viewport.snapshot.path.startsWith(`viewports/${viewport.id}/`) && report.schemaVersion === '2') {
+          problems.push(`snapshot ${viewport.snapshot.path} does not belong to viewport ${viewport.id}`);
+        }
+      }
+    }
+    for (const finding of report.findings ?? []) {
+      if (viewportIds.size && !viewportIds.has(finding.viewportId)) {
+        problems.push(`finding references unknown viewport: ${finding.viewportId}`);
+      }
+      if (finding.screenshot && !declared.has(finding.screenshot.path)) {
+        problems.push(`evidence not in manifest: ${finding.screenshot.path}`);
+      }
+      if (finding.screenshot && report.schemaVersion === '2'
+        && !finding.screenshot.path.startsWith(`viewports/${finding.viewportId}/`)) {
+        problems.push(`evidence ${finding.screenshot.path} does not belong to viewport ${finding.viewportId}`);
+      }
+    }
+    if (report.schemaVersion === '2' && report.run && report.run.complete === false) {
+      const errors = report.viewports?.filter((viewport: any) => viewport.status === 'error') ?? [];
+      if (!errors.length) problems.push('run is marked incomplete but no viewport reports an error');
+    }
+  }
+
   return { manifest, problems };
 }

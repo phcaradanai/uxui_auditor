@@ -28,6 +28,7 @@ export async function capturePage(
   page: Page,
   outDir: string,
   documentSize: { width: number; height: number },
+  relativePath = 'target/page.png',
 ): Promise<PageSnapshot> {
   const png = await page.screenshot({
     type: 'png',
@@ -37,7 +38,7 @@ export async function capturePage(
     caret: 'hide',
     timeout: 20_000,
   });
-  const path = 'target/page.png';
+  const path = relativePath;
   const filename = join(outDir, path);
   await mkdir(dirname(filename), { recursive: true });
   await writeFile(filename, png);
@@ -46,7 +47,7 @@ export async function capturePage(
 
 export async function capture(
   page: Page, element: ElementHandle<Element>, position: Measurement,
-  outDir: string, id: string,
+  outDir: string, id: string, directory = 'screenshots',
 ): Promise<Screenshot> {
   const rect = position.documentRect;
   const { width, height } = position.documentSize;
@@ -94,7 +95,7 @@ export async function capture(
     await overlay.dispose();
   }
 
-  const path = `screenshots/${id}.png`;
+  const path = `${directory}/${id}.png`;
   const filename = join(outDir, path);
   await mkdir(dirname(filename), { recursive: true });
   await writeFile(filename, png);

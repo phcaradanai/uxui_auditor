@@ -73,7 +73,8 @@ async function main(): Promise<number> {
     });
     await writeReport(outDir, report);
     console.log(JSON.stringify(report.summary));
-    exitCode = report.findings.length ? 1 : 0;
+    const complete = report.schemaVersion === '1' ? true : report.run.complete;
+    exitCode = complete ? (report.findings.length ? 1 : 0) : 2;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (record) {
@@ -92,7 +93,7 @@ async function main(): Promise<number> {
         exitCode,
         toolchain: TOOLCHAIN,
         configSha256: sha256(raw),
-        target: { url: config.target.url, viewport: config.viewport },
+        target: { url: config.target.url, viewports: config.viewports },
         eventCount: events.count,
         lastSeq: events.lastSeq,
       });
