@@ -69,7 +69,7 @@ test('studio: a real multi-viewport audit can be followed, compared and replayed
 
     try {
       await page.goto(BASE, { waitUntil: 'networkidle' });
-      assert.equal(await page.locator('.fixture').count(), 7);
+      assert.equal(await page.locator('.fixture').count(), 8);
       assert.equal(await page.locator('.viewport-row').count(), 3, 'viewports are configurable');
       assert.equal(await page.locator('#mode-badge').textContent(), 'IDLE');
 
@@ -215,7 +215,7 @@ test('studio: a recorded session replays with the target site unreachable', { ti
       await page.waitForFunction(() => document.querySelector('#mode-badge').textContent === 'REPLAY', null, { timeout: 5_000 });
       await page.waitForFunction(() => document.querySelector('#mode-badge').textContent !== 'REPLAY', null, { timeout: 90_000 });
       assert.equal(await page.locator('.device').count(), 1);
-      assert.ok((await page.locator('.box').count()) >= 1, 'the stage still shows measured elements');
+      assert.ok((await page.locator('.anno-box').count()) >= 1, 'the stage still shows measured elements');
 
       // Missing evidence is surfaced, not hidden.
       const problems = await page.evaluate(async () => {
@@ -287,6 +287,102 @@ test('studio: the reference fixture keeps its identity and evidence through the 
       const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
       assert.equal(report.findings[0].id, 'f_167ef3ea78d9');
       assert.equal(report.findings[0].screenshot.sha256, GOLDEN_SCREENSHOT);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('studio: components and properties are inspected with property-specific visuals', { timeout: 180_000 }, async () => {
+  await withStudio(async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    const consoleErrors = [];
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    page.on('pageerror', error => consoleErrors.push('pageerror: ' + error.message));
+    try {
+      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await page.locator('.fixture', { hasText: 'Inspection workshop' }).click();
+      await page.locator('#btn-run').click();
+      await page.waitForFunction(
+        () => ['RECORDED', 'FAILED'].includes(document.querySelector('#mode-badge').textContent),
+        null, { timeout: 150_000 },
+      );
+      await page.waitForTimeout(1400);
+
+      const runId = await page.evaluate(async () => (await (await fetch('/api/runs')).json()).runs[0].runId);
+      const report = await page.evaluate(async (id) => (await fetch(`/api/runs/${id}/report`)).json(), runId);
+      assert.equal(report.schemaVersion, '3');
+      assert.equal(report.summary.components, 9);
+
+      // Components are listed and the coverage statement is the engine's own.
+      assert.equal(await page.locator('.component-row').count(), 9);
+      assert.match(await page.locator('#coverage-statement').textContent(), /NOT inspected/);
+
+      // Findings come from the engine and match it exactly.
+      assert.equal(await page.locator('.finding-row').count(), report.findings.length);
+
+      // Property rows exist for the selected element.
+      const rows = await page.locator('.prop-table tbody tr').count();
+      assert.ok(rows >= 2, 'the inspector lists the properties of the selected element');
+
+      // Each property family draws its own visualisation, never a generic box.
+      const draw = async (property) => {
+        const row = page.locator(`.prop-table tbody tr[data-property="${property}"]`).first();
+        if (!(await row.count())) return null;
+        await row.click();
+        await page.waitForTimeout(450);
+        return page.evaluate(() => ({
+          bracket: document.querySelectorAll('.anno-bracket').length,
+          region: document.querySelectorAll('.anno-region').length,
+          edge: document.querySelectorAll('.anno-edge').length,
+          arc: document.querySelectorAll('.anno-arc').length,
+          guide: document.querySelectorAll('.anno-guide').length,
+          swatch: document.querySelectorAll('.anno-swatch').length,
+        }));
+      };
+
+      // Pick the failing button first so several property families are available.
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(600);
+      const height = await draw('height');
+      assert.ok(height.bracket > 0, 'height uses a dimension bracket');
+      const padding = await draw('padding-left');
+      if (padding) {
+        assert.ok(padding.region > 0, 'padding uses a box region');
+        assert.equal(padding.bracket, 0, 'padding does not reuse the bracket');
+      }
+
+      // A different component exposes radius and colour visualisations.
+      await page.locator('.component-row', { hasText: 'Link' }).click();
+      await page.waitForTimeout(400);
+      await page.locator('.finding-row').first().click();
+      await page.waitForTimeout(600);
+      const colour = await draw('color');
+      assert.ok(colour && colour.swatch > 0, 'colour uses a swatch comparison');
+
+      await page.locator('.component-row', { hasText: 'Input' }).click();
+      await page.waitForTimeout(300);
+
+      // Viewport switching keeps the selected element and property.
+      const before = await page.locator('.insp-sub').textContent();
+      await page.locator('.vp-chip').nth(0).click();
+      await page.waitForTimeout(800);
+      assert.equal(await page.locator('.insp-sub').textContent(), before);
+
+      // Compare mode shows every captured viewport.
+      await page.locator('#view-compare').click();
+      await page.waitForTimeout(1000);
+      assert.equal(await page.locator('.device').count(), 3);
+      await page.locator('#view-focus').click();
+      await page.waitForTimeout(500);
+
+      // Playback still works and is labelled.
+      await page.locator('#btn-replay').click();
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent === 'REPLAY', null, { timeout: 5_000 });
+      await page.waitForFunction(() => document.querySelector('#mode-badge').textContent !== 'REPLAY', null, { timeout: 120_000 });
+
+      assert.deepEqual(consoleErrors, []);
     } finally {
       await browser.close();
     }
