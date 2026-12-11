@@ -9,6 +9,41 @@ export const sha256 = (data: string | Buffer) => createHash('sha256').update(dat
 
 export const highlightColor = '#bd1742';
 
+export interface PageSnapshot {
+  /** Path relative to the run directory. */
+  path: string;
+  sha256: string;
+  bytes: number;
+  documentSize: { width: number; height: number };
+}
+
+/**
+ * Full-page snapshot of the audited page at the audit viewport.
+ *
+ * This is real browser rendering, not a mock: the Studio displays exactly the pixels the
+ * engine inspected. It is captured once, before measurement, so overlays can be mapped
+ * with the same document geometry the engine reports.
+ */
+export async function capturePage(
+  page: Page,
+  outDir: string,
+  documentSize: { width: number; height: number },
+): Promise<PageSnapshot> {
+  const png = await page.screenshot({
+    type: 'png',
+    fullPage: true,
+    scale: 'css',
+    animations: 'disabled',
+    caret: 'hide',
+    timeout: 20_000,
+  });
+  const path = 'target/page.png';
+  const filename = join(outDir, path);
+  await mkdir(dirname(filename), { recursive: true });
+  await writeFile(filename, png);
+  return { path, sha256: sha256(png), bytes: png.length, documentSize };
+}
+
 export async function capture(
   page: Page, element: ElementHandle<Element>, position: Measurement,
   outDir: string, id: string,

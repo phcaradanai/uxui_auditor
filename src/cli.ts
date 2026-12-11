@@ -1,6 +1,33 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { createRequire } from 'node:module';
 import { parseConfig } from './config.js';
+import { createEventLog, nullEventSink } from './events.js';
+import { sha256 } from './evidence.js';
+import { writeManifest } from './manifest.js';
+import type { Config } from './contracts.js';
+
+const require = createRequire(import.meta.url);
+
+const TOOLCHAIN = {
+  node: process.versions.node,
+  playwright: require('playwright/package.json').version,
+};
+
+const ERROR_CODES: [RegExp, string][] = [
+  [/HTTP \d+/, 'load_failed'],
+  [/Selector validation failed/, 'selector_ambiguous'],
+  [/invalid CSS selector/, 'invalid_selector'],
+  [/Evidence changed element geometry/, 'evidence_unstable'],
+  [/outside the document bounds/, 'evidence_out_of_bounds'],
+];
+
+function errorCode(message: string): string {
+  for (const [pattern, code] of ERROR_CODES) if (pattern.test(message)) return code;
+  return 'audit_failed';
+}
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
@@ -8,22 +35,70 @@ async function main(): Promise<number> {
       config: { type: 'string', default: 'config/m1.json' },
       out: { type: 'string', default: 'out' },
       'validate-config': { type: 'boolean' },
+      // Studio-facing options. Default behaviour is unchanged when they are absent.
+      record: { type: 'boolean' },
+      'capture-page': { type: 'boolean' },
+      'run-id': { type: 'string' },
     },
   });
-  const raw = await readFile(values.config!, 'utf8');
-  const config = parseConfig(raw);
+
+  const outDir = values.out!;
+  let raw: string;
+  let config: Config;
+  try {
+    raw = await readFile(values.config!, 'utf8');
+    config = parseConfig(raw);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 2;
+  }
   if (values['validate-config']) {
     console.log('Valid config');
     return 0;
   }
-  const [{ audit }, { writeReport }] = await Promise.all([
-    import('./audit.js'), import('./report.js'),
-  ]);
-  const outDir = values.out!;
-  const report = await audit(config, raw, outDir);
-  await writeReport(outDir, report);
-  console.log(JSON.stringify(report.summary));
-  return report.findings.length ? 1 : 0;
+
+  const record = Boolean(values.record);
+  const runId = values['run-id'] ?? randomUUID();
+  const events = record ? createEventLog(join(outDir, 'events.jsonl'), runId) : nullEventSink();
+
+  let exitCode = 2;
+  try {
+    const [{ audit }, { writeReport }] = await Promise.all([
+      import('./audit.js'), import('./report.js'),
+    ]);
+    const report = await audit(config, raw, outDir, {
+      runId,
+      events,
+      capturePage: Boolean(values['capture-page']),
+    });
+    await writeReport(outDir, report);
+    console.log(JSON.stringify(report.summary));
+    exitCode = report.findings.length ? 1 : 0;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (record) {
+      const code = errorCode(message);
+      events.emit('error.raised', 'instant', 'op:run', { code, message });
+      events.emit('run.failed', 'completed', 'op:run', { code, message });
+    }
+    console.error(message);
+    exitCode = 2;
+  } finally {
+    events.close();
+    if (record) {
+      await writeManifest(outDir, {
+        runId,
+        status: exitCode === 2 ? 'failed' : 'completed',
+        exitCode,
+        toolchain: TOOLCHAIN,
+        configSha256: sha256(raw),
+        target: { url: config.target.url, viewport: config.viewport },
+        eventCount: events.count,
+        lastSeq: events.lastSeq,
+      });
+    }
+  }
+  return exitCode;
 }
 
 try {

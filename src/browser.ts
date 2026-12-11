@@ -1,5 +1,5 @@
 import { chromium, type Browser, type Page, type ElementHandle } from 'playwright';
-import type { Config, Rect, SkipReason } from './contracts.js';
+import type { Config, Rect, Rule, SkipReason } from './contracts.js';
 
 interface Position {
   elementRect: Rect;
@@ -35,10 +35,9 @@ export async function openPage(config: Config): Promise<{ browser: Browser; page
   }
 }
 
-export async function measureInputs(page: Page, config: Config):
-Promise<(Measurement & { element: ElementHandle<Element> })[]> {
+/** All elements matching the configured selector, in DOM order. */
+export async function matchElements(page: Page, config: Config): Promise<ElementHandle<Element>[]> {
   const [component] = config.components;
-  const [rule] = component.rules;
   const elements = await page.evaluateHandle(match => {
     try {
       return Array.from(document.querySelectorAll(match));
@@ -48,45 +47,79 @@ Promise<(Measurement & { element: ElementHandle<Element> })[]> {
   }, component.match);
   const properties = await elements.getProperties();
   await elements.dispose();
-  const measurements = [];
+  const handles: ElementHandle<Element>[] = [];
   for (const handle of properties.values()) {
-    const element = handle.asElement()! as ElementHandle<Element>;
-    const geometry = await element.evaluate(node => {
-      const { x, y, width, height } = node.getBoundingClientRect();
-      const style = getComputedStyle(node);
-      let reason: SkipReason | undefined;
-      for (let ancestor: Element | null = node; ancestor; ancestor = ancestor.parentElement) {
-        if (getComputedStyle(ancestor).display === 'none') {
-          reason = 'display-none';
-          break;
-        }
+    const element = handle.asElement();
+    if (element) handles.push(element as ElementHandle<Element>);
+  }
+  return handles;
+}
+
+/** Document scroll size, used to map element geometry onto a full-page snapshot. */
+export async function pageDocumentSize(page: Page): Promise<{ width: number; height: number }> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    return {
+      width: Math.max(root.scrollWidth, root.offsetWidth, root.clientWidth,
+        body?.scrollWidth ?? 0, body?.offsetWidth ?? 0),
+      height: Math.max(root.scrollHeight, root.offsetHeight, root.clientHeight,
+        body?.scrollHeight ?? 0, body?.offsetHeight ?? 0),
+    };
+  });
+}
+
+/** Measure one matched element against the confirmed rule. Pure observation. */
+export async function measureElement(
+  element: ElementHandle<Element>,
+  rule: Rule,
+): Promise<Measurement> {
+  const geometry = await element.evaluate(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    let reason: SkipReason | undefined;
+    for (let ancestor: Element | null = node; ancestor; ancestor = ancestor.parentElement) {
+      if (getComputedStyle(ancestor).display === 'none') {
+        reason = 'display-none';
+        break;
       }
-      if (!reason && (style.visibility === 'hidden' || style.visibility === 'collapse')) {
-        reason = 'visibility-hidden';
-      }
-      if (!reason && (width === 0 || height === 0)) reason = 'zero-size';
-      const root = document.documentElement;
-      const body = document.body;
-      const documentSize = {
-        width: Math.max(root.scrollWidth, root.offsetWidth, root.clientWidth, body?.scrollWidth ?? 0, body?.offsetWidth ?? 0),
-        height: Math.max(root.scrollHeight, root.offsetHeight, root.clientHeight, body?.scrollHeight ?? 0, body?.offsetHeight ?? 0),
-      };
-      return {
-        elementRect: { x, y, width, height },
-        documentRect: { x: x + scrollX, y: y + scrollY, width, height },
-        documentSize,
-        reason,
-      };
-    });
-    const { reason, ...position } = geometry;
-    if (reason) {
-      measurements.push({ ...position, element, status: 'skipped' as const, actual: null, reason });
-    } else {
-      const actual = Number(position.elementRect.height.toFixed(2));
-      const delta = difference(actual, rule.expected);
-      const status = Math.abs(delta) > rule.tolerance ? 'fail' : 'pass';
-      measurements.push({ ...position, element, status, actual } as const);
     }
+    if (!reason && (style.visibility === 'hidden' || style.visibility === 'collapse')) {
+      reason = 'visibility-hidden';
+    }
+    if (!reason && (width === 0 || height === 0)) reason = 'zero-size';
+    const root = document.documentElement;
+    const body = document.body;
+    const documentSize = {
+      width: Math.max(root.scrollWidth, root.offsetWidth, root.clientWidth, body?.scrollWidth ?? 0, body?.offsetWidth ?? 0),
+      height: Math.max(root.scrollHeight, root.offsetHeight, root.clientHeight, body?.scrollHeight ?? 0, body?.offsetHeight ?? 0),
+    };
+    return {
+      elementRect: { x, y, width, height },
+      documentRect: { x: x + scrollX, y: y + scrollY, width, height },
+      documentSize,
+      reason,
+    };
+  });
+  const { reason, ...position } = geometry;
+  if (reason) {
+    return { ...position, status: 'skipped', actual: null, reason };
+  }
+  const actual = Number(position.elementRect.height.toFixed(2));
+  const delta = difference(actual, rule.expected);
+  const status = Math.abs(delta) > rule.tolerance ? 'fail' : 'pass';
+  return { ...position, status, actual };
+}
+
+/** Compatibility wrapper used by the M1 tests and the independent probe. */
+export async function measureInputs(page: Page, config: Config):
+Promise<(Measurement & { element: ElementHandle<Element> })[]> {
+  const [component] = config.components;
+  const [rule] = component.rules;
+  const elements = await matchElements(page, config);
+  const measurements: (Measurement & { element: ElementHandle<Element> })[] = [];
+  for (const element of elements) {
+    measurements.push({ ...(await measureElement(element, rule)), element });
   }
   return measurements;
 }
