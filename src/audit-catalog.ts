@@ -12,6 +12,8 @@ import { assertUniqueSelector, uniqueSelector } from './selector.js';
 import { elementIdentity, markAmbiguity } from './identity.js';
 import { capture, capturePage, sha256 } from './evidence.js';
 import { nullEventSink, type EventSink } from './events.js';
+import { CauseInspector, type AttributionResult } from './root-cause.js';
+import type { CauseCounterfactualV4, CauseV4, ReportV4 } from './contracts.js';
 import type { Measurement } from './browser.js';
 
 const require = createRequire(import.meta.url);
@@ -21,6 +23,22 @@ export interface CatalogAuditOptions {
   catalogSha256: string;
   events?: EventSink;
   capturePage?: boolean;
+  /** Root-cause analysis. Absent means the run produces a schema-3 report without causes. */
+  analysis?: { rootCause: boolean; counterfactual: boolean };
+}
+
+interface PendingCause {
+  causeId: string;
+  viewportId: string;
+  elementKey: string;
+  selector: string;
+  property: string;
+  expectedCssValue: string;
+  findingId: string;
+  ruleId: string;
+  measured: number | string;
+  expected: number | string;
+  result: AttributionResult;
 }
 
 interface ClassifiedElement {
@@ -94,13 +112,31 @@ interface Verdict {
   reason?: string;
 }
 
+function expectedCssValue(expected: number | string, unit: string): string {
+  return unit === 'px' ? String(expected) + 'px' : String(expected);
+}
+
+/** Deterministic cause identity: the declaration, or the element for inline/layout causes. */
+function causeIdentity(
+  result: AttributionResult, property: string, selector: string, elementKey: string,
+): string {
+  const declaration = result.declaration;
+  const basis = declaration
+    ? [result.kind, property,
+      declaration.inline ? elementKey : declaration.file,
+      declaration.line ?? -1, declaration.column ?? -1,
+      declaration.inline ? '' : declaration.selector, declaration.value]
+    : [result.kind, property, elementKey, result.reason ?? 'none', selector];
+  return 'c_' + sha256(JSON.stringify(basis)).slice(0, 12);
+}
+
 export async function auditCatalog(
   config: { target: { url: string }; viewports: ViewportEntry[] },
   raw: string,
   outDir: string,
   catalog: Catalog,
   options: CatalogAuditOptions,
-): Promise<ReportV3> {
+): Promise<ReportV3 | ReportV4> {
   const started = Date.now();
   const runId = options.runId;
   const events = options.events ?? nullEventSink();
@@ -149,12 +185,50 @@ export async function auditCatalog(
   const viewportReports: ViewportReportV3[] = [];
   const checks: CheckV3[] = [];
   const excluded: ExcludedElement[] = [];
+  const pendingCauses: PendingCause[] = [];
+  const analysis = options.analysis?.rootCause ? options.analysis : null;
   let errors = 0;
+
+  const counterfactuals = new Map<string, CauseCounterfactualV4>();
 
   try {
     for (const viewport of config.viewports) await runViewport(viewport);
+    if (analysis?.counterfactual) await runCounterfactuals();
   } finally {
     await browser.close();
+  }
+
+  /**
+   * Counterfactual verification: each cause is re-tested in a fresh context by replacing the
+   * winning declaration with the confirmed expectation and re-measuring. The audited pages
+   * and their evidence are never touched.
+   */
+  async function runCounterfactuals(): Promise<void> {
+    const representatives = new Map<string, PendingCause>();
+    for (const pending of pendingCauses) {
+      if (!representatives.has(pending.causeId)) representatives.set(pending.causeId, pending);
+    }
+    let budget = 12;
+    for (const [causeId, pending] of representatives) {
+      if (budget-- <= 0) break;
+      if (!pending.result.declaration) continue;
+      const viewport = config.viewports.find(entry => entry.id === pending.viewportId);
+      if (!viewport) continue;
+      try {
+        const { context, page } = await openViewport(browser, config.target.url, viewport);
+        try {
+          const inspector = new CauseInspector(await context.newCDPSession(page), page);
+          await inspector.start();
+          counterfactuals.set(causeId, await inspector.counterfactual(
+            page, pending.selector, pending.property, pending.result.declaration, pending.expectedCssValue,
+          ));
+        } finally {
+          await context.close().catch(() => {});
+        }
+      } catch {
+        /* a counterfactual that cannot run is simply absent; the cause stays as attributed */
+      }
+    }
   }
 
   async function runViewport(viewport: ViewportEntry): Promise<void> {
@@ -207,7 +281,14 @@ export async function auditCatalog(
       }
       report.url = url.href;
 
-      await inspectPage(page, url.href, viewport, report, documentSize, context);
+      let causeInspector: CauseInspector | null = null;
+      if (analysis) {
+        try {
+          causeInspector = new CauseInspector(await page.context().newCDPSession(page), page);
+          await causeInspector.start();
+        } catch { causeInspector = null; }
+      }
+      await inspectPage(page, url.href, viewport, report, documentSize, context, causeInspector);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       report.status = 'error';
@@ -237,6 +318,7 @@ export async function auditCatalog(
     report: ViewportReportV3,
     documentSize: { width: number; height: number },
     context: { viewportId: string },
+    causeInspector: CauseInspector | null,
   ): Promise<void> {
     const entries = await classify(page, catalog);
 
@@ -264,10 +346,46 @@ export async function auditCatalog(
         continue;
       }
 
-      const attributes = await entry.element.evaluate(node => ({
-        variant: node.getAttribute('data-variant') ?? 'default',
-        size: node.getAttribute('data-size') ?? 'regular',
-      }));
+      const identifySpec = {
+        variant: component.identify?.variant ?? [{ attribute: 'data-variant' }],
+        size: component.identify?.size ?? [{ attribute: 'data-size' }],
+      };
+      const classification = await entry.element.evaluate((node, spec) => {
+        const resolve = (rules: { attribute?: string; className?: string; selector?: string; value?: string }[]) => {
+          if (!rules || rules.length === 0) return { value: null, ambiguous: false, source: null, reason: null };
+          const attributes = new Set<string>();
+          const inferred: string[] = [];
+          for (const rule of rules) {
+            if (rule.attribute) {
+              const value = node.getAttribute(rule.attribute);
+              if (value) attributes.add(value);
+            } else if (rule.className) {
+              if (rule.value && node.classList.contains(rule.className)) inferred.push(rule.value);
+            } else if (rule.selector) {
+              if (rule.value && node.matches(rule.selector)) inferred.push(rule.value);
+            }
+          }
+          const found = [...attributes];
+          if (found.length > 1) {
+            return { value: found[0], ambiguous: true, source: 'attribute', reason: 'conflicting-attributes' };
+          }
+          if (found.length === 1) {
+            if (inferred.length && !inferred.includes(found[0])) {
+              return { value: found[0], ambiguous: true, source: 'attribute', reason: 'attribute-and-class-disagree' };
+            }
+            return { value: found[0], ambiguous: false, source: 'attribute', reason: null };
+          }
+          if (inferred.length) return { value: inferred[0], ambiguous: false, source: 'class', reason: null };
+          return { value: null, ambiguous: false, source: null, reason: null };
+        };
+        return { variant: resolve(spec.variant), size: resolve(spec.size) };
+      }, identifySpec);
+      const attributes = {
+        variant: classification.variant.value ?? 'default',
+        size: classification.size.value ?? 'regular',
+      };
+      const classificationAmbiguous = classification.variant.ambiguous || classification.size.ambiguous;
+      const classificationReason = classification.variant.reason ?? classification.size.reason ?? null;
       report.matched += 1;
 
       events.emit('element.matched', 'instant', operation, {
@@ -309,13 +427,15 @@ export async function auditCatalog(
         }
 
         const comparison = compareValues(rule.property, read.value, rule.expected, rule.tolerance);
+        const ambiguousReason = classificationAmbiguous ? 'classification-ambiguous'
+          : identity.identity.ambiguous ? 'identity-ambiguous' : null;
         const status: CheckStatusV3 = comparison.withinTolerance
           ? 'pass'
-          : identity.identity.ambiguous ? 'ambiguous' : 'fail';
+          : ambiguousReason ? 'ambiguous' : 'fail';
         const actual = { value: read.value, unit: rule.unit };
         verdicts.push({
           rule, status, actual, delta: comparison.delta,
-          ...(status === 'ambiguous' ? { reason: 'identity-ambiguous' } : {}),
+          ...(status === 'ambiguous' && ambiguousReason ? { reason: ambiguousReason } : {}),
         });
 
         events.emit('element.measured', 'completed', operation, {
@@ -402,6 +522,26 @@ export async function auditCatalog(
         const check = checkFor(verdict);
         if (verdict.status === 'fail') {
           check.id = findingId(verdict.rule.id, url, entry.selector, viewport);
+          if (analysis && causeInspector) {
+            try {
+              const result = await causeInspector.attribute(entry.selector, verdict.rule.property);
+              const causeId = causeIdentity(result, verdict.rule.property, entry.selector, identity.key);
+              check.causeId = causeId;
+              pendingCauses.push({
+                causeId,
+                viewportId: viewport.id,
+                elementKey: identity.key,
+                selector: entry.selector,
+                property: verdict.rule.property,
+                expectedCssValue: expectedCssValue(verdict.rule.expected, verdict.rule.unit),
+                findingId: check.id,
+                ruleId: verdict.rule.id,
+                measured: verdict.actual?.value ?? '',
+                expected: verdict.rule.expected,
+                result,
+              });
+            } catch { /* attribution failure must not lose the finding */ }
+          }
           if (screenshot) check.screenshot = screenshot;
           else check.reason = 'evidence-unavailable';
         }
@@ -434,12 +574,78 @@ export async function auditCatalog(
   const durationMs = Date.now() - started;
 
   const coverage = buildCoverage();
+  const analysisDuration = analysis ? Date.now() : 0;
+  /** Group findings by verified cause identity. Findings are never merged or dropped. */
+  function buildCauses(): CauseV4[] {
+    const map = new Map<string, CauseV4>();
+    for (const pending of pendingCauses) {
+      const result = pending.result;
+      const affected = {
+        viewportId: pending.viewportId,
+        findingId: pending.findingId,
+        elementKey: pending.elementKey,
+        selector: pending.selector,
+        property: pending.property,
+        measured: pending.measured,
+        expected: pending.expected,
+      };
+      const existing = map.get(pending.causeId);
+      if (existing) {
+        existing.affected.push(affected);
+        if (!existing.viewports.includes(pending.viewportId)) existing.viewports.push(pending.viewportId);
+        continue;
+      }
+      map.set(pending.causeId, {
+        id: pending.causeId,
+        kind: result.kind,
+        attribution: result.attribution,
+        property: pending.property,
+        explanation: result.explanation,
+        ...(result.reason ? { reason: result.reason } : {}),
+        declaration: result.declaration,
+        competing: result.competing.map(entry => ({ ...entry })),
+        inheritedFrom: result.inheritedFrom,
+        counterfactual: counterfactuals.get(pending.causeId) ?? null,
+        affected: [affected],
+        viewports: [pending.viewportId],
+        media: result.declaration?.media ?? [],
+      });
+    }
+    return [...map.values()];
+  }
+  const causes = analysis ? buildCauses() : [];
   const findings: FindingV3[] = checks
     .filter((check): check is CheckV3 & { status: 'fail'; id: string; actual: NonNullable<CheckV3['actual']>; delta: number } =>
       check.status === 'fail' && typeof check.id === 'string'
       && check.actual !== null && typeof check.delta === 'number')
     .map(check => ({ ...check, status: 'fail' as const, ...(check.screenshot ? { screenshot: check.screenshot } : {}) }));
 
+  if (analysis) {
+    for (const cause of causes) {
+      events.emit('cause.attributed', 'instant', `op:cause:${cause.id}`, {
+        causeId: cause.id,
+        kind: cause.kind,
+        attribution: cause.attribution,
+        property: cause.property,
+        explanation: cause.explanation,
+        reason: cause.reason,
+        declaration: cause.declaration,
+        competing: cause.competing.slice(0, 4).map(entry => ({
+          selector: entry.selector, text: entry.text, file: entry.file, line: entry.line,
+          matches: entry.matches, specificity: entry.specificity, layer: entry.layer,
+        })),
+        affected: cause.affected.length,
+        viewports: cause.viewports,
+        media: cause.media,
+      });
+      if (cause.counterfactual) {
+        events.emit('cause.counterfactual', 'instant', `op:cause:${cause.id}`, {
+          causeId: cause.id,
+          ...cause.counterfactual,
+        });
+      }
+    }
+  }
   events.emit('run.completed', 'completed', 'op:run', {
     summary: {
       viewports: viewportReports.length,
@@ -454,7 +660,7 @@ export async function auditCatalog(
     durationMs,
   });
 
-  return {
+  const reportV3: ReportV3 = {
     schemaVersion: '3',
     run: {
       id: runId,
@@ -486,6 +692,33 @@ export async function auditCatalog(
     coverage,
     checks,
     findings,
+  };
+
+  if (!analysis) return reportV3;
+
+  const causeSummary = {
+    total: causes.length,
+    verified: causes.filter(cause => cause.attribution === 'verified').length,
+    partial: causes.filter(cause => cause.attribution === 'partial').length,
+    ambiguous: causes.filter(cause => cause.attribution === 'ambiguous').length,
+    unsupported: causes.filter(cause => cause.attribution === 'unsupported').length,
+    unattributed: causes.filter(cause => cause.attribution === 'unattributed').length,
+    groupedFindings: causes.reduce((total, cause) => total + cause.affected.length, 0),
+  };
+
+  return {
+    ...reportV3,
+    schemaVersion: '4',
+    run: {
+      ...reportV3.run,
+      analysis: {
+        rootCause: true,
+        counterfactual: Boolean(analysis?.counterfactual),
+        durationMs: analysisDuration,
+      },
+    },
+    summary: { ...reportV3.summary, causes: causeSummary },
+    causes,
   };
 
   function buildCoverage(): CoverageV3 {

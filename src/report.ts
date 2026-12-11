@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { AnyReport, Check, Finding, Report, ReportV2, ReportV3 } from './contracts.js';
+import type { AnyReport, Check, Finding, Report, ReportV2, ReportV3, ReportV4 } from './contracts.js';
 
 function escapeHtml(value: string): string {
   return value
@@ -154,7 +154,7 @@ ${STYLE}
 }
 
 /** Human-readable report for catalog-driven runs: coverage first, then findings. */
-function renderHtmlV3(report: ReportV3): string {
+function renderHtmlV3(report: ReportV3 | ReportV4): string {
   const componentRows = report.coverage.components.map((component) => {
     const cells = component.properties.map(property => {
       const parts = [];
@@ -225,6 +225,7 @@ export async function writeReport(outDir: string, report: AnyReport): Promise<vo
   const html = report.schemaVersion === '1'
     ? renderHtml(report)
     : report.schemaVersion === '2' ? renderHtmlV2(report) : renderHtmlV3(report);
+  void 0;
   await Promise.all([
     writeFile(jsonPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8'),
     writeFile(htmlPath, html, 'utf8'),

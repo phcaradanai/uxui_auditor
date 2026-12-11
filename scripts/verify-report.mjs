@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 const directory = resolve(process.argv[2] ?? 'out');
 const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'));
 const schemaFile = report.schemaVersion === '2' ? '../schemas/report-v2.schema.json'
+  : report.schemaVersion === '4' ? '../schemas/report-v4.schema.json'
   : report.schemaVersion === '3' ? '../schemas/report-v3.schema.json'
   : '../schemas/report.schema.json';
 const schema = JSON.parse(await readFile(new URL(schemaFile, import.meta.url), 'utf8'));
@@ -39,7 +40,7 @@ try {
   if (report.schemaVersion === '1') {
     // v1 renders every report field, so the round-trip must be exact.
     assert.deepEqual(fields, Object.fromEntries(flatten(report)));
-  } else if (report.schemaVersion === '3') {
+  } else if (report.schemaVersion === '3' || report.schemaVersion === '4') {
     // v3 renders a coverage summary; validate the artifacts it references.
     assert.ok(report.coverage.statement.length > 10, 'coverage statement is rendered');
     for (const viewport of report.viewports) {

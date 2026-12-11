@@ -181,6 +181,26 @@ function parseViewports(value: unknown): ViewportEntry[] {
   });
 }
 
+/** Schema v4 — a catalog run plus root-cause analysis. */
+function parseV4(parsed: Record<string, unknown>): Config {
+  const base = parseV3(parsed);
+  const analysis = object(parsed.analysis, 'analysis', ['rootCause', 'counterfactual']);
+  const flag = (value: unknown, path: string): boolean => {
+    if (typeof value !== 'boolean') invalid(path, 'a boolean');
+    return value;
+  };
+  return {
+    ...base,
+    schemaVersion: '4',
+    analysis: {
+      rootCause: flag(analysis.rootCause, 'analysis.rootCause'),
+      counterfactual: analysis.counterfactual === undefined
+        ? true
+        : flag(analysis.counterfactual, 'analysis.counterfactual'),
+    },
+  };
+}
+
 /** Schema v3 â€” a catalog-driven configuration. The rules live in a confirmed catalog file. */
 function parseV3(parsed: Record<string, unknown>): Config {
   const target = object(parsed.target, 'target', ['url']);
@@ -224,7 +244,11 @@ export function parseConfig(source: string): Config {
     object(record, '$', ['schemaVersion', 'target', 'viewports', 'catalog']);
     return parseV3(record);
   }
-  invalid('schemaVersion', 'either "1", "2" or "3"');
+  if (record.schemaVersion === '4') {
+    object(record, '$', ['schemaVersion', 'target', 'viewports', 'catalog', 'analysis']);
+    return parseV4(record);
+  }
+  invalid('schemaVersion', 'either "1", "2", "3" or "4"');
 }
 
 /** Rules that apply at a given viewport, in declaration order. */

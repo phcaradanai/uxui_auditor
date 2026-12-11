@@ -121,14 +121,15 @@ export async function audit(
 
   // Schema 3 is the catalog-driven engine: components and properties come from a confirmed
   // rule catalog instead of an inline single component. The v1/v2 paths below are untouched.
-  if (config.schemaVersion === '3') {
-    if (!options.catalog) throw new Error('a schema-3 configuration needs a loaded catalog');
+  if (config.schemaVersion === '3' || config.schemaVersion === '4') {
+    if (!options.catalog) throw new Error('a catalog configuration needs a loaded catalog');
     const { auditCatalog } = await import('./audit-catalog.js');
     return auditCatalog(config, raw, outDir, options.catalog, {
       runId,
       catalogSha256: options.catalogSha256 ?? '',
       events,
       capturePage: options.capturePage,
+      ...(config.analysis ? { analysis: config.analysis } : {}),
     });
   }
 

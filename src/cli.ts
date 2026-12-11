@@ -65,7 +65,7 @@ async function main(): Promise<number> {
   // This runs before any artifact is created: an unconfirmed catalog must produce nothing.
   let catalog;
   let catalogSha256: string | undefined;
-  if (config.schemaVersion === '3') {
+  if (config.schemaVersion === '3' || config.schemaVersion === '4') {
     try {
       const catalogPath = resolve(config.catalog!.path);
       const catalogSource = await readFile(catalogPath, 'utf8');
@@ -96,9 +96,7 @@ async function main(): Promise<number> {
     });
     await writeReport(outDir, report);
     console.log(JSON.stringify(report.summary));
-    const complete = report.schemaVersion === '3'
-      ? report.run.complete
-      : report.schemaVersion === '2' ? report.run.complete : true;
+    const complete = report.schemaVersion === '1' ? true : report.run.complete;
     exitCode = complete ? (report.findings.length ? 1 : 0) : 2;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

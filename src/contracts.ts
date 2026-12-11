@@ -40,13 +40,15 @@ export interface Component {
  * shape depends on it: a v1 configuration still produces a byte-identical v1 report.
  */
 export interface Config {
-  schemaVersion: '1' | '2' | '3';
+  schemaVersion: '1' | '2' | '3' | '4';
   target: { url: string };
   viewports: ViewportEntry[];
   /** Schema 1 and 2 carry their rules inline. */
   components: Component[];
   /** Schema 3 points at a confirmed catalog file. */
   catalog?: { path: string; sha256?: string };
+  /** Schema 4 adds root-cause analysis on top of a catalog run. */
+  analysis?: { rootCause: boolean; counterfactual: boolean };
 }
 
 export interface Rect {
@@ -197,7 +199,7 @@ export interface ReportV2 {
   findings: FindingV2[];
 }
 
-export type AnyReport = Report | ReportV2 | ReportV3;
+export type AnyReport = Report | ReportV2 | ReportV3 | ReportV4;
 
 // ---------------------------------------------------------------- report v3 (catalog driven)
 
@@ -226,6 +228,8 @@ export interface CheckV3 {
   elementRect: Rect;
   id?: string;
   screenshot?: Screenshot;
+  /** Present when root-cause analysis ran for this finding. */
+  causeId?: string;
 }
 
 export interface FindingV3 extends CheckV3 {
@@ -327,4 +331,78 @@ export interface ReportV3 {
   coverage: CoverageV3;
   checks: CheckV3[];
   findings: FindingV3[];
+}
+
+// ---------------------------------------------------------------- report v4 (root cause)
+
+export type CauseAttribution = 'verified' | 'partial' | 'ambiguous' | 'unsupported' | 'unattributed';
+
+export interface CauseDeclarationV4 {
+  text: string;
+  property: string;
+  value: string;
+  resolvedValue: string;
+  important: boolean;
+  origin: 'author' | 'user-agent' | 'user';
+  layer: string | null;
+  media: string[];
+  selector: string;
+  specificity: [number, number, number];
+  file: string;
+  line: number | null;
+  column: number | null;
+  rangeKnown: boolean;
+  inline: boolean;
+  embedded: boolean;
+  varChain: string[];
+}
+
+export interface CauseCounterfactualV4 {
+  attempted: boolean;
+  applied: boolean;
+  before: string | null;
+  after: string | null;
+  expected: string | null;
+  confirmed: boolean;
+  reason?: string;
+}
+
+export interface CauseAffectedV4 {
+  viewportId: string;
+  findingId: string;
+  elementKey: string;
+  selector: string;
+  property: string;
+  measured: number | string;
+  expected: number | string;
+}
+
+export interface CauseV4 {
+  id: string;
+  kind: string;
+  attribution: CauseAttribution;
+  property: string;
+  explanation: string;
+  reason?: string;
+  declaration: CauseDeclarationV4 | null;
+  competing: (CauseDeclarationV4 & { matches: boolean })[];
+  inheritedFrom: { selector: string; depth: number } | null;
+  counterfactual: CauseCounterfactualV4 | null;
+  affected: CauseAffectedV4[];
+  viewports: string[];
+  media: string[];
+}
+
+export interface ReportV4 extends Omit<ReportV3, 'schemaVersion' | 'summary' | 'run'> {
+  schemaVersion: '4';
+  run: ReportV3['run'] & {
+    analysis: { rootCause: boolean; counterfactual: boolean; durationMs: number };
+  };
+  summary: ReportV3['summary'] & {
+    causes: {
+      total: number; verified: number; partial: number; ambiguous: number;
+      unsupported: number; unattributed: number; groupedFindings: number;
+    };
+  };
+  causes: CauseV4[];
 }
