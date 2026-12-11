@@ -1,15 +1,19 @@
 {
   "name": "uxui-auditor",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": "24.22.3"
+    "node": ">=24.0.0 <27.0.0"
   },
   "scripts": {
     "build": "tsc",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:golden": "node --test --test-concurrency=1 tests/golden.test.mjs",
+    "studio": "node studio/bin/studio.mjs",
+    "demo": "node scripts/capture-studio-demo.mjs",
     "audit": "node dist/cli.js",
+    "verify": "node scripts/verify-report.mjs out/audit",
     "repeat": "node scripts/repeat.mjs",
     "versions": "node scripts/versions.mjs",
     "fixture": "node fixtures/server.mjs",
