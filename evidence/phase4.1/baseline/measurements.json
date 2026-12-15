@@ -1,0 +1,466 @@
+{
+  "idle": {
+    "viewport": {
+      "w": 1600,
+      "h": 1000
+    },
+    "stage": {
+      "w": 940,
+      "h": 777,
+      "x": 296,
+      "y": 83,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "stageShareWidth": 59,
+    "stageShareHeight": 78,
+    "left": {
+      "w": 272,
+      "h": 830,
+      "x": 12,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "right": {
+      "w": 340,
+      "h": 830,
+      "x": 1248,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "timeline": {
+      "w": 1600,
+      "h": 100,
+      "x": 0,
+      "y": 900,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(17, 24, 39)"
+    },
+    "head": {
+      "w": 1600,
+      "h": 46,
+      "x": 0,
+      "y": 0,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "device": {
+      "w": 872,
+      "h": 545,
+      "x": 331,
+      "y": 213,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(255, 255, 255)"
+    },
+    "inspectorTitle": null,
+    "propRow": null,
+    "cause": null,
+    "chapter": null,
+    "chip": {
+      "w": 116,
+      "h": 37,
+      "x": 12,
+      "y": 910,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "interactiveCount": 40,
+    "smallTargets": 3,
+    "bodyText": 1578,
+    "textPreview": "UX/UI AUDITOR — INSPECTION STUDIO IDLE Focus Compare Replay Details FIXTURE Baseline 38 / 40 one input is 38 px Correct 40 / 40 both inputs are 40 px 39 px 39 / 40 one pixel under 41 px 41 / 40 one pixel over Hidden inpu",
+    "panelTitles": [
+      "Fixture",
+      "Viewports",
+      "Components",
+      "Chapters",
+      "Findings",
+      "Recorded runs",
+      "Inspector"
+    ],
+    "scrollHeight": 1000,
+    "horizontalOverflow": false
+  },
+  "finding": {
+    "viewport": {
+      "w": 1600,
+      "h": 1000
+    },
+    "stage": {
+      "w": 940,
+      "h": 777,
+      "x": 296,
+      "y": 83,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "stageShareWidth": 59,
+    "stageShareHeight": 78,
+    "left": {
+      "w": 272,
+      "h": 830,
+      "x": 12,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "right": {
+      "w": 340,
+      "h": 830,
+      "x": 1248,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "timeline": {
+      "w": 1600,
+      "h": 100,
+      "x": 0,
+      "y": 900,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(17, 24, 39)"
+    },
+    "head": {
+      "w": 1600,
+      "h": 46,
+      "x": 0,
+      "y": 0,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "device": {
+      "w": 327,
+      "h": 709,
+      "x": 603,
+      "y": 118,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(255, 255, 255)"
+    },
+    "inspectorTitle": {
+      "w": 82,
+      "h": 20,
+      "x": 1262,
+      "y": 96,
+      "fontSize": "13.5px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "propRow": {
+      "w": 141,
+      "h": 26,
+      "x": 1262,
+      "y": 159,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "cause": {
+      "w": 312,
+      "h": 198,
+      "x": 1262,
+      "y": 479,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "chapter": {
+      "w": 244,
+      "h": 25,
+      "x": 26,
+      "y": 1313,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "chip": {
+      "w": 116,
+      "h": 37,
+      "x": 12,
+      "y": 910,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "interactiveCount": 1668,
+    "smallTargets": 1451,
+    "bodyText": 6414,
+    "textPreview": "UX/UI AUDITOR — INSPECTION STUDIO RECORDED Focus Compare Replay Details FIXTURE Baseline 38 / 40 one input is 38 px Correct 40 / 40 both inputs are 40 px 39 px 39 / 40 one pixel under 41 px 41 / 40 one pixel over Hidden ",
+    "panelTitles": [
+      "Fixture",
+      "Viewports",
+      "Components",
+      "Chapters",
+      "Findings",
+      "Recorded runs",
+      "Inspector"
+    ],
+    "scrollHeight": 1000,
+    "horizontalOverflow": false
+  },
+  "compare": {
+    "viewport": {
+      "w": 1600,
+      "h": 1000
+    },
+    "stage": {
+      "w": 940,
+      "h": 777,
+      "x": 296,
+      "y": 83,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "stageShareWidth": 59,
+    "stageShareHeight": 78,
+    "left": {
+      "w": 272,
+      "h": 830,
+      "x": 12,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "right": {
+      "w": 340,
+      "h": 830,
+      "x": 1248,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "timeline": {
+      "w": 1600,
+      "h": 100,
+      "x": 0,
+      "y": 900,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(17, 24, 39)"
+    },
+    "head": {
+      "w": 1600,
+      "h": 46,
+      "x": 0,
+      "y": 0,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "device": {
+      "w": 287,
+      "h": 621,
+      "x": 319,
+      "y": 162,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(255, 255, 255)"
+    },
+    "inspectorTitle": {
+      "w": 82,
+      "h": 20,
+      "x": 1262,
+      "y": 96,
+      "fontSize": "13.5px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "propRow": {
+      "w": 141,
+      "h": 26,
+      "x": 1262,
+      "y": 159,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "cause": {
+      "w": 312,
+      "h": 198,
+      "x": 1262,
+      "y": 479,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "chapter": {
+      "w": 244,
+      "h": 25,
+      "x": 26,
+      "y": 1313,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "chip": {
+      "w": 116,
+      "h": 37,
+      "x": 12,
+      "y": 910,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "interactiveCount": 1668,
+    "smallTargets": 1451,
+    "bodyText": 6545,
+    "textPreview": "UX/UI AUDITOR — INSPECTION STUDIO RECORDED Focus Compare Replay Details FIXTURE Baseline 38 / 40 one input is 38 px Correct 40 / 40 both inputs are 40 px 39 px 39 / 40 one pixel under 41 px 41 / 40 one pixel over Hidden ",
+    "panelTitles": [
+      "Fixture",
+      "Viewports",
+      "Components",
+      "Chapters",
+      "Findings",
+      "Recorded runs",
+      "Inspector"
+    ],
+    "scrollHeight": 1000,
+    "horizontalOverflow": false
+  },
+  "narrow": {
+    "viewport": {
+      "w": 1280,
+      "h": 800
+    },
+    "stage": {
+      "w": 676,
+      "h": 577,
+      "x": 270,
+      "y": 83,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "stageShareWidth": 53,
+    "stageShareHeight": 72,
+    "left": {
+      "w": 246,
+      "h": 630,
+      "x": 12,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "right": {
+      "w": 310,
+      "h": 630,
+      "x": 958,
+      "y": 58,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(22, 32, 47)"
+    },
+    "timeline": {
+      "w": 1280,
+      "h": 100,
+      "x": 0,
+      "y": 700,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(17, 24, 39)"
+    },
+    "head": {
+      "w": 1280,
+      "h": 46,
+      "x": 0,
+      "y": 0,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "device": {
+      "w": 235,
+      "h": 509,
+      "x": 492,
+      "y": 118,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(255, 255, 255)"
+    },
+    "inspectorTitle": {
+      "w": 82,
+      "h": 20,
+      "x": 972,
+      "y": 96,
+      "fontSize": "13.5px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "propRow": {
+      "w": 127,
+      "h": 26,
+      "x": 972,
+      "y": 159,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "cause": {
+      "w": 282,
+      "h": 198,
+      "x": 972,
+      "y": 496,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "chapter": {
+      "w": 218,
+      "h": 25,
+      "x": 26,
+      "y": 1348,
+      "fontSize": "11px",
+      "color": "rgb(147, 163, 184)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "chip": {
+      "w": 116,
+      "h": 37,
+      "x": 12,
+      "y": 710,
+      "fontSize": "13px",
+      "color": "rgb(230, 237, 247)",
+      "background": "rgb(16, 26, 40)"
+    },
+    "interactiveCount": 1668,
+    "smallTargets": 1451,
+    "bodyText": 6414,
+    "textPreview": "UX/UI AUDITOR — INSPECTION STUDIO RECORDED Focus Compare Replay Details FIXTURE Baseline 38 / 40 one input is 38 px Correct 40 / 40 both inputs are 40 px 39 px 39 / 40 one pixel under 41 px 41 / 40 one pixel over Hidden ",
+    "panelTitles": [
+      "Fixture",
+      "Viewports",
+      "Components",
+      "Chapters",
+      "Findings",
+      "Recorded runs",
+      "Inspector"
+    ],
+    "scrollHeight": 800,
+    "horizontalOverflow": false
+  },
+  "consoleErrors": [],
+  "counts": {
+    "findings": 28,
+    "components": 9,
+    "chapters": 143,
+    "propertyRows": 4,
+    "causePanels": 1
+  }
+}

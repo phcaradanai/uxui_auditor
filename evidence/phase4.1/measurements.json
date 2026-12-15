@@ -1,0 +1,44 @@
+{
+  "idle": {
+    "stageShareWidth": 58,
+    "stageShareHeight": 81,
+    "interactive": 769,
+    "smallTargets": 740,
+    "visibleText": 1119
+  },
+  "afterRun": {
+    "stageShareWidth": 58,
+    "stageShareHeight": 81,
+    "interactive": 788,
+    "smallTargets": 740,
+    "visibleText": 2625
+  },
+  "finalMetrics": {
+    "stageShareWidth": 58,
+    "stageShareHeight": 81,
+    "interactive": 788,
+    "smallTargets": 740,
+    "visibleText": 2623
+  },
+  "grouped": {
+    "causePanels": 1,
+    "affectedRows": 9,
+    "proof": "10px → 12px verified by counterfactual",
+    "representativeNote": "The engine replaced the declaration with the confirmed value in an isolated context and re-measured #card-basic at Mobile. That test proves the declaration controls the value; it was run once for 9 affected findings, not once per element."
+  },
+  "ambiguous": {
+    "selector": "#legacy-cta",
+    "status": "ambiguous",
+    "reason": "classification-ambiguous"
+  },
+  "playback": {
+    "seekPos": "61 / 1439",
+    "playPos": "105 / 1439",
+    "pausePos": "107 / 1439",
+    "stepPos": "108 / 1439",
+    "replayPos": "25 / 1439"
+  },
+  "chapters": 143,
+  "reducedTransform": "translate3d(373.271px, 0px, 0px) scale(0.403885)",
+  "consoleErrors": []
+}
