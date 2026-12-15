@@ -6,6 +6,41 @@ versioning for the tool.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-15
+
+### Changed
+
+- **Stage-first Studio.** The inspected page now occupies 82 % of the workspace (was 59 %).
+  The seven stacked panels became two rail tabs (Run; Inspect with components, findings and
+  chapters), and the diagnosis panel floats over the stage instead of shrinking it.
+- **Inspection camera** (`studio/public/lib/camera.js`): fit, focus, zoom (0.5—6— the fitted
+  page), pan, reset, per viewport, with interruptible 520 ms exponential motion and instant
+  resolution under `prefers-reduced-motion`. Overlays are projected through the camera and
+  verified to 1 px at every zoom.
+- **Inspection director** (`studio/public/lib/inspection.js`): the event log is presented as
+  steps — observe ? focus ? measure ? compare ? diagnose ? verify — with chapters, transport,
+  speed and replay. Execution progress (viewports) and playback position (events) are
+  reported separately.
+- **Staged diagnosis.** Measure ? rule ? cross-viewport verdict ? cause ? proof ? evidence,
+  with competing declarations and affected findings behind disclosure.
+- **Truthful counterfactual proof.** The proof names the representative element that was
+  actually re-measured and states when one test stands for N findings.
+- Property overlays gained an explicit *expected* geometry ghost, distinct from the measured
+  element, and labels that stay readable at any zoom.
+
+### Added
+
+- `tests/studio-4.1.test.mjs`: six experience tests for stage dominance, overlay anchoring
+  under zoom, camera interruption, deterministic seeking, evidence fidelity and reduced motion.
+- `docs/ux-baseline-4.1.md`, `docs/inspection-presentation.md`,
+  `docs/interaction-motion-4.1.md`, `docs/phase4.1-plan.md`, `docs/decisions-4.1.md`.
+- `evidence/phase4.1/`: baseline and improved screenshots, four screen recordings.
+
+### Compatibility
+
+- Unchanged engine, report formats, golden regression and recordings. All Phase 1—4 DOM
+  contracts preserved (`38.00 px` comparison formatting, consistency verdicts, replay
+  labelling, offline replay, `.anno-*` overlay families).
 ## [0.5.0] — 2026-12-11
 
 ### Added
