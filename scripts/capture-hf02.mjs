@@ -174,7 +174,10 @@ await page.screenshot({ path: join(OUT, 'compare-both-panels.png'), animations: 
 process.stdout.write('captured compare-both-panels.png\n');
 
 // manual inspection still works, and switching finding leaves no stale surface
-await page.evaluate(() => window.__studio.pause());
+await page.evaluate(() => {
+  window.__studio.stopJourney({ keepBeats: false });
+  window.__studio.renderAll();
+});
 await page.waitForTimeout(900);
 runtime.manual = await measure(page);
 await page.screenshot({ path: join(OUT, '11-manual-inspect.png'), animations: 'disabled' });

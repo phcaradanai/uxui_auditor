@@ -1637,7 +1637,9 @@ function renderOverlays(viewportId) {
  * null) there is no beat sequence to protect, so the expectation is shown with the selection.
  */
 function disclosingExpected() {
-  if (!state.beats) return true;
+  // Manual inspection — including the state left behind after a seek or a stopped journey — shows
+  // the rule with the selection. Only a live guided beat has a disclosure order to protect.
+  if (!inJourney()) return true;
   const kind = state.beats[state.beat]?.kind ?? null;
   return ['compare', 'diagnose', 'verify', 'continue'].includes(kind);
 }

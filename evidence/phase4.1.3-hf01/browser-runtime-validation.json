@@ -1,7 +1,7 @@
 {
   "console": [
     "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-    "[studio] lens surface failed Error: lens-exception\n    at HTMLDivElement.set (eval at evaluate (:290:30), <anonymous>:7:21)\n    at renderLens (http://127.0.0.1:4400/app.js:1497:18)\n    at safeSurface (http://127.0.0.1:4400/app.js:2615:5)\n    at Object.renderAll (http://127.0.0.1:4400/app.js:2602:3)\n    at eval (eval at evaluate (:290:30), <anonymous>:9:21)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    "[studio] lens surface failed Error: lens-exception\n    at HTMLDivElement.set (eval at evaluate (:290:30), <anonymous>:7:21)\n    at renderLens (http://127.0.0.1:4400/app.js:1497:18)\n    at safeSurface (http://127.0.0.1:4400/app.js:2617:5)\n    at Object.renderAll (http://127.0.0.1:4400/app.js:2604:3)\n    at eval (eval at evaluate (:290:30), <anonymous>:9:21)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
   ],
   "pageErrors": [],
   "failedRequests": [],

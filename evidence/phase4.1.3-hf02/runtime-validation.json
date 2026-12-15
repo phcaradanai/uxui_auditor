@@ -776,42 +776,35 @@
     "surfaceErrors": {}
   },
   "manual": {
-    "beat": "compare",
-    "beatIndex": 3,
+    "beat": null,
+    "beatIndex": -1,
     "drawer": "open",
-    "surface": "Comparison",
+    "surface": "Selection",
     "stage": {
-      "left": 12,
-      "top": 149,
-      "right": 1588,
-      "bottom": 915,
-      "width": 1576,
-      "height": 766
-    },
-    "banner": {
       "left": 12,
       "top": 118,
       "right": 1588,
-      "bottom": 149,
+      "bottom": 884,
       "width": 1576,
-      "height": 31
+      "height": 766
     },
-    "bannerHeightVar": "31px",
+    "banner": null,
+    "bannerHeightVar": "0px",
     "rail": {
       "left": 12,
-      "top": 149,
+      "top": 118,
       "right": 312,
       "bottom": 892,
       "width": 300,
-      "height": 743
+      "height": 774
     },
     "drawerRect": {
       "left": 1188,
-      "top": 149,
+      "top": 118,
       "right": 1588,
       "bottom": 892,
       "width": 400,
-      "height": 743
+      "height": 774
     },
     "window": {
       "width": 1540,
@@ -819,9 +812,9 @@
     },
     "target": {
       "left": 592,
-      "top": 452,
+      "top": 421,
       "right": 935,
-      "bottom": 614
+      "bottom": 583
     },
     "imageRect": {
       "width": 375,
@@ -829,34 +822,20 @@
     },
     "evidenceRegion": {
       "x": 576,
-      "y": 168,
+      "y": 137,
       "width": 375,
       "height": 730
     },
-    "lens": {
-      "left": 1205,
-      "top": 287,
-      "right": 1571,
-      "bottom": 535,
-      "width": 366,
-      "height": 248
-    },
-    "lensState": "compare",
-    "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
-    "contextRect": {
-      "left": 1189,
-      "top": 202,
-      "right": 1587,
-      "bottom": 891,
-      "width": 398,
-      "height": 690
-    },
-    "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
-    "contextClipped": false,
+    "lens": null,
+    "lensState": null,
+    "lensText": "",
+    "contextRect": null,
+    "contextText": "",
+    "contextClipped": null,
     "causeShown": false,
     "proofShown": false,
-    "caption": "Card #card-basic",
-    "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+    "caption": "Card #card-basic·measured 10px·border-top-left-radius expected 12px",
+    "bannerText": "",
     "overlays": {
       "boxes": 1,
       "arcs": 2,
@@ -866,7 +845,7 @@
     "scale": 1,
     "collisions": {
       "lensOverTarget": false,
-      "lensInsidePanel": true,
+      "lensInsidePanel": false,
       "railOverBanner": false,
       "drawerOverBanner": false,
       "drawerOverTarget": false,
@@ -1053,7 +1032,7 @@
   },
   "recording": {
     "file": "golden-journey.webm",
-    "bytes": 1481664
+    "bytes": 1515560
   },
   "referenceSizes": {
     "1366x768": {

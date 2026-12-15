@@ -3,6 +3,9 @@
 **Status: COMPLETE — engineering and evidence gates green; human product acceptance is the product
 owner's.**
 
+**Delivering commit:** `496e8e7` (this evidence package and the two documentation notes that
+follow it are committed on top of it).
+
 Milestone: close the HF02 hotfix, eliminate the known defects, restore every verification gate, and
 deliver a Golden Inspection Journey that holds up under its own acceptance criteria.
 
@@ -158,8 +161,8 @@ owns a reserved region, subtracted from the camera frame **before** framing is c
 
 `compare-both-panels.png` · `contact-sheet.png` (7 runtime captures, 1582×2048, every cell
 independently decoded and checked for painted content) · `golden-journey.webm` (VP8, 1600×1000,
-≈500 frames, 20 s; six representative frames decoded with ffmpeg, all painted, 5 of 6 materially
-different from the first — the journey is in the recording) · `01-observe.png` …
+**501 frames, 20.04 s**; six representative frames decoded with ffmpeg, all painted, 5 of 6
+materially different from the first — the journey is in the recording) · `01-observe.png` …
 `07-continue.png` · `11-manual-inspect.png` · `12-finding-switch.png` · `reduced-motion.png` ·
 `reference-1366x768.png`, `reference-1536x960.png`, `reference-1600x1000.png`,
 `reference-1920x1080.png` · `runtime-validation.json` · `runtime-matrix.json` ·

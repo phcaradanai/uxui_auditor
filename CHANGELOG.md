@@ -6,6 +6,59 @@ versioning for the tool.
 
 ## [Unreleased]
 
+### Changed
+
+- **Contextual inspector (HF02).** The guided journey now owns one panel surface at a time:
+  measurement and its Inspection Lens, comparison and its Lens, the recorded CSS cause, the
+  recorded counterfactual, and the completed summary. The floating readout, the floating
+  inspection history and the Lens leader line were removed; the stage carries the evidence and
+  one anchored label. The measurement is stated exactly once and the rule is not revealed before
+  the comparison beat.
+- **Layout-aware composition.** The panel is a *reserved* region: `chromeInsets()` subtracts it
+  from the camera's safe box before framing, so the inspected element is always framed in the
+  band the panel leaves free and the Lens can never cover it. This is what closes
+  `4.1.3: nothing collides, with both panels open`, verified at 1366x768, 1536x960, 1600x1000
+  and 1920x1080.
+- **Lens illustration.** Square 120x120 frame inset by 10 px (the old one clipped its stroke and
+  framed a 42 px arc in a 132 px box), one scale per beat chosen so the largest curve fills the
+  frame, both curves keeping their true ratio, and a caption that says it is derived geometry,
+  not a screenshot.
+- **Honest magnification.** Guided beats never upscale a DPR-1 capture - `guidedMaxScale()` is
+  resolved by every re-frame path (beat, camera snapshot, panel toggle, window resize). An
+  explicit user zoom is still unbounded.
+- **Disclosure order.** The expected curve, the expected-size ghost and the expected colour are
+  withheld until the comparison beat; `observe` and `acquire` are genuinely overlay-free
+  (`state.showOverlay` was written and never read); the measurement is neutral at measure and
+  only turns failure-red once the rule has been compared against it.
+- **Reading state vs. session end.** `pause()` now freezes the beat instead of tearing it down.
+  Changing the inspection subject ends the journey and clears its beats, so the banner and the
+  step rail never describe a finding that is no longer selected.
+- **Accessibility.** A moved-off-screen rail or inspector is `inert` and `aria-hidden`, so the
+  cause and the counterfactual are no longer in the tab order or the accessibility tree before
+  their beats; the panel toggle keeps `aria-pressed` honest.
+
+### Fixed
+
+- Optional presentation surfaces (Lens, banner, contextual region) clear a failed host with
+  `replaceChildren()` and recover on the next render: a single failure no longer blanks the panel
+  for the rest of the session.
+- `styles.css` contained literal `\n` escapes that made the CSS parser drop five rules
+  (`.insp-more > summary`, `.insp-more__body`, `.insp-meta` and friends); repaired and locked by
+  a test.
+
+### Added
+
+- `tests/hf02-taskD.test.mjs` (6) - reserved region at four window sizes, one surface per beat,
+  one primary readout, the magnification cap, a Lens-less finding still getting its readout, and
+  the cap surviving a panel toggle and a resize.
+- `tests/hf02-taskE.test.mjs` (6) - Lens geometry and honesty, overlay hygiene, disclosure order,
+  the closed panel's accessibility, optional-surface recovery, and stylesheet integrity.
+- `scripts/verify-hf02-runtime.mjs` - 15 interaction checks against the running Studio.
+- `scripts/capture-hf02.mjs`, `scripts/hf02-evidence.py` - the HF02 evidence package.
+- `docs/hf02-contextual-inspector.md` - the composition contract and the test-adaptation record.
+- `evidence/phase4.1.3-hf02/` - seven beat captures, the both-panels acceptance frame, a contact
+  sheet, the journey recording, four reference sizes, and the runtime/artifact validation JSON.
+
 ## [0.6.0] — 2026-12-15
 
 ### Changed

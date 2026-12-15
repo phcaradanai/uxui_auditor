@@ -460,3 +460,19 @@ raw timeline remains available.
 `cause.attributed` (one per cause: kind, attribution, explanation, declaration, competing,
 affected count, viewports, media) and `cause.counterfactual` (per cause). Playback can step to
 them like any other chapter.
+
+### 14.7 The guided journey's contextual inspector
+
+During a guided journey the same right-hand panel shows one surface per beat instead of the full
+report: the measured value and its Inspection Lens (measure), the actual/expected/deviation and
+the Lens (compare), the recorded CSS cause (diagnose), the recorded counterfactual (verify), and
+the completed inspection summary (continue). Observe and acquire keep the panel out of the way.
+
+The panel is a *reserved* layout region, not a floating card: chromeInsets() subtracts it (and
+the navigation rail and the beat banner) from the camera's safe box before framing is computed, so
+the inspected element is always framed in the band the panel leaves free and the Lens can never
+cover it. A property the Lens cannot illustrate still gets the same textual readout, so no beat is
+an empty shell, and the expected value is not revealed before the comparison beat.
+
+See [hf02-contextual-inspector.md](hf02-contextual-inspector.md) for the full contract and the
+record of which test assertions were re-pointed when the Lens moved into the panel.
