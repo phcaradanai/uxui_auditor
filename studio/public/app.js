@@ -31,6 +31,8 @@ const state = {
   selectedProperty: null,
   /** { id, viewportId } of the recorded finding this inspection session is about. */
   activeFinding: null,
+  /** Optional presentation surfaces that failed, by name. Never silently swallowed. */
+  surfaceErrors: {},
   activeViewportId: null,
   focusKey: null,
   view: 'focus',
@@ -1205,6 +1207,9 @@ function renderLens() {
   const lensKinds = ['measure', 'compare', 'diagnose', 'verify'];
   if (!finding || !lensKinds.includes(kind) || !String(finding.property).includes('radius')) {
     host.hidden = true;
+    // A hidden surface must not keep stale evidence in the DOM.
+    host.innerHTML = '';
+    delete host.dataset.state;
     if (leader) leader.innerHTML = '';
     return;
   }
@@ -2308,22 +2313,42 @@ function renderDetails() {
 }
 
 function renderAll() {
-  renderReadout();
-  renderLens();
-  renderBanner();
-  renderHistory();
-  if (state.ticksFor !== state.events.length) {
-    state.ticksFor = state.events.length;
-    renderTicks();
-  }
+  // Evidence first. The stage and the lists are the product; the optional surfaces
+  // (readout, lens, banner, history) must never be able to prevent them from rendering.
   renderStage();
   renderFindings();
   renderComponents();
   renderChapters();
   renderViewportChips();
+  if (state.ticksFor !== state.events.length) {
+    state.ticksFor = state.events.length;
+    renderTicks();
+  }
   renderInspector();
   renderPlayhead();
   setMode(state.mode);
+
+  // Optional surfaces: isolated so a defect here degrades the explanation, never the evidence.
+  safeSurface('readout', renderReadout);
+  safeSurface('lens', renderLens);
+  safeSurface('banner', renderBanner);
+  safeSurface('history', renderHistory);
+}
+
+/**
+ * Run an optional presentation surface, recording a failure instead of propagating it.
+ *
+ * The HF01 regression blanked the stage from a layout defect; the same class of failure one
+ * level up is a thrown Lens/readout/banner, which would abort renderAll() before the stage is
+ * painted. Optional surfaces therefore cannot throw out of the render loop.
+ */
+function safeSurface(name, render) {
+  try {
+    render();
+  } catch (error) {
+    state.surfaceErrors = { ...(state.surfaceErrors ?? {}), [name]: String(error?.message ?? error) };
+    if (typeof console !== 'undefined') console.error(`[studio] ${name} surface failed`, error);
+  }
 }
 
 // ------------------------------------------------------------------ runs
