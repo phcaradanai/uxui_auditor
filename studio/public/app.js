@@ -9,7 +9,7 @@
  * screen comes from the run's events or its report.
  */
 import { InspectionCamera } from './lib/camera.js';
-import { buildSteps, buildChapters, stepIndexAt, STEP_KINDS } from './lib/inspection.js';
+import { buildSteps, buildChapters, stepIndexAt, STEP_KINDS, buildBeats } from './lib/inspection.js';
 
 const state = {
   fixtures: [],
@@ -34,6 +34,12 @@ const state = {
   view: 'focus',
   presentation: 'viewport',
   stepFocus: false,
+  beats: null,
+  beat: -1,
+  token: 0,
+  showOverlay: true,
+  history: [],
+  journeyViewportId: null,
   tab: 'run',
   detailsOpen: false,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -55,7 +61,7 @@ for (const id of [
   'progress-fill', 'progress-label', 'speed', 'view-focus', 'view-compare',
   'coverage-statement', 'stage-id', 'stage-sub', 'step-rail', 'btn-fit', 'btn-zoom-in',
   'btn-zoom-out', 'btn-focus-element', 'btn-reset-view', 'btn-drawer', 'left-rail', 'btn-rail',
-  'diagnosis',
+  'diagnosis', 'stage-readout', 'journey-history',
 ]) {
   nodes[id] = document.getElementById(id);
 }
@@ -367,6 +373,10 @@ function currentEvent() {
 }
 
 function seek(index) {
+  // A seek invalidates any pending beat: presentation must never outrun the playhead.
+  state.token += 1;
+  if (state.beat >= 0) stopJourney();
+  state.showOverlay = true;
   const clamped = Math.max(0, Math.min(index, state.events.length - 1));
   state.index = clamped;
   applyPlayheadEvent();
@@ -402,21 +412,24 @@ function applyPlayheadEvent() {
 
 function pause() {
   if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  if (state.beat >= 0) stopJourney();
+  state.showOverlay = true;
   state.playing = false;
   nodes['btn-play'].classList.remove('is-playing');
   nodes['btn-play'].textContent = '▶';
-  nodes['btn-play'].setAttribute('title', 'Play recorded run');
+  nodes['btn-play'].setAttribute('title', 'Play the inspection journey');
   renderMode();
 }
 
 function play() {
-  if (!state.events.length) return;
+  if (state.events.length === 0) return;
+  if (startJourney()) return;
+  // No finding to choreograph: fall back to chronological playback of the recording.
   if (state.mode === 'live') setMode('recorded');
   if (state.index >= state.events.length - 1) seek(0);
   state.playing = true;
   nodes['btn-play'].classList.add('is-playing');
   nodes['btn-play'].textContent = '⏸';
-  nodes['btn-play'].setAttribute('title', 'Pause');
   renderMode();
   tick();
 }
@@ -437,6 +450,157 @@ function tick() {
     tick();
   }, delay);
 }
+
+// ---------------------------------------------------------------- presentation beats
+
+/** The recorded finding that matches the current selection, with its element and cause. */
+function currentFinding() {
+  const viewport = activeViewport();
+  if (!viewport || !state.selectedKey) return null;
+  const findings = (viewport.findings ?? []);
+  return findings.find(entry => entry.selector === state.selectedKey
+    && entry.property === state.selectedProperty)
+    ?? findings.find(entry => entry.selector === state.selectedKey)
+    ?? null;
+}
+
+/** Build the beats for a finding from recorded evidence only. */
+function beatsFor(finding) {
+  const viewport = activeViewport();
+  if (!viewport || !finding) return null;
+  const element = viewport.elements.get(finding.selector);
+  const cause = causeForSelected();
+  return buildBeats({
+    finding: { ...finding, component: element?.component ?? finding.componentId },
+    element,
+    cause,
+    viewportLabel: viewport.label ?? viewport.id,
+  });
+}
+
+function stopJourney({ keepBeats = true } = {}) {
+  state.token += 1;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  state.playing = false;
+  state.beat = -1;
+  if (!keepBeats) state.beats = null;
+  nodes['btn-play'].classList.remove('is-playing');
+  nodes['btn-play'].textContent = '▶';
+  nodes['btn-play'].setAttribute('title', 'Play the inspection journey');
+  renderMode();
+}
+
+/** Start (or restart) the seven-beat journey for the selected finding. */
+function startJourney() {
+  const finding = currentFinding();
+  if (!finding) return false;
+  const beats = beatsFor(finding);
+  if (!beats || !beats.length) return false;
+  stopJourney();
+  state.beats = beats;
+  state.journeyViewportId = state.activeViewportId;
+  state.playing = true;
+  state.beat = -1;
+  nodes['btn-play'].classList.add('is-playing');
+  nodes['btn-play'].textContent = '⏸';
+  nodes['btn-play'].setAttribute('title', 'Pause the inspection journey');
+  renderMode();
+  runBeat();
+  return true;
+}
+
+function runBeat() {
+  const beats = state.beats;
+  if (!beats) return;
+  const token = state.token;
+  const next = state.beat + 1;
+  if (next >= beats.length) { finishJourney(); return; }
+  const beat = beats[next];
+  state.beat = next;
+  applyBeat(beat);
+  const dwell = Math.max(320, (beat.duration ?? 1600) / state.speed);
+  state.timer = setTimeout(() => {
+    if (state.token !== token) return;   // a seek, a pause or a new target invalidated us
+    state.timer = null;
+    runBeat();
+  }, dwell);
+}
+
+/** Apply one beat: presentation only, never evidence. */
+function applyBeat(beat) {
+  switch (beat.kind) {
+    case 'observe': {
+      state.showOverlay = false;
+      state.presentation = 'viewport';
+      syncPresentation();
+      layoutDevices();
+      for (const [id, rig] of rigs) {
+        if (rig.device.hidden) continue;
+        const entry = state.model.viewports.get(id);
+        if (!entry) continue;
+        cameraFor(id).animateTo(cameraTarget(entry), () => applyCamera(id));
+        settleOverlays(id);
+      }
+      break;
+    }
+    case 'acquire': {
+      state.showOverlay = false;
+      state.presentation = 'focus';
+      syncPresentation();
+      layoutDevices();
+      focusSelection();
+      break;
+    }
+    default: {
+      state.showOverlay = true;
+      state.presentation = 'focus';
+      syncPresentation();
+      layoutDevices();
+      if (beat.kind === 'measure') focusSelection();
+      break;
+    }
+  }
+  renderAll();
+  renderStepRail();
+}
+
+function finishJourney() {
+  const finding = currentFinding();
+  if (finding) {
+    const already = state.history.some(entry => entry.id === finding.id);
+    if (!already) {
+      state.history.push({
+        id: finding.id,
+        component: finding.component ?? finding.componentId,
+        selector: finding.selector,
+        property: finding.property,
+        status: finding.status ?? 'fail',
+      });
+    }
+  }
+  stopJourney();
+  state.showOverlay = true;
+  // A journey started from Replay returns to the recorded state when it ends.
+  if (state.mode === 'replay') setMode('recorded');
+  renderAll();
+}
+
+/** Jump straight to a beat by index — deterministic reconstruction. */
+function goToBeat(index) {
+  const beats = state.beats;
+  if (!beats || index < 0 || index >= beats.length) return;
+  const token = state.token;
+  state.token += 1;
+  state.playToken = token;
+  state.beats = beats;
+  state.beat = index;
+  state.playing = false;
+  nodes['btn-play'].classList.remove('is-playing');
+  nodes['btn-play'].textContent = '▶';
+  applyBeat(beats[index]);
+  renderStepRail();
+}
+
 
 // ------------------------------------------------------------------ steps (director)
 
@@ -645,6 +809,18 @@ function animateCamera(viewportId, target, onDone) {
   if (onDone) onDone();
 }
 
+/**
+ * Re-project overlays once the camera has settled. Annotation geometry is derived from the
+ * camera every frame, so the final frame must be guaranteed even when an animation is
+ * interrupted, cancelled, or resolves before it starts.
+ */
+function settleOverlays(viewportId) {
+  const camera = cameraFor(viewportId);
+  setTimeout(() => {
+    if (!camera.isMoving()) applyCamera(viewportId);
+  }, camera.duration + 60);
+}
+
 function fitViewport(viewportId) {
   const entry = state.model.viewports.get(viewportId);
   if (!entry) return;
@@ -677,6 +853,7 @@ function focusSelection({ zoom = null } = {}) {
     ? camera.focusTarget(element.rect, { zoom, fraction: fractionFor(element) })
     : camera.focusTarget(element.rect, { fraction: fractionFor(element) });
   camera.animateTo(target, () => applyCamera(viewport.id));
+  settleOverlays(viewport.id);
 
   if (state.view === 'compare') {
     for (const [id, rig] of rigs) {
@@ -855,7 +1032,51 @@ function setPresentation(mode, { animate = true } = {}) {
     if (!entry) continue;
     const camera = cameraFor(id);
     camera.animateTo(cameraTarget(entry), () => applyCamera(id));
+    settleOverlays(id);
   }
+}
+
+/** The stage readout: the evidence, large, while measuring and comparing. */
+function renderReadout() {
+  const host = nodes['stage-readout'];
+  if (!host) return;
+  const viewport = activeViewport();
+  const finding = currentFinding();
+  const beat = state.beats?.[state.beat];
+  const visible = Boolean(finding) && (beat ? ['measure', 'compare', 'diagnose', 'verify'].includes(beat.kind) : true);
+  if (!visible) { host.hidden = true; return; }
+  const measured = finding.actual?.value ?? finding.actual;
+  const expected = finding.expected?.value ?? finding.expected;
+  const unit = finding.actual?.unit ?? finding.expected?.unit ?? '';
+  const delta = typeof finding.delta === 'number' ? finding.delta : null;
+  const showCompare = beat ? ['compare', 'diagnose', 'verify'].includes(beat.kind) : true;
+  host.hidden = false;
+  host.dataset.beat = beat?.kind ?? 'manual';
+  host.innerHTML = `
+    <span class="readout__component">${escapeHtml(finding.component ?? finding.componentId ?? '')}</span>
+    <span class="readout__property">${escapeHtml(finding.property)}</span>
+    <div class="readout__values">
+      <span class="readout__value" data-tone="measured">${escapeHtml(String(measured))}${escapeHtml(unit === 'px' ? ' px' : '')}</span>
+      <span class="readout__label">measured</span>
+      ${showCompare ? `
+        <span class="readout__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit === 'px' ? ' px' : '')}</span>
+        <span class="readout__label">expected</span>` : ''}
+      ${showCompare && delta !== null ? `<span class="readout__delta">${delta > 0 ? '+' : ''}${delta}${escapeHtml(unit === 'px' ? ' px' : '')}</span>` : ''}
+    </div>
+    <span class="readout__viewport">${escapeHtml(viewport?.label ?? '')}</span>
+  `;
+}
+
+/** Completed findings, as an inspection history. */
+function renderHistory() {
+  const host = nodes['journey-history'];
+  if (!host) return;
+  if (!state.history.length) { host.hidden = true; return; }
+  host.hidden = false;
+  host.innerHTML = `<span class="history__label">Inspected today</span>` + state.history.map(entry => `
+    <span class="history__item" data-status="${escapeHtml(entry.status)}">
+      ${escapeHtml(entry.component ?? '')} · ${escapeHtml(entry.property)}
+    </span>`).join('');
 }
 
 function renderStage() {
@@ -974,7 +1195,24 @@ function expectedRect(element, check) {
   return rect;
 }
 
-function addLabel(layer, point, text, status) {
+/** Draw a dashed leader from a label to the geometry it describes. */
+function leaderLine(layer, from, to, status) {
+  let svg = layer.querySelector('svg.anno-leaders');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'anno-leaders');
+    layer.prepend(svg);
+  }
+  svg.dataset.status = status ?? 'pending';
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('x1', String(Math.round(from.x)));
+  line.setAttribute('y1', String(Math.round(from.y)));
+  line.setAttribute('x2', String(Math.round(to.x)));
+  line.setAttribute('y2', String(Math.round(to.y)));
+  svg.append(line);
+}
+
+function addLabel(layer, point, text, status, anchor = point) {
   const label = document.createElement('div');
   label.className = 'anno-label';
   label.dataset.status = status ?? 'pending';
@@ -984,18 +1222,21 @@ function addLabel(layer, point, text, status) {
   label.style.visibility = 'hidden';
   layer.append(label);
 
-  // Keep the label inside the window: a measurement that is clipped is a measurement the
-  // reader cannot use.
-  const host = layer.getBoundingClientRect();
-  const rect = label.getBoundingClientRect();
+  // Clamp inside the window using layer-local units. (getBoundingClientRect would mix the
+  // viewport coordinate space with the layer's own — the bug that flung labels off target.)
+  const hostWidth = layer.clientWidth || layer.offsetWidth;
+  const hostHeight = layer.clientHeight || layer.offsetHeight;
   const margin = 6;
-  const halfWidth = rect.width / 2;
-  const halfHeight = rect.height / 2;
-  const left = Math.max(margin + halfWidth, Math.min(host.width - margin - halfWidth, point.x));
-  const top = Math.max(margin + halfHeight, Math.min(host.height - margin - halfHeight, point.y));
+  const halfWidth = label.offsetWidth / 2;
+  const halfHeight = label.offsetHeight / 2;
+  const left = Math.max(margin + halfWidth, Math.min(hostWidth - margin - halfWidth, point.x));
+  const top = Math.max(margin + halfHeight, Math.min(hostHeight - margin - halfHeight, point.y));
   label.style.left = `${left}px`;
   label.style.top = `${top}px`;
   label.style.visibility = '';
+  if (Math.hypot(left - point.x, top - point.y) > 18 || Math.hypot(left - anchor.x, top - anchor.y) > 64) {
+    leaderLine(layer, { x: left, y: top }, anchor, status);
+  }
   return label;
 }
 
@@ -1057,14 +1298,33 @@ function drawPropertyVisualisation(layer, camera, element, check) {
 
   if (property.includes('radius')) {
     const radius = Number(check.actual?.value) || 0;
-    const size = Math.max(10, radius * 2 * camera.scale);
+    const expectedRadius = Number(check.expected?.value ?? check.expected) || 0;
+    const size = Math.max(12, radius * 2 * camera.scale);
+    // The measured corner curve, drawn at the measured radius.
     const arc = document.createElement('div');
-    arc.className = `anno-arc${status === 'fail' ? ' anno-arc--fail' : ''}`;
+    arc.className = status === 'fail' ? 'anno-arc anno-arc--fail' : 'anno-arc';
     Object.assign(arc.style, {
       left: `${box.left}px`, top: `${box.top}px`, width: `${size}px`, height: `${size}px`,
     });
     layer.append(arc);
-    addLabel(layer, { x: box.left + 12, y: box.top - 12 }, `${property} ${value}`, status);
+    // The expected curve, drawn as an explicitly labelled illustration — never a screenshot.
+    if (status === 'fail' && expectedRadius > 0) {
+      const expected = document.createElement('div');
+      expected.className = 'anno-arc anno-arc--expected';
+      const expectedSize = Math.max(12, expectedRadius * 2 * camera.scale);
+      Object.assign(expected.style, {
+        left: `${box.left}px`, top: `${box.top}px`,
+        width: `${expectedSize}px`, height: `${expectedSize}px`,
+      });
+      layer.append(expected);
+    }
+    addLabel(
+      layer,
+      { x: box.left + size * 0.7, y: box.top - 18 },
+      `${value} measured`,
+      status,
+      { x: box.left, y: box.top },
+    );
     return;
   }
 
@@ -1453,6 +1713,7 @@ function renderInspector() {
     </table>`;
 
   nodes.inspector.dataset.step = step?.kind ?? '';
+  nodes.inspector.dataset.beat = state.beats?.[state.beat]?.kind ?? '';
   nodes.inspector.innerHTML = `
     <div class="insp-head">
       <div>
@@ -1723,13 +1984,32 @@ function renderPlayhead() {
 
 function renderStepRail() {
   const rail = nodes['step-rail'];
+  const beats = state.beats;
+  if (beats && beats.length) {
+    rail.innerHTML = '';
+    beats.forEach((beat, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'step';
+      button.dataset.state = index === state.beat ? 'current' : index < state.beat ? 'done' : 'pending';
+      button.dataset.beat = beat.kind;
+      button.title = beat.detail || beat.title;
+      button.innerHTML = `<span class="step__name">${escapeHtml(beat.kind)}</span>
+        <span class="step__detail">${escapeHtml(beat.title)}</span>`;
+      button.addEventListener('click', () => {
+        pause();
+        goToBeat(index);
+      });
+      rail.append(button);
+    });
+    return;
+  }
   const current = currentStepIndex();
   const steps = state.steps;
   if (!steps.length) {
     rail.innerHTML = '<p class="empty" style="font-size:10px">No inspection steps yet.</p>';
     return;
   }
-  // Show the current finding's five steps, or the current run-level window.
   const start = Math.max(0, Math.min(current, steps.length - STEP_KINDS.length - 1));
   const window = steps.slice(start, start + 6);
   rail.innerHTML = '';
@@ -1773,6 +2053,8 @@ function renderDetails() {
 }
 
 function renderAll() {
+  renderReadout();
+  renderHistory();
   if (state.ticksFor !== state.events.length) {
     state.ticksFor = state.events.length;
     renderTicks();
@@ -2075,6 +2357,6 @@ async function boot() {
 }
 
 // Exposed for automated verification and for the acceptance capture script.
-window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation };
+window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat, renderStepRail };
 
 boot();

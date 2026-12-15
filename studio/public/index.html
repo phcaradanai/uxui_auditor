@@ -23,7 +23,7 @@
 
     <div class="topbar__actions">
       <div class="segmented" role="group" aria-label="Inspection view">
-        <button type="button" id="view-focus" aria-pressed="true">Focus</button>
+        <button type="button" id="view-focus" aria-pressed="true">Single</button>
         <button type="button" id="view-compare" aria-pressed="false">Compare</button>
       </div>
       <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
@@ -92,7 +92,7 @@
           <button class="hud" id="btn-fit" type="button" title="Re-frame the current mode (F)" aria-label="Re-frame">Frame</button>
           <button class="hud" id="btn-zoom-out" type="button" title="Zoom out (-)" aria-label="Zoom out">-</button>
           <button class="hud" id="btn-zoom-in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
-          <button class="hud" id="btn-focus-element" type="button" title="Focus the selected element (E)" aria-label="Focus selected element">Focus</button>
+          <button class="hud" id="btn-focus-element" type="button" title="Zoom to the selected element (E)" aria-label="Zoom to selected element">Zoom to</button>
           <button class="hud" id="btn-reset-view" type="button" title="Reset camera (0)" aria-label="Reset camera">Reset</button>
         </div>
       </div>
@@ -106,6 +106,8 @@
         </div>
         <div class="stage-note" id="stage-note" hidden></div>
         <div class="stage-caption" id="caption" aria-live="polite"></div>
+        <div class="stage-readout" id="stage-readout" hidden></div>
+        <div class="journey-history" id="journey-history" hidden></div>
         <div class="stage-info" id="stage-sub">Nothing has been inspected yet</div>
 
         
@@ -140,7 +142,7 @@
           <option value="4">4×</option>
         </select>
       </label>
-      <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
+      <div class="timeline" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
            aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
       <span class="transport__pos" id="transport-pos">0 / 0</span>
     </div>

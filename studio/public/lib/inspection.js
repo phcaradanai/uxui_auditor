@@ -154,3 +154,108 @@ export function buildChapters(events) {
   }
   return chapters;
 }
+
+/**
+ * Presentation beats — the choreography layer.
+ *
+ * A beat references recorded evidence and controls presentation only: camera framing, which
+ * overlay is visible, which part of the inspector is emphasised, and how long the reader has.
+ * It never creates an audit fact; every string comes from the finding, its cause record or the
+ * counterfactual recorded for it.
+ *
+ * Duration is reading time at 1x; playback speed scales it.
+ */
+export const BEAT_KINDS = ['observe', 'acquire', 'measure', 'compare', 'diagnose', 'verify', 'continue'];
+
+export const BEAT_DURATIONS = {
+  observe: 1500,
+  acquire: 900,
+  measure: 2000,
+  compare: 2400,
+  diagnose: 2800,
+  verify: 2800,
+  continue: 1400,
+};
+
+const px = (value, unit) => `${value}${unit === 'px' ? ' px' : unit ? ` ${unit}` : ''}`;
+
+/**
+ * Build the beats for one finding from recorded evidence.
+ * Returns null when the evidence needed to describe a beat is missing — a beat is never
+ * invented.
+ */
+export function buildBeats({ finding, element, cause, viewportLabel }) {
+  if (!finding || !element) return null;
+  const property = finding.property;
+  const measured = finding.actual?.value ?? finding.actual;
+  const expected = finding.expected?.value ?? finding.expected;
+  const unit = finding.actual?.unit ?? finding.expected?.unit ?? '';
+  const component = finding.component ?? element.component ?? 'element';
+
+  const beats = [
+    {
+      kind: 'observe',
+      index: finding.eventIndex ?? null,
+      title: `Open ${viewportLabel ?? finding.viewportId}`,
+      caption: `${component} · ${element.selector}`,
+      detail: 'The recorded page in its own viewport.',
+      duration: BEAT_DURATIONS.observe,
+    },
+    {
+      kind: 'acquire',
+      title: `Move to the ${component.toLowerCase()}`,
+      caption: element.selector,
+      detail: 'The camera travels to the element without losing the page.',
+      duration: BEAT_DURATIONS.acquire,
+    },
+    {
+      kind: 'measure',
+      title: `Measure ${property}`,
+      caption: `${property} = ${px(measured, unit)}`,
+      detail: 'The measured value, anchored to its geometry.',
+      duration: BEAT_DURATIONS.measure,
+    },
+    {
+      kind: 'compare',
+      title: 'Compare with the confirmed rule',
+      caption: `${px(expected, unit)} expected · ${px(measured, unit)} measured`,
+      detail: 'The difference is the defect.',
+      duration: BEAT_DURATIONS.compare,
+    },
+  ];
+
+  if (cause) {
+    const declaration = cause.declaration;
+    beats.push({
+      kind: 'diagnose',
+      title: 'Find the declaration',
+      caption: declaration
+        ? `${declaration.selector}${declaration.line ? ` · ${declaration.file}:${declaration.line}` : ''}`
+        : cause.kind,
+      detail: cause.explanation,
+      duration: BEAT_DURATIONS.diagnose,
+    });
+    const cf = cause.counterfactual;
+    if (cf?.attempted) {
+      beats.push({
+        kind: 'verify',
+        title: cf.confirmed ? 'Verify the cause' : 'Verification inconclusive',
+        caption: cf.confirmed ? `${cf.before} ? ${cf.after}` : 'not confirmed',
+        detail: cf.confirmed
+          ? 'One declaration removed in an isolated context; the value moved to the expectation.'
+          : 'The counterfactual did not confirm the declaration.',
+        duration: BEAT_DURATIONS.verify,
+      });
+    }
+  }
+
+  beats.push({
+    kind: 'continue',
+    title: 'Recorded',
+    caption: `${component} · ${property}`,
+    detail: 'Added to the inspection history.',
+    duration: BEAT_DURATIONS.continue,
+  });
+
+  return beats;
+}

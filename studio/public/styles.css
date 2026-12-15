@@ -53,6 +53,7 @@
   --drawer-w: 400px;
   --director-h: 96px;
   --topbar-h: 52px;
+  --head-h: 54px;
 
   /* motion */
   --dur-fast: 130ms;
@@ -164,7 +165,7 @@ button, select { font: inherit; color: inherit; }
 /* The rail and the inspector float: the stage always owns the full workspace. */
 .rail, .drawer {
   position: absolute;
-  top: 12px;
+  top: calc(12px + var(--head-h));
   bottom: 12px;
   z-index: 20;
   display: flex;
@@ -314,9 +315,9 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 
 /* ------------------------------------------------------------------ stage */
 
-.stage-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; height: 100%; }
+.stage-wrap { display: grid; grid-template-rows: var(--head-h) minmax(0, 1fr); gap: 0; min-height: 0; height: 100%; }
 
-.stage-head { display: flex; align-items: center; gap: 14px; padding: 0 4px; flex-wrap: wrap; }
+.stage-head { display: flex; align-items: center; gap: 14px; padding: 0 4px; min-height: var(--head-h); flex-wrap: nowrap; overflow: hidden; }
 .stage-head__id { font-size: var(--fs-small); font-weight: 600; color: var(--text-dim); white-space: nowrap; }
 .stage-head .vp-chips { margin: 0; }
 .stage-modes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--ink-850); border: 1px solid var(--hairline-soft); }
@@ -391,6 +392,9 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 }
 
 .annotations { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.anno-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--signal); }
+.anno-leaders line { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.85; }
+.anno-leaders[data-status="fail"] { color: var(--fail); }
 
 .anno-box {
   position: absolute; border: 1.5px solid rgba(94, 234, 212, 0.5); border-radius: 3px;
@@ -432,6 +436,10 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .anno-arc--fail { border-color: var(--fail); border-right-color: transparent; border-bottom-color: transparent; }
+.anno-arc--expected {
+  border: 2px dashed rgba(74, 222, 128, 0.95); border-right-color: transparent; border-bottom-color: transparent;
+  opacity: 0.9;
+}
 
 .anno-guide { position: absolute; border-top: 1.5px dashed rgba(94, 234, 212, 0.6); }
 .anno-guide--base { border-top: 2px solid rgba(94, 234, 212, 0.85); }
@@ -662,7 +670,7 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
   padding: 7px 8px; color: var(--text-dim); font-size: var(--fs-small);
 }
 
-.rail {
+.timeline {
   position: relative; height: 32px; border-radius: var(--radius-sm);
   background: var(--ink-850); border: 1px solid var(--hairline-soft);
   display: flex; align-items: center; gap: 3px; padding: 0 8px;
@@ -734,3 +742,48 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
   }
   .page-layer { will-change: auto; }
 }
+
+/* ---------------------------------------------------------------- presentation beats */
+
+.stage-readout {
+  position: absolute; left: 16px; bottom: 58px; z-index: 7;
+  display: grid; gap: 6px; padding: 14px 16px; min-width: 210px;
+  background: rgba(8, 12, 17, 0.95); border: 1px solid var(--hairline);
+  border-radius: var(--radius); box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(12px);
+  animation: readout-in var(--dur-base) var(--ease-out) both;
+}
+@keyframes readout-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.readout__component { font-size: var(--fs-meta); font-weight: 600; color: var(--text-mute); }
+.readout__property { font-size: var(--fs-small); color: var(--text-dim); font-family: var(--mono); }
+.readout__values { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.readout__value { font-size: 26px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.readout__value[data-tone="measured"] { color: var(--fail); }
+.readout__value[data-tone="expected"] { color: var(--pass); font-size: 20px; }
+.readout__label { font-size: 10px; color: var(--text-mute); align-self: flex-end; padding-bottom: 3px; }
+.readout__delta { font-size: var(--fs-small); font-weight: 700; color: var(--fail); }
+.readout__viewport { font-size: 10px; color: var(--text-mute); }
+
+.journey-history {
+  position: absolute; right: 16px; bottom: 58px; z-index: 7;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  max-width: 46%; font-size: var(--fs-meta); color: var(--text-mute);
+}
+.history__label { color: var(--text-mute); }
+.history__item {
+  padding: 5px 9px; border-radius: 6px; background: rgba(8, 12, 17, 0.92);
+  border: 1px solid var(--hairline-soft); color: var(--text-dim);
+}
+.history__item[data-status="fail"] { border-color: #5d2a2c; }
+
+/* inspector emphasis follows the active beat */
+.inspector[data-beat="measure"] .prop-table tr[aria-selected="true"] td { background: rgba(94, 234, 212, 0.14); }
+.inspector[data-beat="compare"] .vp-table td.vp-value { font-size: 15px; }
+.inspector[data-beat="compare"] .consistency { border-color: #2e6b52; }
+.inspector[data-beat="diagnose"] .cause { border-color: var(--signal-line); box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.2); }
+.inspector[data-beat="verify"] .proof { border-top: 1px solid var(--hairline-soft); padding-top: 10px; }
+
+.step[data-beat="observe"] .step__name { color: var(--info); }
+.step[data-beat="measure"] .step__name { color: var(--signal); }
+.step[data-beat="verify"] .step__name { color: var(--pass); }
+.step[data-beat="continue"] .step__name { color: var(--text-mute); }
