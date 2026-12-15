@@ -1,0 +1,121 @@
+{
+  "sources": [
+    {
+      "file": "evidence\\phase4.1.3-hf01\\02-observe.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.885
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\03-acquire.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.474
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\04-measure.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.473
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\05-compare.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.463
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\06-diagnose.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.381
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\07-verify.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.382
+    },
+    {
+      "file": "evidence\\phase4.1.3-hf01\\08-continue.png",
+      "exists": true,
+      "decoded": true,
+      "size": [
+        1600,
+        1000
+      ],
+      "brightPixelRatio": 0.405
+    }
+  ],
+  "contactSheet": {
+    "file": "evidence\\phase4.1.3-hf01\\09-contact-sheet.png",
+    "size": [
+      1582,
+      2044
+    ],
+    "bytes": 691286,
+    "cells": [
+      {
+        "cell": 1,
+        "distinctColors": 661,
+        "painted": true
+      },
+      {
+        "cell": 2,
+        "distinctColors": 883,
+        "painted": true
+      },
+      {
+        "cell": 3,
+        "distinctColors": 931,
+        "painted": true
+      },
+      {
+        "cell": 4,
+        "distinctColors": 982,
+        "painted": true
+      },
+      {
+        "cell": 5,
+        "distinctColors": 954,
+        "painted": true
+      },
+      {
+        "cell": 6,
+        "distinctColors": 953,
+        "painted": true
+      },
+      {
+        "cell": 7,
+        "distinctColors": 861,
+        "painted": true
+      }
+    ],
+    "allCellsPainted": true
+  },
+  "failures": []
+}

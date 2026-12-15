@@ -160,7 +160,14 @@ button, select { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------------ workspace */
 
-.workspace { position: relative; min-height: 0; padding: 12px; }
+.workspace {
+  position: relative;
+  min-height: 0;
+  padding: 12px;
+  /* A definite row: the stage needs a resolved height, not a content-sized one. */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
 
 /* The rail and the inspector float: the stage always owns the full workspace. */
 .rail, .drawer {
@@ -315,7 +322,7 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 
 /* ------------------------------------------------------------------ stage */
 
-.stage-wrap { display: grid; grid-template-rows: var(--head-h) minmax(0, 1fr); gap: 0; min-height: 0; height: 100%; }
+.stage-wrap { display: grid; grid-template-rows: var(--head-h) auto minmax(0, 1fr); gap: 0; min-height: 0; align-self: stretch; }
 
 .stage-head { display: flex; align-items: center; gap: 14px; padding: 0 4px; min-height: var(--head-h); flex-wrap: nowrap; overflow: hidden; }
 .stage-head__id { font-size: var(--fs-small); font-weight: 600; color: var(--text-dim); white-space: nowrap; }
@@ -366,7 +373,8 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
   position: absolute;
   overflow: hidden;
   border-radius: 10px;
-  background: #fff;
+  /* Neutral, not white: a missing or undecoded page must read as missing, not as a blank page. */
+  background: #0b0f14;
   box-shadow: var(--shadow-stage);
   transition: left var(--dur-base) var(--ease-out), top var(--dur-base) var(--ease-out),
               width var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out);

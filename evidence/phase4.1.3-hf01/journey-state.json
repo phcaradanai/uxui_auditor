@@ -1,0 +1,5 @@
+{
+  "viewportId": "mobile",
+  "selector": "#card-basic",
+  "property": "border-top-left-radius"
+}

@@ -1,0 +1,44 @@
+{
+  "02-observe": {
+    "x": 646,
+    "y": 176,
+    "width": 311,
+    "height": 692
+  },
+  "03-acquire": {
+    "x": 39,
+    "y": 176,
+    "width": 1524,
+    "height": 692
+  },
+  "04-measure": {
+    "x": 39,
+    "y": 176,
+    "width": 1524,
+    "height": 692
+  },
+  "05-compare": {
+    "x": 39,
+    "y": 176,
+    "width": 1524,
+    "height": 692
+  },
+  "06-diagnose": {
+    "x": 39,
+    "y": 176,
+    "width": 1141,
+    "height": 692
+  },
+  "07-verify": {
+    "x": 39,
+    "y": 176,
+    "width": 1141,
+    "height": 692
+  },
+  "08-continue": {
+    "x": 39,
+    "y": 176,
+    "width": 1141,
+    "height": 692
+  }
+}

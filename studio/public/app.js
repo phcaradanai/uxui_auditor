@@ -382,6 +382,7 @@ function seek(index) {
   applyPlayheadEvent();
   renderPlayhead();
   renderStage();
+  ensureStageHeight();
   renderInspector();
 }
 
@@ -776,6 +777,23 @@ function chromeInsets(stage) {
 }
 
 /** The camera target for the current presentation mode and selection. */
+/**
+ * Guard against a collapsed stage.
+ *
+ * The 4.1.3 release-blocking defect was exactly this: the stage resolved to a few pixels and
+ * the evidence was painted 19 px wide while every DOM assertion still passed. Whatever a
+ * future layout change does, the stage must never silently collapse again.
+ */
+function ensureStageHeight() {
+  // Sticky: the inspection area is reserved once and never released, so the evidence can never
+  // collapse back to a few pixels while the shell still looks healthy (the HF01 regression).
+  const head = document.querySelector('.stage-head')?.getBoundingClientRect().height ?? 54;
+  const banner = nodes['beat-banner'] && !nodes['beat-banner'].hidden ? 30 : 0;
+  const fallback = Math.max(320, window.innerHeight - 52 - 96 - head - banner - 32);
+  const target = `${fallback}px`;
+  if (nodes.stage.style.minHeight !== target) nodes.stage.style.minHeight = target;
+}
+
 function cameraTarget(entry, { fresh = false } = {}) {
   const camera = cameraFor(entry.id);
   const mode = state.presentation;
@@ -1035,6 +1053,7 @@ function toggleDrawer() {
     layoutDevices();
     if (state.presentation === 'focus' && state.selectedKey) focusSelection();
     else for (const [id, rig] of rigs) { if (!rig.device.hidden) applyCamera(id); }
+    renderLens();
   }, 260);
 }
 
@@ -1066,11 +1085,11 @@ function safeBand() {
   const stage = nodes.stage.getBoundingClientRect();
   const insets = chromeInsets(stage);
   return {
-    left: insets.left + 16,
-    right: stage.width - (stage.width - insets.right) + 16,
+    left: insets.left + 4,
+    right: insets.right - 16,
     top: 16,
     bottom: stage.height - 16,
-    width: Math.max(120, insets.right - insets.left - 32),
+    width: Math.max(120, insets.right - insets.left - 20),
   };
 }
 
@@ -1241,7 +1260,7 @@ function renderLens() {
     { left: corner.x + 96, top: target.bottom + 24 },
     { left: corner.x + 96, top: target.top - cardHeight - 24 },
   ].map((position) => ({
-    left: Math.max(band.left, Math.min(stage.width - cardWidth - 16, position.left)),
+    left: Math.max(band.left, Math.min(band.right - cardWidth, position.left)),
     top: Math.max(band.top, Math.min(stage.height - cardHeight - 16, position.top)),
   }));
   const clashes = (position) => position.left < target.right && position.left + cardWidth > target.left
@@ -2501,6 +2520,21 @@ function wire() {
     layoutDevices();
   });
 
+  // The stage can resolve its height after the first paint (grid, fonts, panel transition).
+  // Re-fit whenever its measured size actually changes, so the camera never keeps a
+  // collapsed window.
+  if (typeof ResizeObserver !== 'undefined') {
+    let last = '';
+    new ResizeObserver(() => {
+      const rect = nodes.stage.getBoundingClientRect();
+      const signature = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+      if (signature === last || rect.width < 2) return;
+      last = signature;
+      ensureStageHeight();
+      layoutDevices();
+    }).observe(nodes.stage);
+  }
+
   window.addEventListener('keydown', (event) => {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     if (typing) return;
@@ -2559,6 +2593,11 @@ async function boot() {
     state.problem = `Studio could not load: ${error.message}`;
     renderNote();
   }
+  // The stage can resolve its height one frame after the first paint; fit the camera then.
+  requestAnimationFrame(() => {
+    layoutDevices();
+    setTimeout(layoutDevices, 120);
+  });
 }
 
 // Exposed for automated verification and for the acceptance capture script.

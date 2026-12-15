@@ -1,0 +1,241 @@
+/**
+ * Gate B/C/D — render, beat and runtime integrity, with negative controls.
+ *
+ * The 4.1.3 defect passed every DOM assertion because nothing asserted *pixels* or *layout
+ * size*. This suite fails when the evidence is attached but not visible, and it proves it can
+ * detect the exact failures that shipped:
+ *   collapsed stage (the real defect), missing screenshot, decode failure, hidden layer,
+ *   zero-sized image, occluding panel, lens exception.
+ */
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { PNG } from 'pngjs';
+
+const BASE = process.env.STUDIO_URL ?? 'http://127.0.0.1:4400';
+const OUT = 'evidence/phase4.1.3-hf01';
+mkdirSync(OUT, { recursive: true });
+
+/** Mean luminance of a PNG buffer, for a scoped region. */
+function luminance(png, region) {
+  const { width, height, data } = png;
+  const left = Math.max(0, Math.round(region.left));
+  const top = Math.max(0, Math.round(region.top));
+  const right = Math.min(width, Math.round(region.right));
+  const bottom = Math.min(height, Math.round(region.bottom));
+  let sum = 0;
+  let count = 0;
+  for (let y = top; y < bottom; y += 2) {
+    for (let x = left; x < right; x += 2) {
+      const index = (width * y + x) << 2;
+      const r = data[index];
+      const g = data[index + 1];
+      const b = data[index + 2];
+      sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      count++;
+    }
+  }
+  return count ? sum / count : 0;
+}
+
+/** The inspection evidence must actually be painted: light page inside the device window. */
+async function evidenceVisibility(page) {
+  const box = await page.evaluate(() => {
+    const win = document.querySelector('.device .device__window');
+    const img = document.querySelector('.device .page-layer img');
+    const stage = document.querySelector('#stage');
+    if (!win || !img || !stage) return null;
+    const winRect = win.getBoundingClientRect();
+    const imgRect = img.getBoundingClientRect();
+    return {
+      stageHeight: stage.getBoundingClientRect().height,
+      window: { left: winRect.left, top: winRect.top, right: winRect.right, bottom: winRect.bottom, width: winRect.width, height: winRect.height },
+      image: { width: imgRect.width, height: imgRect.height, complete: img.complete, naturalWidth: img.naturalWidth },
+    };
+  });
+  if (!box) return { ok: false, reason: 'no-device' };
+  const problems = [];
+  if (box.stageHeight < 300) problems.push(`stage collapsed to ${Math.round(box.stageHeight)}px`);
+  if (box.window.height < 300) problems.push(`window collapsed to ${Math.round(box.window.height)}px`);
+  if (!box.image.complete || box.image.naturalWidth === 0) problems.push('image not decoded');
+  if (box.image.width < Math.min(120, box.window.width * 0.35)) {
+    problems.push(`page drawn only ${Math.round(box.image.width)}px wide`);
+  }
+  // Sample only the part of the evidence the user can actually see.
+  const band = await page.evaluate(() => {
+    const stage = document.querySelector('#stage').getBoundingClientRect();
+    const railOpen = document.body.dataset.rail !== 'closed';
+    const drawerOpen = document.body.dataset.drawer !== 'closed';
+    const rail = railOpen ? document.querySelector('#left-rail').getBoundingClientRect() : null;
+    const drawer = drawerOpen ? document.querySelector('#diagnosis').getBoundingClientRect() : null;
+    return {
+      left: Math.max(stage.left, rail ? rail.right : stage.left),
+      right: Math.min(stage.right, drawer ? drawer.left : stage.right),
+      top: stage.top,
+      bottom: stage.bottom,
+    };
+  });
+  const clip = {
+    x: Math.max(0, Math.max(box.window.left, band.left)),
+    y: Math.max(0, Math.max(box.window.top, band.top)),
+    width: 1,
+    height: 1,
+  };
+  clip.width = Math.max(1, Math.min(box.window.right, band.right) - clip.x);
+  clip.height = Math.max(1, Math.min(box.window.bottom, band.bottom) - clip.y);
+  if (clip.width < 40 || clip.height < 40) {
+    problems.push('evidence region is fully occluded by chrome');
+    return { ok: false, problems, luma: 0, window: box.window, image: box.image };
+  }
+  const screenshot = await page.screenshot({ clip: { x: clip.x, y: clip.y, width: Math.min(clip.width, 2000), height: Math.min(clip.height, 2000) } });
+  const luma = luminance(PNG.sync.read(screenshot), { left: 0, top: 0, right: 4000, bottom: 4000 });
+  if (luma < 90) problems.push(`visible evidence region is too dark (luma ${luma.toFixed(0)}) — page not painted`);
+  return { ok: problems.length === 0, problems, luma: Number(luma.toFixed(1)), window: box.window, image: box.image };
+}
+
+async function beatContent(page) {
+  return page.evaluate(() => {
+    const visible = (selector) => {
+      const element = document.querySelector(selector);
+      if (!element || element.hidden) return false;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 8 && rect.height > 8 && style.visibility !== 'hidden' && style.display !== 'none';
+    };
+    return {
+      lens: visible('#inspection-lens'),
+      lensState: document.querySelector('#inspection-lens')?.dataset.state ?? null,
+      lensText: document.querySelector('#inspection-lens')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      cause: visible('.cause'),
+      proof: visible('.proof__flow'),
+      banner: visible('#beat-banner'),
+    };
+  });
+}
+
+const state = JSON.parse(readFileSync(process.argv[2] ?? 'evidence/phase4.1.3-hf01/journey-state.json', 'utf8'));
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+const runtime = { console: [], pageErrors: [], failedRequests: [], rejections: [] };
+page.on('console', (message) => { if (message.type() === 'error') runtime.console.push(message.text()); });
+page.on('pageerror', (error) => runtime.pageErrors.push(error.message));
+page.on('requestfailed', (request) => runtime.failedRequests.push(`${request.url()} :: ${request.failure()?.errorText}`));
+await page.addInitScript(() => {
+  window.addEventListener('unhandledrejection', (event) => {
+    // eslint-disable-next-line no-console
+    console.error('unhandledrejection: ' + String(event.reason));
+  });
+});
+
+const results = { beats: {}, negativeControls: {}, state };
+await page.goto(BASE, { waitUntil: 'networkidle' });
+await page.waitForTimeout(1800);
+await page.evaluate((snapshot) => {
+  const studio = window.__studio.state;
+  studio.activeViewportId = snapshot.viewportId;
+  studio.selectedKey = snapshot.selector;
+  studio.selectedProperty = snapshot.property;
+  studio.focusKey = snapshot.selector;
+  studio.stepFocus = false;
+  window.__studio.renderAll();
+  window.__studio.startJourney();
+  window.__studio.pause();
+}, state);
+
+for (let index = 0; index < 7; index++) {
+  await page.evaluate((target) => window.__studio.goToBeat(target), index);
+  await page.waitForTimeout(1300);
+  const evidence = await evidenceVisibility(page);
+  const content = await beatContent(page);
+  const kind = await page.evaluate(() => window.__studio.state.beats[window.__studio.state.beat].kind);
+  results.beats[kind] = { evidence, content };
+  assert.equal(evidence.ok, true, `${kind}: evidence must be visible — ${JSON.stringify(evidence.problems)}`);
+  if (['measure', 'compare', 'verify', 'diagnose'].includes(kind)) {
+    assert.equal(content.lens, true, `${kind}: the inspection lens must be visible`);
+    assert.equal(content.banner, true, `${kind}: the beat banner must be visible`);
+  }
+  if (kind === 'measure') {
+    assert.match(content.lensText, /measured/i);
+    assert.equal(/expected/i.test(content.lensText), false, 'measure must not reveal the expectation');
+  }
+  if (kind === 'compare') {
+    assert.match(content.lensText, /measured/i);
+    assert.match(content.lensText, /expected/i);
+    assert.match(content.lensText, /mismatch/i);
+  }
+  if (kind === 'diagnose') assert.equal(content.cause, true, 'diagnose reveals the cause');
+  if (kind === 'verify') assert.equal(content.proof, true, 'verify reveals the proof');
+}
+
+// ---------------------------------------------------------------- negative controls
+async function expectFailure(name, { fault, stage = 'measure' }) {
+  const stageIndex = { measure: 2, compare: 3, diagnose: 4, verify: 5 }[stage] ?? 2;
+  await page.evaluate((target) => window.__studio.goToBeat(target), stageIndex);
+  await page.waitForTimeout(1200);
+  await page.evaluate(fault);
+  await page.waitForTimeout(400);
+  const result = await evidenceVisibility(page);
+  results.negativeControls[name] = result;
+  assert.equal(result.ok, false, `${name}: the gate must fail on this fault`);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1600);
+  await page.evaluate((snapshot) => {
+    const studio = window.__studio.state;
+    studio.activeViewportId = snapshot.viewportId;
+    studio.selectedKey = snapshot.selector;
+    studio.selectedProperty = snapshot.property;
+    studio.focusKey = snapshot.selector;
+    window.__studio.renderAll();
+    window.__studio.startJourney();
+    window.__studio.pause();
+  }, state);
+}
+
+await expectFailure('collapsed-stage', {
+  fault: () => { document.querySelector('#stage').style.height = '80px'; },
+});
+await expectFailure('missing-screenshot', {
+  fault: () => { document.querySelector('.device .page-layer img').src = '/api/runs/none/files/none.png'; },
+});
+await expectFailure('decode-failure', {
+  fault: () => {
+    const img = document.querySelector('.device .page-layer img');
+    img.src = 'data:image/png;base64,AAAA';
+  },
+});
+await expectFailure('hidden-layer', {
+  fault: () => { document.querySelector('.device .page-layer').style.visibility = 'hidden'; },
+});
+await expectFailure('zero-sized-image', {
+  fault: () => { document.querySelector('.device .page-layer img').style.width = '0px'; },
+});
+await expectFailure('occluding-panel', {
+  fault: () => {
+    const drawer = document.querySelector('#diagnosis');
+    document.body.dataset.drawer = 'open';
+    Object.assign(drawer.style, { left: '0px', right: 'auto', width: '1600px', transform: 'none' });
+  },
+});
+
+// a lens exception must not remove the evidence
+{
+  await page.evaluate(() => window.__studio.goToBeat(3));
+  await page.waitForTimeout(1200);
+  const before = await evidenceVisibility(page);
+  await page.evaluate(() => {
+    const lens = document.querySelector('#inspection-lens');
+    if (lens) lens.remove();
+  });
+  await page.waitForTimeout(300);
+  const after = await evidenceVisibility(page);
+  results.negativeControls['lens-exception'] = { before: before.ok, after: after.ok };
+  assert.equal(before.ok, true);
+  assert.equal(after.ok, true, 'removing the lens must never remove the evidence');
+}
+
+writeFileSync(`${OUT}/browser-runtime-validation.json`, `${JSON.stringify({ ...runtime, beats: results.beats, negativeControls: results.negativeControls }, null, 2)}\n`);
+console.log(JSON.stringify({ beats: Object.keys(results.beats), controls: Object.keys(results.negativeControls), runtime }, null, 1).slice(0, 1400));
+assert.deepEqual(runtime.pageErrors, [], 'no page errors during the journey');
+assert.deepEqual(runtime.failedRequests, [], 'no failed resources during the journey');
+await browser.close();
