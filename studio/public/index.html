@@ -27,7 +27,8 @@
         <button type="button" id="view-compare" aria-pressed="false">Compare</button>
       </div>
       <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
-      <button class="ghost" id="btn-rail" type="button" aria-pressed="true" title="Toggle inspection rail (Tab)">Rail</button>
+      <button class="ghost" id="btn-rail" type="button" aria-pressed="true" title="Toggle inspection rail">Rail</button>
+      <button class="ghost" id="btn-drawer" type="button" aria-pressed="false" title="Toggle diagnosis panel ([)">Diagnosis</button>
       <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Evidence</button>
     </div>
   </header>
@@ -51,10 +52,6 @@
           </div>
           <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
           <p class="hint" id="run-hint">Select at least one viewport.</p>
-          <div class="field-group">
-            <p class="field-label">Recorded runs</p>
-            <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
-          </div>
         </section>
 
 
@@ -75,20 +72,29 @@
           </div>
         </section>
       </div>
+
+      <section class="rail__recordings" aria-label="Recorded runs">
+        <p class="field-label">Recordings</p>
+        <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
+      </section>
     </aside>
 
     <section class="stage-wrap" aria-label="Inspected interface">
       <div class="stage-head">
         <span class="stage-head__id" id="stage-id">NO AUDIT</span>
-        <span class="stage-head__sub" id="stage-sub">Nothing has been inspected yet</span>
+        <div class="vp-chips" id="viewport-progress" aria-label="Viewports"></div>
+        <div class="stage-modes" role="group" aria-label="Presentation mode">
+          <button type="button" data-mode="overview" title="Whole document (1)">Overview</button>
+          <button type="button" data-mode="viewport" aria-pressed="true" title="Recorded viewport (2)">Viewport</button>
+          <button type="button" data-mode="focus" title="Selected element (3)">Focus</button>
+        </div>
         <div class="stage-hud" aria-label="Camera">
-          <button class="hud" id="btn-fit" type="button" title="Fit page (F)" aria-label="Fit page">Fit</button>
+          <button class="hud" id="btn-fit" type="button" title="Re-frame the current mode (F)" aria-label="Re-frame">Frame</button>
           <button class="hud" id="btn-zoom-out" type="button" title="Zoom out (-)" aria-label="Zoom out">-</button>
           <button class="hud" id="btn-zoom-in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
-          <button class="hud" id="btn-focus-element" type="button" title="Focus selected element (E)" aria-label="Focus selected element">Focus</button>
+          <button class="hud" id="btn-focus-element" type="button" title="Focus the selected element (E)" aria-label="Focus selected element">Focus</button>
           <button class="hud" id="btn-reset-view" type="button" title="Reset camera (0)" aria-label="Reset camera">Reset</button>
         </div>
-        <div class="vp-chips" id="viewport-progress" aria-label="Viewports"></div>
       </div>
 
       <div class="stage" id="stage">
@@ -100,6 +106,7 @@
         </div>
         <div class="stage-note" id="stage-note" hidden></div>
         <div class="stage-caption" id="caption" aria-live="polite"></div>
+        <div class="stage-info" id="stage-sub">Nothing has been inspected yet</div>
 
         
       </div>
@@ -108,7 +115,6 @@
     <aside class="drawer" id="diagnosis" aria-label="Diagnosis">
       <header class="drawer__head">
         <span class="drawer__title">Diagnosis</span>
-        <button class="drawer__close" id="btn-drawer" type="button" aria-label="Toggle diagnosis panel" title="Toggle panel ([)">◧</button>
       </header>
       <div id="inspector" class="inspector">
         <p class="empty">No element selected.</p>

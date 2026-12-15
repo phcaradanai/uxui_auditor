@@ -58,36 +58,36 @@ export function buildSteps(events) {
       kind: 'focus',
       index,
       ...element,
-      label: `${payload.component ?? 'Element'} · ${payload.selector}`,
-      detail: 'camera focus',
+      label: `Show ${payload.component ?? payload.componentId ?? 'the element'}`,
+      detail: payload.selector ?? '',
     });
     steps.push({
       kind: 'measure',
       index,
       ...element,
-      label: `${payload.property} measured`,
-      detail: String(payload.actual?.value ?? ''),
+      label: `Measure ${payload.property}`,
+      detail: `${payload.actual?.value ?? ''}${payload.actual?.unit === 'px' ? ' px' : ''}`,
     });
     steps.push({
       kind: 'compare',
       index,
       ...element,
-      label: 'expected vs measured',
-      detail: `${payload.expected} expected`,
+      label: 'Compare with the rule',
+      detail: `${payload.expected?.value ?? payload.expected ?? ''} expected`,
     });
     steps.push({
       kind: 'diagnose',
       index,
       ...element,
-      label: 'CSS cause',
+      label: 'Find the CSS cause',
       detail: payload.property ?? '',
     });
     steps.push({
       kind: 'verify',
       index,
       ...element,
-      label: 'counterfactual',
-      detail: '',
+      label: 'Verify the cause',
+      detail: 'counterfactual',
     });
   }
 

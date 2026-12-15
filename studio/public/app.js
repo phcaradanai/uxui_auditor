@@ -32,6 +32,8 @@ const state = {
   activeViewportId: null,
   focusKey: null,
   view: 'focus',
+  presentation: 'viewport',
+  stepFocus: false,
   tab: 'run',
   detailsOpen: false,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -53,6 +55,7 @@ for (const id of [
   'progress-fill', 'progress-label', 'speed', 'view-focus', 'view-compare',
   'coverage-statement', 'stage-id', 'stage-sub', 'step-rail', 'btn-fit', 'btn-zoom-in',
   'btn-zoom-out', 'btn-focus-element', 'btn-reset-view', 'btn-drawer', 'left-rail', 'btn-rail',
+  'diagnosis',
 ]) {
   nodes[id] = document.getElementById(id);
 }
@@ -458,6 +461,7 @@ function gotoStep(direction) {
 /** Apply a step's presentation intent: camera + disclosure. Never changes evidence. */
 function applyStep(step) {
   if (!step) return;
+  state.stepFocus = true;
   if (step.selector) {
     state.selectedKey = step.selector;
     state.selectedProperty = step.property ?? state.selectedProperty;
@@ -493,45 +497,138 @@ function layoutDevices() {
   const visible = visibleViewports();
   if (!visible.length) return;
 
-  const padding = 14;
-  const gap = 12;
+  const padding = 18;
+  const gap = 14;
   const count = visible.length;
   const columns = count > 1 ? Math.min(count, 3) : 1;
   const rows = Math.ceil(count / columns);
   const cellWidth = (stage.width - padding * 2 - gap * (columns - 1)) / columns;
   const cellHeight = (stage.height - padding * 2 - gap * (rows - 1)) / rows;
 
+  const overlays = chromeInsets(stage);
+  const mode = state.presentation;
+
   visible.forEach((entry, index) => {
     const rig = rigFor(entry.id);
     if (!rig) return;
     const column = index % columns;
     const row = Math.floor(index / columns);
-    const pageWidth = entry.pageSize?.width || entry.width || 1280;
-    const pageHeight = entry.pageSize?.height || entry.height || 800;
-    const scale = Math.min(cellWidth / pageWidth, cellHeight / pageHeight);
-    const width = Math.max(40, pageWidth * scale);
-    const height = Math.max(40, pageHeight * scale);
-    const left = padding + column * (cellWidth + gap) + (cellWidth - width) / 2;
-    const top = padding + row * (cellHeight + gap) + (cellHeight - height) / 2;
+    const viewportWidth = entry.width || 1280;
+    const viewportHeight = entry.height || 800;
+    const pageWidth = entry.pageSize?.width || viewportWidth;
+    const pageHeight = entry.pageSize?.height || viewportHeight;
+
+    // Overview and Focus use the whole cell; Viewport keeps the recorded viewport's aspect
+    // ratio, so a phone capture reads as a phone rather than a strip.
+    let windowWidth = cellWidth;
+    let windowHeight = cellHeight;
+    // Compare is about the devices themselves, so it always frames the recorded viewport.
+    if (mode === 'viewport' || state.view === 'compare') {
+      const fit = Math.min(cellWidth / viewportWidth, cellHeight / viewportHeight);
+      windowWidth = Math.max(80, viewportWidth * fit);
+      windowHeight = Math.max(80, viewportHeight * fit);
+    }
+    const left = padding + column * (cellWidth + gap) + (cellWidth - windowWidth) / 2;
+    const top = padding + row * (cellHeight + gap) + (cellHeight - windowHeight) / 2;
+
     Object.assign(rig.device.style, {
-      left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+      left: `${left}px`, top: `${top}px`, width: `${windowWidth}px`, height: `${windowHeight}px`,
     });
     rig.device.dataset.active = String(entry.id === state.activeViewportId);
+    rig.device.dataset.mode = mode;
+    rig.device.dataset.viewportId = entry.id;
+
+    // The page layer is laid out at real page size; the camera scales it exactly once.
+    rig.layer.style.width = `${pageWidth}px`;
+    rig.layer.style.height = `${pageHeight}px`;
+
+    // Safe area: subtract the chrome that floats over the stage, in window coordinates.
+    const windowLeft = padding + column * (cellWidth + gap) + (cellWidth - windowWidth) / 2;
+    const windowRight = windowLeft + windowWidth;
+    const safe = {
+      left: Math.max(0, overlays.left - windowLeft),
+      right: Math.max(0, windowRight - overlays.right),
+      top: 0,
+      bottom: 0,
+    };
+
     const camera = cameraFor(entry.id);
     camera.setContext({
-      windowWidth: width,
-      windowHeight: height,
-      pageWidth,
-      pageHeight,
+      windowWidth, windowHeight, pageWidth, pageHeight,
+      viewportWidth, viewportHeight, safe, mode,
     });
-    if (!rig.cameraReady || rig.lastSize !== `${Math.round(width)}x${Math.round(height)}`) {
-      camera.snapTo(camera.fitView());
+
+    const signature = `${mode}|${Math.round(windowWidth)}x${Math.round(windowHeight)}|${safe.left}|${safe.right}`;
+    if (!rig.cameraReady || rig.lastSignature !== signature) {
       rig.cameraReady = true;
-      rig.lastSize = `${Math.round(width)}x${Math.round(height)}`;
+      rig.lastSignature = signature;
+      camera.snapTo(cameraTarget(entry, { fresh: true }));
+      applyCamera(entry.id);
+      return;
     }
     applyCamera(entry.id);
   });
 }
+
+/** Stage-space bounds of the chrome that floats over the inspection area. */
+function chromeInsets(stage) {
+  // offsetLeft/offsetWidth are the layout box: they do not animate with the panel's
+  // transform, so the safe area is correct during the opening transition too.
+  const railOpen = document.body.dataset.rail !== 'closed';
+  const drawerOpen = document.body.dataset.drawer !== 'closed';
+  const rail = railOpen ? nodes['left-rail'] : null;
+  const drawer = drawerOpen ? nodes['diagnosis'] : null;
+  const stageLeft = stage.left;
+  const railRight = rail ? rail.offsetLeft + rail.offsetWidth + 12 : 0;
+  const drawerLeft = drawer ? drawer.offsetLeft - 12 : Number.MAX_SAFE_INTEGER;
+  return {
+    left: rail ? Math.min(stage.width, Math.max(0, railRight)) : 0,
+    right: drawer ? Math.max(0, Math.min(stage.width, drawerLeft)) : stage.width,
+  };
+}
+
+/** The camera target for the current presentation mode and selection. */
+function cameraTarget(entry, { fresh = false } = {}) {
+  const camera = cameraFor(entry.id);
+  const mode = state.presentation;
+  if (mode === 'overview') return camera.overviewTarget();
+  if (mode === 'viewport') {
+    const target = camera.viewportTarget();
+    // Keep the selected element on screen when switching to the viewport view.
+    const element = entry.id === state.activeViewportId
+      ? entry.elements.get(state.focusKey ?? state.selectedKey) : null;
+    if (element?.rect) {
+      const z = target.z;
+      const safe = camera.safeBox;
+      const centreY = safe.top + safe.height / 2;
+      return camera.clampToPage({
+        z,
+        x: (camera.windowWidth - camera.pageWidth * z) / 2,
+        y: fresh ? Math.min(0, centreY - (element.rect.y + element.rect.height / 2) * z) : target.y,
+      });
+    }
+    return target;
+  }
+  const element = entry.id === state.activeViewportId
+    ? entry.elements.get(state.focusKey ?? state.selectedKey) : null;
+  if (!element?.rect) {
+    const other = [...entry.elements.values()].find(candidate => candidate.rect);
+    if (!other) return camera.viewportTarget();
+    return camera.focusTarget(other.rect, {});
+  }
+  return camera.focusTarget(element.rect, { fraction: fractionFor(element) });
+}
+
+/** How much of the safe box the element should occupy, by component kind. */
+function fractionFor(element) {
+  const container = ['card', 'form', 'prose'].includes(element.componentId);
+  const control = ['input', 'select', 'checkbox', 'radio', 'button', 'link'].includes(element.componentId);
+  if (container) return 0.55;   // a card needs its surroundings to be understood
+  if (control) return 0.7;      // a control is the defect: show it large
+  return 0.6;
+}
+
+
 
 function applyCamera(viewportId) {
   const rig = rigFor(viewportId);
@@ -549,8 +646,10 @@ function animateCamera(viewportId, target, onDone) {
 }
 
 function fitViewport(viewportId) {
+  const entry = state.model.viewports.get(viewportId);
+  if (!entry) return;
   const camera = cameraFor(viewportId);
-  camera.animateTo(camera.fitView(), () => applyCamera(viewportId));
+  camera.animateTo(cameraTarget(entry), () => applyCamera(viewportId));
 }
 
 function fitAll() {
@@ -560,22 +659,35 @@ function fitAll() {
   }
 }
 
-function focusSelection({ zoom = 1.2 } = {}) {
+function focusSelection({ zoom = null } = {}) {
   const viewport = activeViewport();
-  const key = state.focusKey ?? state.selectedKey;
-  if (!viewport || !key) { fitAll(); return; }
-  const element = elementOf(viewport, key);
-  if (!element?.rect) { fitAll(); return; }
+  if (!viewport) return;
+  const element = viewport.elements.get(state.focusKey ?? state.selectedKey);
+  if (!element?.rect) {
+    state.presentation = 'viewport';
+    syncPresentation();
+    fitAll();
+    return;
+  }
+  state.presentation = 'focus';
+  syncPresentation();
+  layoutDevices();
   const camera = cameraFor(viewport.id);
-  camera.animateTo(camera.focusOn(element.rect, { zoom }), () => applyCamera(viewport.id));
+  const target = zoom
+    ? camera.focusTarget(element.rect, { zoom, fraction: fractionFor(element) })
+    : camera.focusTarget(element.rect, { fraction: fractionFor(element) });
+  camera.animateTo(target, () => applyCamera(viewport.id));
+
   if (state.view === 'compare') {
-    // keep the same element in view in every viewport that has a correspondence
     for (const [id, rig] of rigs) {
       if (id === viewport.id || rig.device.hidden) continue;
-      const other = state.model.viewports.get(id)?.elements.get(key);
+      const other = state.model.viewports.get(id)?.elements.get(element.selector);
       if (!other?.rect) continue;
       const otherCamera = cameraFor(id);
-      otherCamera.animateTo(otherCamera.focusOn(other.rect, { zoom }), () => applyCamera(id));
+      otherCamera.animateTo(
+        otherCamera.focusTarget(other.rect, { fraction: fractionFor(other) }),
+        () => applyCamera(id),
+      );
     }
   }
 }
@@ -716,7 +828,34 @@ function openDrawer() {
 function toggleDrawer() {
   const closed = document.body.dataset.drawer === 'closed';
   document.body.dataset.drawer = closed ? 'open' : 'closed';
-  setTimeout(layoutDevices, 260);
+  nodes['btn-drawer']?.setAttribute('aria-pressed', String(closed));
+  // Re-frame inside the new safe area so the target is never left under the panel.
+  setTimeout(() => {
+    layoutDevices();
+    if (state.presentation === 'focus' && state.selectedKey) focusSelection();
+    else for (const [id, rig] of rigs) { if (!rig.device.hidden) applyCamera(id); }
+  }, 260);
+}
+
+function syncPresentation() {
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    if (!['overview', 'viewport', 'focus'].includes(button.dataset.mode)) continue;
+    button.setAttribute('aria-pressed', String(button.dataset.mode === state.presentation));
+  }
+}
+
+function setPresentation(mode, { animate = true } = {}) {
+  state.presentation = mode;
+  syncPresentation();
+  layoutDevices();
+  if (!animate) return;
+  for (const [id, rig] of rigs) {
+    if (rig.device.hidden) continue;
+    const entry = state.model.viewports.get(id);
+    if (!entry) continue;
+    const camera = cameraFor(id);
+    camera.animateTo(cameraTarget(entry), () => applyCamera(id));
+  }
 }
 
 function renderStage() {
@@ -785,60 +924,38 @@ function renderOverlays(viewportId) {
   const layer = rig.annotations;
   layer.innerHTML = '';
 
+  // One element is the subject. Everything else is context the user can reveal.
   const selectedKey = state.activeViewportId === viewportId ? state.selectedKey : null;
-  const focusKey = state.focusKey;
+  const element = selectedKey ? entry.elements.get(selectedKey) : null;
+  if (!element?.rect) return;
 
-  for (const element of entry.elements.values()) {
-    if (!element.rect) continue;
-    const isSelected = element.selector === selectedKey;
-    const isFocus = element.selector === focusKey;
-    if (!isSelected && !isFocus && entry.elements.size > 60) continue;
-    const box = camera.projectRect(element.rect);
-    if (box.width < 2 || box.height < 2) continue;
-    const check = propertiesFor(entry, element.key)[0];
-    const node = document.createElement('div');
-    node.className = 'anno-box';
-    if (isSelected) node.classList.add('is-selected');
-    node.dataset.key = element.selector;
-    node.dataset.status = check?.status ?? 'pending';
-    node.dataset.kind = 'bounds';
-    Object.assign(node.style, {
-      left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
-    });
-    node.addEventListener('pointerdown', (event) => event.stopPropagation());
-    node.addEventListener('click', (event) => {
-      event.stopPropagation();
-      state.selectedKey = element.selector;
-      state.activeViewportId = viewportId;
-      state.focusKey = element.selector;
-      state.autoFollow = false;
-      if (!state.selectedProperty) state.selectedProperty = propertiesFor(entry, element.selector)[0]?.property ?? null;
-      renderAll();
-    });
-    layer.append(node);
-  }
-
-  if (!selectedKey) return;
-  const element = entry.elements.get(selectedKey);
   const check = state.selectedProperty ? checkOf(entry, selectedKey, state.selectedProperty) : null;
-  if (!element?.rect || !check) return;
+  const box = camera.projectRect(element.rect);
 
-  // expected geometry, drawn distinctly from the measured geometry
+  const node = document.createElement('div');
+  node.className = 'anno-box is-selected';
+  node.dataset.key = element.selector;
+  node.dataset.status = check?.status ?? 'pending';
+  node.dataset.kind = 'bounds';
+  Object.assign(node.style, {
+    left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
+  });
+  node.addEventListener('pointerdown', (event) => event.stopPropagation());
+  layer.append(node);
+
+  if (!check) return;
+
+  // Expected geometry, drawn apart from the measured element and labelled as an expectation.
   const expectedBox = expectedRect(element, check);
   if (expectedBox) {
-    const box = camera.projectRect(expectedBox);
-    const ghost = document.createElement('div');
-    ghost.className = 'anno-expected';
-    Object.assign(ghost.style, {
-      left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
+    const ghost = camera.projectRect(expectedBox);
+    const expected = document.createElement('div');
+    expected.className = 'anno-expected';
+    Object.assign(expected.style, {
+      left: `${ghost.left}px`, top: `${ghost.top}px`,
+      width: `${ghost.width}px`, height: `${ghost.height}px`,
     });
-    if (box.top > 18) {
-      const label = document.createElement('span');
-      label.className = 'anno-expected__label';
-      label.textContent = `expected ${formatValue(check.expected?.value ?? check.expected, check.unit)}`;
-      ghost.append(label);
-    }
-    layer.append(ghost);
+    layer.append(expected);
   }
 
   drawPropertyVisualisation(layer, camera, element, check);
@@ -862,8 +979,23 @@ function addLabel(layer, point, text, status) {
   label.className = 'anno-label';
   label.dataset.status = status ?? 'pending';
   label.textContent = text;
-  Object.assign(label.style, { left: `${point.x}px`, top: `${point.y}px` });
+  label.style.left = `${point.x}px`;
+  label.style.top = `${point.y}px`;
+  label.style.visibility = 'hidden';
   layer.append(label);
+
+  // Keep the label inside the window: a measurement that is clipped is a measurement the
+  // reader cannot use.
+  const host = layer.getBoundingClientRect();
+  const rect = label.getBoundingClientRect();
+  const margin = 6;
+  const halfWidth = rect.width / 2;
+  const halfHeight = rect.height / 2;
+  const left = Math.max(margin + halfWidth, Math.min(host.width - margin - halfWidth, point.x));
+  const top = Math.max(margin + halfHeight, Math.min(host.height - margin - halfHeight, point.y));
+  label.style.left = `${left}px`;
+  label.style.top = `${top}px`;
+  label.style.visibility = '';
   return label;
 }
 
@@ -956,8 +1088,8 @@ function drawPropertyVisualisation(layer, camera, element, check) {
       <span>${escapeHtml(measured)}</span>
       ${status === 'fail' ? `<i style="background:${escapeHtml(expected)};opacity:.6"></i><span style="color:#c6f7dd">${escapeHtml(expected)}</span>` : ''}`;
     Object.assign(swatch.style, {
-      left: `${Math.max(4, box.left)}px`,
-      top: `${Math.max(4, box.top - 34)}px`,
+      left: `${Math.max(6, Math.min(camera.windowWidth - 190, box.left))}px`,
+      top: `${Math.max(6, Math.min(camera.windowHeight - 40, box.top - 38))}px`,
     });
     layer.append(swatch);
     return;
@@ -1034,11 +1166,13 @@ function renderFindings() {
       state.activeViewportId = finding.viewportId;
       state.focusKey = finding.selector;
       state.autoFollow = false;
+      state.stepFocus = false;
       pause();
       openDrawer();
+      state.presentation = 'focus';
       seekToFinding(finding.viewportId, finding.selector, finding.property);
       renderAll();
-      focusSelection({ zoom: 1.25 });
+      focusSelection();
     });
     nodes['finding-list'].append(button);
   }
@@ -1296,6 +1430,29 @@ function renderInspector() {
   const cause = causeForSelected();
   const elementChecks = checks.filter(check => check.status === 'fail');
 
+  // While the director walks the steps, the inspector shows only what that step needs.
+  // Manual browsing (clicking a finding) shows the full report, in reading order.
+  const step = state.stepFocus ? state.steps[currentStepIndex()] : null;
+  const showMeasure = !step || ['measure', 'compare', 'diagnose', 'verify', 'focus'].includes(step.kind);
+  const showCompare = !step || step.kind === 'compare';
+  const showCause = !step || ['diagnose', 'verify'].includes(step.kind);
+  const showEvidence = !step || step.kind === 'verify';
+
+  const propertiesTable = `
+    <table class="prop-table">
+      <thead><tr><th>Property</th><th style="text-align:right">Expected</th><th style="text-align:right">Measured</th><th>Rule</th></tr></thead>
+      <tbody>
+        ${checks.map((check) => `
+          <tr data-property="${escapeHtml(check.property)}" aria-selected="${String(check === selected)}">
+            <td class="name">${escapeHtml(check.property)}</td>
+            <td class="num">${escapeHtml(formatValue(check.expected?.value ?? check.expected, check.unit))}</td>
+            <td class="num" data-status="${escapeHtml(check.status)}">${escapeHtml(formatValue(check.actual?.value, check.unit))}</td>
+            <td><span class="scope-badge" data-scope="${escapeHtml(check.scope ?? 'base')}">${escapeHtml(check.scope ?? 'base')}</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  nodes.inspector.dataset.step = step?.kind ?? '';
   nodes.inspector.innerHTML = `
     <div class="insp-head">
       <div>
@@ -1309,22 +1466,17 @@ function renderInspector() {
     ${element.identity?.ambiguous ? '<p class="hint">This element shares its identity with another, so it is reported ambiguous rather than as a defect.</p>' : ''}
     ${element.classification?.ambiguous ? `<p class="hint">Its variant is ambiguous (${escapeHtml(element.classification.reason ?? 'conflicting sources')}): the attribute and the class disagree, so no rule is applied.</p>` : ''}
 
-    <table class="prop-table">
-      <thead><tr><th>Property</th><th style="text-align:right">Expected</th><th style="text-align:right">Measured</th><th>Rule</th></tr></thead>
-      <tbody>
-        ${checks.map((check) => `
-          <tr data-property="${escapeHtml(check.property)}" aria-selected="${String(check === selected)}">
-            <td class="name">${escapeHtml(check.property)}</td>
-            <td class="num">${escapeHtml(formatValue(check.expected?.value ?? check.expected, check.unit))}</td>
-            <td class="num" data-status="${escapeHtml(check.status)}">${escapeHtml(formatValue(check.actual?.value, check.unit))}</td>
-            <td><span class="scope-badge" data-scope="${escapeHtml(check.scope ?? 'base')}">${escapeHtml(check.scope ?? 'base')}</span></td>
-          </tr>`).join('')}
-      </tbody>
-    </table>
-
-    ${renderCrossViewport(element, selected)}
-    ${renderCause(cause, selected)}
-    ${renderEvidence(viewport, element, selected)}
+    ${showMeasure ? propertiesTable : ''}
+    ${showCompare ? renderCrossViewport(element, selected) : ''}
+    ${showCause ? renderCause(cause, selected) : ''}
+    ${showEvidence ? renderEvidence(viewport, element, selected) : ''}
+    ${step ? `<details class="insp-more"><summary>Full report for this element</summary>
+      <div class="insp-more__body">
+        ${propertiesTable}
+        ${renderCrossViewport(element, selected)}
+        ${renderCause(cause, selected)}
+        ${renderEvidence(viewport, element, selected)}
+      </div></details>` : ''}
   `;
 
   for (const row of nodes.inspector.querySelectorAll('tr[data-property]')) {
@@ -1815,12 +1967,27 @@ function wire() {
     });
   });
 
-  nodes['btn-fit'].addEventListener('click', fitAll);
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    if (!['overview', 'viewport', 'focus'].includes(button.dataset.mode)) continue;
+    button.addEventListener('click', () => {
+      pause();
+      setPresentation(button.dataset.mode);
+    });
+  }
+  nodes['btn-fit'].addEventListener('click', () => setPresentation(state.presentation, { animate: false }));
   nodes['btn-zoom-in'].addEventListener('click', () => zoomBy(1.25));
   nodes['btn-zoom-out'].addEventListener('click', () => zoomBy(1 / 1.25));
-  nodes['btn-focus-element'].addEventListener('click', () => focusSelection({ zoom: 1.3 }));
+  nodes['btn-focus-element'].addEventListener('click', () => focusSelection());
   nodes['btn-reset-view'].addEventListener('click', () => {
-    for (const id of rigs.keys()) { const camera = cameraFor(id); camera.snapTo(camera.fitView()); applyCamera(id); }
+    state.presentation = 'viewport';
+    syncPresentation();
+    layoutDevices();
+    for (const [id, rig] of rigs) {
+      if (rig.device.hidden) continue;
+      const camera = cameraFor(id);
+      camera.snapTo(camera.viewportTarget());
+      applyCamera(id);
+    }
   });
 
   nodes['btn-drawer'].addEventListener('click', () => toggleDrawer());
@@ -1853,9 +2020,12 @@ function wire() {
     if (event.key === ' ') { event.preventDefault(); state.playing ? pause() : play(); }
     if (event.key === 'ArrowRight') { pause(); seek(playhead() + 1); }
     if (event.key === 'ArrowLeft') { pause(); seek(playhead() - 1); }
+    if (event.key === '1') setPresentation('overview');
+    if (event.key === '2') setPresentation('viewport');
+    if (event.key === '3') focusSelection();
     if (event.key === 'f' || event.key === 'F') fitAll();
     if (event.key === 'e' || event.key === 'E') focusSelection({ zoom: 1.3 });
-    if (event.key === '0') for (const id of rigs.keys()) { const camera = cameraFor(id); camera.snapTo(camera.fitView()); applyCamera(id); }
+    if (event.key === '0') nodes['btn-reset-view'].click();
     if (event.key === '+' || event.key === '=') zoomBy(1.25);
     if (event.key === '-') zoomBy(1 / 1.25);
     if (event.key === '[') {
@@ -1874,6 +2044,7 @@ function wire() {
 async function boot() {
   wire();
   document.body.dataset.drawer = 'closed';
+  syncPresentation();
   renderDetails();
   selectTab('run');
   try {
@@ -1892,7 +2063,7 @@ async function boot() {
 
     const latest = state.runs[0];
     if (latest) {
-      await loadRun(latest.runId, { recorded: true });
+      await loadRun(latest.runId, { recorded: true, openFindings: true });
     } else {
       setMode('idle');
       renderAll();
@@ -1904,6 +2075,6 @@ async function boot() {
 }
 
 // Exposed for automated verification and for the acceptance capture script.
-window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll };
+window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation };
 
 boot();

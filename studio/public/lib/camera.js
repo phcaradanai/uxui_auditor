@@ -4,15 +4,29 @@
  * Owns the transform between page coordinates (the captured snapshot, in CSS px) and the
  * device window, plus the animation between viewpoints.
  *
- * Invariants:
- *  - the camera never changes a measured value; it only decides where the page is drawn;
- *  - `project()` is the single source of truth for overlay placement, so annotations cannot
- *    drift from the evidence they describe;
- *  - motion is interruptible: a new target starts from the current position;
- *  - reduced motion resolves instantly.
+ * Coordinate contract (this is the part that went wrong in Phase 4.1):
+ *
+ *   pageCss ──(× scale)──► windowCss        the page layer is laid out at pageCss size and
+ *                                            the camera scales it exactly once.
+ *   windowCss ──(device fit)──► stageCss     the window is itself placed in the stage.
+ *
+ * Overlays live in windowCss and are positioned with projectRect(), so they sit exactly on
+ * the pixels they describe. Nothing is scaled twice.
+ *
+ * Presentation modes:
+ *   overview — the whole document fits the window.
+ *   viewport — the recorded viewport (e.g. 375×812) fits the window, so the page is shown at
+ *              its real size and clipped to a device-shaped window, like a browser.
+ *   focus    — the selected element is framed inside the *safe* area (the part of the window
+ *              that the inspector and rail do not cover).
+ *
+ * Invariants: the camera never changes a measured value; motion is interruptible; reduced
+ * motion resolves instantly.
  */
 
 const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
+
+export const MODES = ['overview', 'viewport', 'focus'];
 
 export class InspectionCamera {
   constructor({ reducedMotion = false } = {}) {
@@ -22,32 +36,52 @@ export class InspectionCamera {
     this.tx = 0;
     this.ty = 0;
     this.tz = 1;
-    this.windowWidth = 0;
-    this.windowHeight = 0;
+    this.windowWidth = 1;
+    this.windowHeight = 1;
     this.pageWidth = 1280;
     this.pageHeight = 800;
+    this.viewportWidth = 1280;
+    this.viewportHeight = 800;
+    this.safe = { left: 0, right: 0, top: 0, bottom: 0 };
+    this.mode = 'viewport';
     this.reducedMotion = reducedMotion;
     this.frame = null;
     this.duration = 520;
   }
 
-  setContext({ windowWidth, windowHeight, pageWidth, pageHeight }) {
+  setContext({ windowWidth, windowHeight, pageWidth, pageHeight, viewportWidth, viewportHeight, safe, mode }) {
     this.windowWidth = Math.max(1, windowWidth);
     this.windowHeight = Math.max(1, windowHeight);
     if (pageWidth) this.pageWidth = pageWidth;
     if (pageHeight) this.pageHeight = pageHeight;
+    if (viewportWidth) this.viewportWidth = viewportWidth;
+    if (viewportHeight) this.viewportHeight = viewportHeight;
+    if (safe) this.safe = { ...this.safe, ...safe };
+    if (mode) this.mode = mode;
   }
 
   get scale() {
     return this.z;
   }
 
-  /** Page point -> window point. */
+  /** The window minus whatever chrome covers it: the area the user can actually see. */
+  get safeBox() {
+    const left = Math.min(this.windowWidth - 1, Math.max(0, this.safe.left));
+    const right = Math.min(this.windowWidth - left - 1, Math.max(0, this.safe.right));
+    const top = Math.min(this.windowHeight - 1, Math.max(0, this.safe.top));
+    const bottom = Math.min(this.windowHeight - top - 1, Math.max(0, this.safe.bottom));
+    return {
+      left,
+      top,
+      width: this.windowWidth - left - right,
+      height: this.windowHeight - top - bottom,
+    };
+  }
+
   project(point) {
     return { x: point.x * this.z + this.x, y: point.y * this.z + this.y };
   }
 
-  /** Page rect -> window rect. */
   projectRect(rect) {
     return {
       left: rect.x * this.z + this.x,
@@ -57,35 +91,45 @@ export class InspectionCamera {
     };
   }
 
+  /** Inverse mapping, used by hit-testing on the stage. */
+  unproject(point) {
+    return { x: (point.x - this.x) / this.z, y: (point.y - this.y) / this.z };
+  }
+
   clampToPage(target) {
-    const pageWidth = this.pageWidth * target.z;
-    const pageHeight = this.pageHeight * target.z;
-    const margin = 24;
-    const clampAxis = (value, content, windowSize) => {
-      if (content + margin * 2 <= windowSize) return (windowSize - content) / 2;
+    const contentWidth = this.pageWidth * target.z;
+    const contentHeight = this.pageHeight * target.z;
+    const margin = 16;
+    // Keep at least a sliver of the page inside the window on the scrollable axis, and centre
+    // it inside the *safe* box when it fits — never behind the inspector or the rail.
+    const safe = this.safeBox;
+    const axis = (value, content, safeStart, safeSize, windowSize) => {
+      if (content + margin * 2 <= windowSize) {
+        if (content <= safeSize) return safeStart + (safeSize - content) / 2;
+        return Math.max(safeStart + margin, Math.min(safeStart + safeSize - content - margin, value));
+      }
       return Math.min(margin, Math.max(windowSize - content - margin, value));
     };
     return {
-      x: clampAxis(target.x, pageWidth, this.windowWidth),
-      y: clampAxis(target.y, pageHeight, this.windowHeight),
+      x: axis(target.x, contentWidth, safe.left, safe.width, this.windowWidth),
+      y: axis(target.y, contentHeight, safe.top, safe.height, this.windowHeight),
       z: target.z,
     };
   }
 
-  /** Fill the window with the whole page. */
-  fitView() {
-    const z = Math.min(this.windowWidth / this.pageWidth, this.windowHeight / this.pageHeight);
-    return this.clampToPage({
-      z,
-      x: (this.windowWidth - this.pageWidth * z) / 2,
-      y: (this.windowHeight - this.pageHeight * z) / 2,
-    });
+  /** Scale at which the whole document fits the window. */
+  get documentFitScale() {
+    return Math.min(this.windowWidth / this.pageWidth, this.windowHeight / this.pageHeight);
   }
 
-  /** Zoom limits are relative to the fitted page, never to a fixed absolute value. */
+  /** Scale at which the recorded viewport fits the window — the page at real size. */
+  get viewportFitScale() {
+    return Math.min(this.windowWidth / this.viewportWidth, this.windowHeight / this.viewportHeight);
+  }
+
   get zoomBounds() {
-    const fit = this.fitView().z;
-    return { min: Math.max(0.05, fit * 0.5), max: Math.min(8, fit * 6) };
+    const base = this.mode === 'overview' ? this.documentFitScale : this.viewportFitScale;
+    return { min: Math.max(0.05, base * 0.4), max: Math.min(12, base * 8) };
   }
 
   clampZoom(z) {
@@ -93,20 +137,48 @@ export class InspectionCamera {
     return Math.max(min, Math.min(max, z));
   }
 
-  /**
-   * Centre a page rect. zoom is a multiple of the fitted page, so focusing the same element
-   * feels the same whatever the captured page size is.
-   */
-  focusOn(rect, { zoom = 1.6 } = {}) {
-    const z = this.clampZoom(this.fitView().z * zoom);
+  /** Whole document. */
+  overviewTarget() {
+    const z = this.documentFitScale;
     return this.clampToPage({
       z,
-      x: this.windowWidth / 2 - (rect.x + rect.width / 2) * z,
-      y: this.windowHeight / 2 - (rect.y + rect.height / 2) * z,
+      x: (this.windowWidth - this.pageWidth * z) / 2,
+      y: (this.windowHeight - this.pageHeight * z) / 2,
     });
   }
 
-  /** Absolute zoom around a window point, keeping that point stationary. */
+  /** The recorded viewport, top-aligned like a freshly loaded page. */
+  viewportTarget() {
+    const z = this.clampZoom(this.viewportFitScale);
+    return {
+      z,
+      x: (this.windowWidth - this.pageWidth * z) / 2,
+      y: 0,
+    };
+  }
+
+  /**
+   * Frame a page rect so it occupies `fraction` of the safe box on its limiting axis.
+   *
+   * Proportional framing: a 36 px button gets a large zoom, a page-wide container gets a
+   * small one, and neither is forced to a fixed percentage of the stage. The element is
+   * centred inside the safe box, so the inspector never covers it.
+   */
+  focusTarget(rect, { zoom = null, fraction = 0.5, safe = this.safeBox } = {}) {
+    const fitScale = Math.min(
+      (safe.width * fraction) / Math.max(rect.width, 1),
+      (safe.height * fraction) / Math.max(rect.height, 1),
+    );
+    const z = this.clampZoom(zoom ? this.viewportFitScale * zoom : fitScale);
+    const targetX = safe.left + safe.width / 2;
+    const targetY = safe.top + safe.height / 2;
+    return this.clampToPage({
+      z,
+      x: targetX - (rect.x + rect.width / 2) * z,
+      y: targetY - (rect.y + rect.height / 2) * z,
+    });
+  }
+
   zoomAround(nextZoom, windowPoint) {
     const z = this.clampZoom(nextZoom);
     const ratio = z / this.z;
@@ -121,7 +193,6 @@ export class InspectionCamera {
     return this.clampToPage({ z: this.tz, x: this.tx + dx, y: this.ty + dy });
   }
 
-  /** Jump without animating. */
   snapTo(target) {
     this.cancel();
     const clamped = this.clampToPage(target);
@@ -141,7 +212,8 @@ export class InspectionCamera {
   }
 
   isMoving() {
-    return this.x !== this.tx || this.y !== this.ty || this.z !== this.tz;
+    return Math.abs(this.x - this.tx) > 0.01 || Math.abs(this.y - this.ty) > 0.01
+      || Math.abs(this.z - this.tz) > 0.0001;
   }
 
   start(onFrame) {
@@ -167,8 +239,8 @@ export class InspectionCamera {
     this.frame = null;
   }
 
-  /** CSS transform for the page layer. */
+  /** CSS transform for the page layer, which is laid out at pageCss size. */
   get transform() {
-    return `translate3d(${this.x}px, ${this.y}px, 0) scale(${this.z})`;
+    return `translate3d(${this.x.toFixed(2)}px, ${this.y.toFixed(2)}px, 0) scale(${this.z.toFixed(4)})`;
   }
 }
