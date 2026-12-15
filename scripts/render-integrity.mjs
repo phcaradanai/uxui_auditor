@@ -202,15 +202,53 @@ async function expectFailure(name, { fault, stage = 'measure' }) {
   }, state);
 }
 
-await expectFailure('collapsed-stage', {
+/**
+ * Scenario A — recoverable collapse. The production guard must heal it, and the gate must
+ * accept the healed state. This is a positive control for the guard itself.
+ */
+async function expectRecovery(name, { fault }) {
+  await page.evaluate((target) => window.__studio.goToBeat(target), 2);
+  await page.waitForTimeout(1000);
+  await page.evaluate(fault);
+  await page.waitForTimeout(700);            // let the guard and its re-layout run
+  const healed = await evidenceVisibility(page);
+  const stageHeight = await page.evaluate(() => Math.round(document.querySelector('#stage').getBoundingClientRect().height));
+  results.negativeControls[name] = { healed, stageHeight };
+  assert.equal(healed.ok, true, `${name}: the guard must restore a usable stage`);
+  assert.ok(stageHeight >= 300, `${name}: the stage must be usable after recovery, saw ${stageHeight}px`);
+}
+
+/**
+ * Scenario B — persistent collapse. An !important rule defeats the guard's inline min-height,
+ * so the failure survives recovery and the gate must reject it.
+ */
+async function expectPersistentCollapse(name) {
+  await page.evaluate((target) => window.__studio.goToBeat(target), 2);
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = 'hf02-persistent-collapse';
+    style.textContent = '#stage { height: 80px !important; min-height: 80px !important; }';
+    document.head.append(style);
+    window.__studio.layoutDevices();
+  });
+  await page.waitForTimeout(700);
+  const stageHeight = await page.evaluate(() => Math.round(document.querySelector('#stage').getBoundingClientRect().height));
+  const result = await evidenceVisibility(page);
+  results.negativeControls[name] = { stageHeight, result };
+  assert.ok(stageHeight < 120, `${name}: the injected collapse must persist, saw ${stageHeight}px`);
+  assert.equal(result.ok, false, `${name}: the gate must reject a persistent collapse`);
+  await page.evaluate(() => document.querySelector('#hf02-persistent-collapse')?.remove());
+}
+
+await expectRecovery('collapsed-stage-recoverable', {
   fault: () => {
-    // The sticky stage guard keeps the stage tall, so a real collapse must defeat it too.
     const stage = document.querySelector('#stage');
     stage.style.height = '80px';
-    stage.style.minHeight = '80px';
     window.__studio.layoutDevices();
   },
 });
+await expectPersistentCollapse('collapsed-stage-persistent');
 await expectFailure('missing-screenshot', {
   fault: () => { document.querySelector('.device .page-layer img').src = '/api/runs/none/files/none.png'; },
 });
@@ -236,6 +274,22 @@ await expectFailure('occluding-panel', {
 
 // a lens exception must not remove the evidence
 {
+  // fresh session: the previous control removed the lens node
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1600);
+  await page.evaluate((snapshot) => {
+    const studio = window.__studio.state;
+    studio.activeViewportId = snapshot.viewportId;
+    const recorded = (studio.model.viewports.get(snapshot.viewportId)?.findings ?? [])
+      .find(entry => entry.selector === snapshot.selector);
+    if (recorded) window.__studio.activateFinding(recorded, snapshot.viewportId);
+    studio.selectedKey = snapshot.selector;
+    studio.selectedProperty = snapshot.property;
+    studio.focusKey = snapshot.selector;
+    window.__studio.renderAll();
+    window.__studio.startJourney();
+    window.__studio.pause();
+  }, state);
   await page.evaluate(() => window.__studio.goToBeat(3));
   await page.waitForTimeout(1200);
   const before = await evidenceVisibility(page);

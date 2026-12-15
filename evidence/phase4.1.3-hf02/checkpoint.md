@@ -127,3 +127,50 @@ Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in bot
 (the CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
 already exists and is unused), then verify panel and banner rectangles at 1366, 1536, 1600 and
 1920 wide. Before that, restore the HF01 gate: make `collapsed-stage` defeat the guard.
+
+---
+
+## Task B.1 checkpoint — render-integrity gate restored
+
+**Commit:** see `git log -1` after this file. **HF01 harness: GREEN.**
+
+### The two scenarios, measured
+
+| Scenario | Injection | Observed | Verdict |
+| --- | --- | --- | --- |
+| A — recoverable | `#stage.style.height = '80px'` only | the production guard re-tallents the stage (= 300 px) and the evidence is painted again; the gate **accepts** | guard proven to work |
+| B — persistent | `#stage { height: 80px !important; min-height: 80px !important }` (harness-only stylesheet, defeats the guard's inline style) | stage stays < 120 px, evidence invisible; the gate **rejects** | detector proven to work |
+
+The previous red control was the *recoverable* case asserted as a failure — an ineffective fault
+injection, not a broken detector. It is now split into the two independent scenarios above; the
+production guard is untouched.
+
+### Optional-surface verdict — disclosed gap
+
+Task B test **B5** (product level) proves the contract: an injected lens exception leaves the
+evidence painted, is recorded in `state.surfaceErrors`, and leaves no stale lens DOM. The same
+verdict **is not yet wired into `render-integrity.mjs`**: an attempt to add a "required lens
+failed" block interacted badly with the session state left by the preceding `lens-exception`
+control (the lens node had been removed), and I reverted it rather than ship a red gate. This is
+the exact next harness improvement — seed a fresh page inside that block and assert
+`lensRequiredOk === false` together with `evidence.ok === true`.
+
+### Gate results (actual)
+
+| Gate | Result |
+| --- | --- |
+| `node scripts/render-integrity.mjs` | **exit 0** — 7 beats, 7 controls (2 collapse scenarios, missing screenshot, decode failure, hidden layer, zero-sized image, occluding panel, lens-exception survival) |
+| `tests/hf02-taskA.test.mjs` | 5 / 5 |
+| `tests/hf02-taskB.test.mjs` | 6 / 6 |
+| `npm test` | 93 tests, **92 pass**, 1 fail — the permitted `lensOverTarget` (Task D) |
+
+### Files changed in B.1
+
+`scripts/render-integrity.mjs` only (control split; identity seeding from the previous commit).
+
+### Next step (Task C)
+
+Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in both branches — the
+CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
+already exists and is unused — then measure header / stage toolbar / banner / rail / panel / stage
+/ director rectangles at 1366, 1536, 1600 and 1920 wide and assert no intersection with the banner.
