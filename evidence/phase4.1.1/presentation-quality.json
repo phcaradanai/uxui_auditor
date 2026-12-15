@@ -1,0 +1,141 @@
+{
+  "before": {
+    "mode": "viewport",
+    "stage": "1576×764",
+    "devices": [
+      {
+        "viewport": "mobile",
+        "windowCss": "342×741",
+        "effectivePageScale": 0.912,
+        "pageDrawnCss": "342×1784"
+      }
+    ],
+    "element": null,
+    "labels": null,
+    "stageCoverage": 0.21,
+    "unobstructedStageWidth": 1264,
+    "drawerOpen": false
+  },
+  "selected": {
+    "selector": "#card-basic",
+    "property": "border-top-left-radius",
+    "viewport": "mobile",
+    "elementExists": true
+  },
+  "focus": {
+    "mode": "focus",
+    "stage": "1576×764",
+    "devices": [
+      {
+        "viewport": "mobile",
+        "windowCss": "1540×728",
+        "effectivePageScale": 1.985,
+        "pageDrawnCss": "744×3883"
+      }
+    ],
+    "element": {
+      "selector": "#card-basic",
+      "property": "border-top-left-radius",
+      "screenSize": "681×322",
+      "fractionOfWindowWidth": 0.44,
+      "fullyInsideWindow": true,
+      "hiddenUnderInspector": false,
+      "hiddenUnderRail": false,
+      "visibleAreaFraction": 1
+    },
+    "labels": {
+      "count": 1,
+      "clipped": 0
+    },
+    "stageCoverage": 0.93,
+    "unobstructedStageWidth": 1264,
+    "drawerOpen": false
+  },
+  "overview": {
+    "mode": "overview",
+    "stage": "1576×764",
+    "devices": [
+      {
+        "viewport": "mobile",
+        "windowCss": "1540×728",
+        "effectivePageScale": 0.372,
+        "pageDrawnCss": "140×728"
+      }
+    ],
+    "element": {
+      "selector": "#card-basic",
+      "property": "border-top-left-radius",
+      "screenSize": "128×60",
+      "fractionOfWindowWidth": 0.08,
+      "fullyInsideWindow": true,
+      "hiddenUnderInspector": false,
+      "hiddenUnderRail": false,
+      "visibleAreaFraction": 1
+    },
+    "labels": {
+      "count": 1,
+      "clipped": 0
+    },
+    "stageCoverage": 0.93,
+    "unobstructedStageWidth": 1264,
+    "drawerOpen": false
+  },
+  "viewportMode": {
+    "mode": "viewport",
+    "stage": "1576×764",
+    "devices": [
+      {
+        "viewport": "mobile",
+        "windowCss": "336×728",
+        "effectivePageScale": 0.897,
+        "pageDrawnCss": "336×1754"
+      }
+    ],
+    "element": {
+      "selector": "#card-basic",
+      "property": "border-top-left-radius",
+      "screenSize": "308×145",
+      "fractionOfWindowWidth": 0.91,
+      "fullyInsideWindow": true,
+      "hiddenUnderInspector": false,
+      "hiddenUnderRail": false,
+      "visibleAreaFraction": 1
+    },
+    "labels": {
+      "count": 1,
+      "clipped": 0
+    },
+    "stageCoverage": 0.2,
+    "unobstructedStageWidth": 1264,
+    "drawerOpen": false
+  },
+  "buttonFocus": {
+    "mode": "focus",
+    "stage": "1576×764",
+    "devices": [
+      {
+        "viewport": "mobile",
+        "windowCss": "1540×728",
+        "effectivePageScale": 2.879,
+        "pageDrawnCss": "1080×5632"
+      }
+    ],
+    "element": {
+      "selector": "#basic-cta",
+      "property": "height",
+      "screenSize": "867×104",
+      "fractionOfWindowWidth": 0.56,
+      "fullyInsideWindow": true,
+      "hiddenUnderInspector": false,
+      "hiddenUnderRail": false,
+      "visibleAreaFraction": 1
+    },
+    "labels": {
+      "count": 1,
+      "clipped": 0
+    },
+    "stageCoverage": 0.93,
+    "unobstructedStageWidth": 1264,
+    "drawerOpen": false
+  }
+}

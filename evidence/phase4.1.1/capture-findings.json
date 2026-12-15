@@ -1,0 +1,121 @@
+{
+  "runId": "f965b617-f1ec-4ffe-8390-be84c9c13180",
+  "viewportInfo": [
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "cssWidth": 375,
+      "cssHeight": 812
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet",
+      "cssWidth": 768,
+      "cssHeight": 1024
+    },
+    {
+      "id": "desktop",
+      "label": "Desktop",
+      "cssWidth": 1280,
+      "cssHeight": 800
+    }
+  ],
+  "shots": [
+    {
+      "viewport": "mobile",
+      "cssViewport": "375×812",
+      "pngPixels": "375×1956",
+      "dpr": 1,
+      "documentRatio": 2.4088669950738915
+    },
+    {
+      "viewport": "tablet",
+      "cssViewport": "768×1024",
+      "pngPixels": "768×1920",
+      "dpr": 1,
+      "documentRatio": 1.875
+    },
+    {
+      "viewport": "desktop",
+      "cssViewport": "1280×800",
+      "pngPixels": "1280×1160",
+      "dpr": 1,
+      "documentRatio": 1.45
+    }
+  ],
+  "golden": {
+    "viewport": "mobile",
+    "selector": "#card-basic",
+    "property": "border-top-left-radius",
+    "expected": {
+      "value": 12,
+      "unit": "px",
+      "tolerance": 0,
+      "source": "user-confirmed"
+    },
+    "actual": {
+      "value": 10,
+      "unit": "px"
+    },
+    "evidence": {
+      "elementRect": {
+        "x": 16,
+        "y": 313,
+        "width": 343,
+        "height": 162
+      },
+      "documentRect": {
+        "x": 16,
+        "y": 313,
+        "width": 343,
+        "height": 162
+      },
+      "documentSize": {
+        "width": 375,
+        "height": 1956
+      }
+    },
+    "cause": {
+      "text": "border-radius: var(--radius-card);",
+      "property": "border-radius",
+      "value": "var(--radius-card)",
+      "resolvedValue": "10px",
+      "important": false,
+      "origin": "author",
+      "layer": "base",
+      "media": [],
+      "selector": ".card",
+      "specificity": [
+        0,
+        1,
+        0
+      ],
+      "file": "/workshop.css",
+      "line": 90,
+      "column": 5,
+      "rangeKnown": true,
+      "inline": false,
+      "embedded": false,
+      "varChain": [
+        "--radius-card"
+      ]
+    }
+  },
+  "presentation": {
+    "devices": [
+      {
+        "viewport": "mobile",
+        "deviceWindowCssPx": "151×787",
+        "pageCssPx": "375×1956",
+        "cameraScale": 0.402,
+        "renderedPageCssPx": "151×787",
+        "imageNaturalPx": "375×1956",
+        "imageDrawnCssPx": "61×316"
+      }
+    ],
+    "stageCssPx": "1308×809",
+    "inspectorOverlapPx": 0,
+    "selected": null,
+    "overlayLabels": []
+  }
+}
