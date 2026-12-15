@@ -29,6 +29,8 @@ const state = {
   timer: null,
   selectedKey: null,
   selectedProperty: null,
+  /** { id, viewportId } of the recorded finding this inspection session is about. */
+  activeFinding: null,
   activeViewportId: null,
   focusKey: null,
   view: 'focus',
@@ -258,9 +260,22 @@ function ingest(event, model) {
   }
 }
 
+/** Record the event index of every finding, for chronological availability checks. */
+function annotateFindingIndices(model) {
+  state.events.forEach((event, index) => {
+    if (event.type !== 'finding.recorded') return;
+    const payload = event.payload ?? {};
+    const viewportId = event.viewportId ?? payload.viewportId;
+    const viewport = model.viewports.get(viewportId);
+    const finding = viewport?.findings?.find(entry => entry.id === payload.id);
+    if (finding) finding.eventIndex = index;
+  });
+}
+
 function rebuildModel() {
   const model = emptyModel();
   for (const event of state.events) ingest(event, model);
+  annotateFindingIndices(model);
   state.model = model;
   state.steps = buildSteps(state.events);
   const active = state.activeViewportId;
@@ -456,13 +471,24 @@ function tick() {
 
 /** The recorded finding that matches the current selection, with its element and cause. */
 function currentFinding() {
-  const viewport = activeViewport();
-  if (!viewport || !state.selectedKey) return null;
-  const findings = (viewport.findings ?? []);
-  return findings.find(entry => entry.selector === state.selectedKey
-    && entry.property === state.selectedProperty)
-    ?? findings.find(entry => entry.selector === state.selectedKey)
-    ?? null;
+  // Identity is explicit (state.activeFinding), so changing the camera, the beat, the
+  // presentation mode or the inspector layout cannot invalidate the finding.
+  const active = state.activeFinding;
+  if (!active?.id) return null;
+  const viewport = state.model.viewports.get(active.viewportId) ?? activeViewport();
+  const finding = viewport?.findings?.find(entry => entry.id === active.id) ?? null;
+  if (!finding) return null;
+  // Chronological availability: before its recorded event, nothing may be claimed.
+  if (typeof finding.eventIndex === 'number' && finding.eventIndex > playhead()) return null;
+  const element = viewport.elements.get(finding.selector) ?? null;
+  return { ...finding, viewportId: viewport.id, element };
+}
+
+/** Bind the session to a recorded finding. */
+function activateFinding(finding, viewportId) {
+  if (!finding?.id) return false;
+  state.activeFinding = { id: finding.id, viewportId: viewportId ?? state.activeViewportId };
+  return true;
 }
 
 /** Build the beats for a finding from recorded evidence only. */
@@ -493,6 +519,12 @@ function stopJourney({ keepBeats = true } = {}) {
 
 /** Start (or restart) the seven-beat journey for the selected finding. */
 function startJourney() {
+  // A guided session is always about a recorded finding; bind one if the selection did not.
+  if (!currentFinding() && state.selectedKey) {
+    const viewport = activeViewport();
+    const candidate = viewport?.findings?.find(entry => entry.selector === state.selectedKey);
+    if (candidate) activateFinding(candidate, viewport.id);
+  }
   const finding = currentFinding();
   if (!finding) return false;
   const beats = beatsFor(finding);
@@ -1626,6 +1658,7 @@ function renderFindings() {
       state.selectedProperty = finding.property;
       state.activeViewportId = finding.viewportId;
       state.focusKey = finding.selector;
+      activateFinding(finding, finding.viewportId);
       state.autoFollow = false;
       state.stepFocus = false;
       pause();
@@ -2030,7 +2063,7 @@ function renderCause(cause, check) {
       <span>${entry.line === null ? 'inline' : `:${entry.line}`}</span>
     </div>`).join('');
   const affected = (cause.affected ?? []).map(entry => `
-    <button type="button" data-cfp="${escapeHtml(entry.viewportId)}" data-cfk="${escapeHtml(entry.elementKey)}" data-cfsel="${escapeHtml(selectorForElementKey(state.model.viewports.get(entry.viewportId), entry.elementKey) ?? '')}" data-cfprop="${escapeHtml(entry.property)}">
+    <button type="button" data-cfp="${escapeHtml(entry.viewportId)}" data-cfk="${escapeHtml(entry.elementKey)}" data-cfsel="${escapeHtml(selectorForElementKey(state.model.viewports.get(entry.viewportId), entry.elementKey) ?? '')}" data-cfprop="${escapeHtml(entry.property)}" data-cffid="${escapeHtml(entry.findingId)}">
       <span class="cause__vp">${escapeHtml(state.model.viewports.get(entry.viewportId)?.label ?? entry.viewportId)}</span>
       <span class="cause__sel">${escapeHtml(entry.selector)}</span>
       <span class="cause__val">${escapeHtml(String(entry.measured))}</span>
@@ -2305,6 +2338,7 @@ async function loadRun(runId, { recorded = false, openFindings = false } = {}) {
   state.selectedKey = null;
   state.selectedProperty = null;
   state.focusKey = null;
+  state.activeFinding = null;
   state.runState = 'running';
   state.problem = null;
   for (const [id, rig] of rigs) { rig.device.remove(); rigs.delete(id); cameras.delete(id); }
@@ -2601,6 +2635,6 @@ async function boot() {
 }
 
 // Exposed for automated verification and for the acceptance capture script.
-window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat, renderStepRail };
+window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat, renderStepRail, currentFinding, activateFinding };
 
 boot();

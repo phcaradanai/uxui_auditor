@@ -387,17 +387,36 @@ test('4.1.2: no evidence is shown before it was recorded', { timeout: 240_000 },
       assert.equal(early.beats, null, 'no beats exist before the finding is reached');
       assert.ok(early.index < early.findingEvent);
 
-      // Once the finding is recorded, the journey is available.
-      const later = await page.evaluate(() => {
-        const state = window.__studio.state;
+      // Task A (HF02): identity is explicit and availability is chronological. Selecting the
+      // finding while the playhead sits before its recorded event must not choreograph it.
+      const tooEarly = await page.evaluate(() => {
+        const studio = window.__studio;
+        const state = studio.state;
         const finding = state.report.findings.find(entry => entry.selector === '#card-basic');
+        studio.activateFinding(finding, finding.viewportId);
         state.activeViewportId = finding.viewportId;
         state.selectedKey = finding.selector;
         state.selectedProperty = finding.property;
-        window.__studio.renderAll();
-        return window.__studio.startJourney();
+        studio.renderAll();
+        return {
+          recorded: studio.currentFinding(),
+          started: studio.startJourney(),
+          beats: state.beats,
+        };
       });
-      assert.equal(later, true, 'the journey is available from recorded evidence');
+      assert.equal(tooEarly.recorded, null, 'a finding may not be claimed before its event');
+      assert.equal(tooEarly.started, false, 'the journey must refuse to choreograph it');
+      assert.equal(tooEarly.beats, null, 'and no beats are produced');
+
+      // Once the playhead passes the recorded event, the journey is available.
+      const later = await page.evaluate((index) => {
+        const studio = window.__studio;
+        studio.seek(Math.min(studio.state.events.length - 1, index + 4));
+        const finding = studio.currentFinding();
+        return { finding: Boolean(finding), started: studio.startJourney() };
+      }, early.findingEvent);
+      assert.equal(later.finding, true, 'the recorded finding resolves after its event');
+      assert.equal(later.started, true, 'the journey is available from recorded evidence');
       await page.evaluate(() => window.__studio.pause());
     } finally {
       await browser.close();
