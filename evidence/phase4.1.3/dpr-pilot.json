@@ -1,0 +1,60 @@
+{
+  "dpr1": {
+    "mediaQueries": {
+      "narrow": true,
+      "wide": false
+    },
+    "cardRect": {
+      "x": 16,
+      "y": 313,
+      "width": 343,
+      "height": 162
+    },
+    "radii": [
+      "10px",
+      "10px"
+    ],
+    "fontSize": "15px",
+    "devicePixelRatio": 1,
+    "documentHeight": 1956,
+    "pngBytes": 48998,
+    "captureMs": 512,
+    "pixelSize": "375×1956"
+  },
+  "dpr2": {
+    "mediaQueries": {
+      "narrow": true,
+      "wide": false
+    },
+    "cardRect": {
+      "x": 16,
+      "y": 313,
+      "width": 343,
+      "height": 162
+    },
+    "radii": [
+      "10px",
+      "10px"
+    ],
+    "fontSize": "15px",
+    "devicePixelRatio": 2,
+    "documentHeight": 1956,
+    "pngBytes": 155390,
+    "captureMs": 576,
+    "pixelSize": "750×3912"
+  },
+  "equivalence": {
+    "sameMediaQueries": true,
+    "sameGeometry": true,
+    "sameRadii": true,
+    "sameFontSize": true,
+    "sameDocumentHeight": true
+  },
+  "benchmark": {
+    "focusMagnification": 2,
+    "dpr1SourcePxPerScreenPx": 0.5,
+    "dpr2SourcePxPerScreenPx": 1,
+    "bytesRatio": 3.17,
+    "captureTimeRatio": 1.13
+  }
+}

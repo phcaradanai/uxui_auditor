@@ -61,7 +61,7 @@ for (const id of [
   'progress-fill', 'progress-label', 'speed', 'view-focus', 'view-compare',
   'coverage-statement', 'stage-id', 'stage-sub', 'step-rail', 'btn-fit', 'btn-zoom-in',
   'btn-zoom-out', 'btn-focus-element', 'btn-reset-view', 'btn-drawer', 'left-rail', 'btn-rail',
-  'diagnosis', 'stage-readout', 'journey-history',
+  'diagnosis', 'stage-readout', 'journey-history', 'inspection-lens', 'lens-leader', 'beat-banner',
 ]) {
   nodes[id] = document.getElementById(id);
 }
@@ -527,12 +527,14 @@ function runBeat() {
 }
 
 /** Apply one beat: presentation only, never evidence. */
+/** Apply one beat: presentation only, never evidence. */
 function applyBeat(beat) {
   switch (beat.kind) {
     case 'observe': {
       state.showOverlay = false;
       state.presentation = 'viewport';
       syncPresentation();
+      closeDrawer();
       layoutDevices();
       for (const [id, rig] of rigs) {
         if (rig.device.hidden) continue;
@@ -547,21 +549,43 @@ function applyBeat(beat) {
       state.showOverlay = false;
       state.presentation = 'focus';
       syncPresentation();
+      closeDrawer();
       layoutDevices();
       focusSelection();
       break;
     }
-    default: {
+    case 'measure':
+    case 'compare': {
       state.showOverlay = true;
       state.presentation = 'focus';
       syncPresentation();
+      closeDrawer();
       layoutDevices();
-      if (beat.kind === 'measure') focusSelection();
+      if (beat.kind === 'measure' || state.beat === 2) focusSelection();
       break;
     }
+    case 'diagnose':
+    case 'verify':
+    case 'continue': {
+      state.showOverlay = true;
+      state.presentation = 'focus';
+      syncPresentation();
+      openDrawer();
+      layoutDevices();
+      focusSelection();
+      break;
+    }
+    default:
+      break;
   }
   renderAll();
   renderStepRail();
+}
+
+function closeDrawer() {
+  if (document.body.dataset.drawer === 'closed') return;
+  document.body.dataset.drawer = 'closed';
+  nodes['btn-drawer']?.setAttribute('aria-pressed', 'false');
 }
 
 function finishJourney() {
@@ -817,7 +841,7 @@ function animateCamera(viewportId, target, onDone) {
 function settleOverlays(viewportId) {
   const camera = cameraFor(viewportId);
   setTimeout(() => {
-    if (!camera.isMoving()) applyCamera(viewportId);
+    if (!camera.isMoving()) { applyCamera(viewportId); renderLens(); }
   }, camera.duration + 60);
 }
 
@@ -1037,6 +1061,19 @@ function setPresentation(mode, { animate = true } = {}) {
 }
 
 /** The stage readout: the evidence, large, while measuring and comparing. */
+/** The unobstructed stage band, in stage pixels. */
+function safeBand() {
+  const stage = nodes.stage.getBoundingClientRect();
+  const insets = chromeInsets(stage);
+  return {
+    left: insets.left + 16,
+    right: stage.width - (stage.width - insets.right) + 16,
+    top: 16,
+    bottom: stage.height - 16,
+    width: Math.max(120, insets.right - insets.left - 32),
+  };
+}
+
 function renderReadout() {
   const host = nodes['stage-readout'];
   if (!host) return;
@@ -1052,6 +1089,10 @@ function renderReadout() {
   const showCompare = beat ? ['compare', 'diagnose', 'verify'].includes(beat.kind) : true;
   host.hidden = false;
   host.dataset.beat = beat?.kind ?? 'manual';
+  // Keep the readout inside the band the panels do not cover.
+  const band = safeBand();
+  host.style.left = `${Math.round(band.left)}px`;
+  host.style.maxWidth = `${Math.round(Math.min(300, band.width * 0.4))}px`;
   host.innerHTML = `
     <span class="readout__component">${escapeHtml(finding.component ?? finding.componentId ?? '')}</span>
     <span class="readout__property">${escapeHtml(finding.property)}</span>
@@ -1077,6 +1118,147 @@ function renderHistory() {
     <span class="history__item" data-status="${escapeHtml(entry.status)}">
       ${escapeHtml(entry.component ?? '')} · ${escapeHtml(entry.property)}
     </span>`).join('');
+}
+
+/**
+ * Inspection Lens.
+ *
+ * A property-specific explanation card that sits beside the measured geometry and is anchored
+ * to it with a leader. It never replaces the screenshot: it is a *derived illustration* drawn
+ * from the recorded CSS values, and it says so.
+ *
+ * Three states, deliberately different:
+ *   measure — the measured curve only, the measured value only.
+ *   compare — measured curve vs expected curve at one shared scale, both values, the signed
+ *             deviation, and an explicit mismatch/success status.
+ *   verify  — no geometry at all: the recorded counterfactual numbers, its outcome and scope.
+ */
+const LENS_SCALE = 4.2;           // lens px per CSS px of radius
+const LENS_BOX = 132;            // svg box
+
+function arcPath(radius, box) {
+  const r = Math.max(6, Math.min(box - 4, radius * LENS_SCALE));
+  return {
+    path: `M ${box - 0.5} ${box - r} A ${r} ${r} 0 0 0 ${box - r} ${box - 0.5}`,
+    radius: r,
+  };
+}
+
+function renderLens() {
+  const host = nodes['inspection-lens'];
+  const leader = nodes['lens-leader'];
+  if (!host) return;
+  const finding = currentFinding();
+  const beat = state.beats?.[state.beat];
+  const kind = beat?.kind ?? (finding ? 'measure' : null);
+  const lensKinds = ['measure', 'compare', 'diagnose', 'verify'];
+  if (!finding || !lensKinds.includes(kind) || !String(finding.property).includes('radius')) {
+    host.hidden = true;
+    if (leader) leader.innerHTML = '';
+    return;
+  }
+  const viewport = activeViewport();
+  const element = viewport?.elements.get(finding.selector);
+  const rig = rigFor(viewport?.id);
+  if (!element?.rect || !rig) { host.hidden = true; return; }
+
+  const counterfactual = causeForSelected()?.counterfactual ?? null;
+  const measured = Number(finding.actual?.value);
+  const expected = Number(finding.expected?.value ?? finding.expected);
+  const unit = finding.actual?.unit ?? 'px';
+  const delta = Number.isFinite(measured) && Number.isFinite(expected) ? measured - expected : null;
+  const showCompare = kind !== 'measure';
+
+  const measuredArc = arcPath(Number.isFinite(measured) ? measured : 0, LENS_BOX);
+  const expectedArc = arcPath(Number.isFinite(expected) ? expected : 0, LENS_BOX);
+
+  const art = showCompare && kind !== 'verify'
+    ? `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
+           aria-label="Measured and expected corner curves at one shared scale">
+         <path class="lens__arc lens__arc--expected" d="${expectedArc.path}"/>
+         <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
+         <line class="lens__axis" x1="0" y1="${LENS_BOX - 0.5}" x2="${LENS_BOX}" y2="${LENS_BOX - 0.5}"/>
+         <line class="lens__axis" x1="${LENS_BOX - 0.5}" y1="0" x2="${LENS_BOX - 0.5}" y2="${LENS_BOX}"/>
+       </svg>`
+    : `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
+           aria-label="Measured corner curve">
+         <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
+         <line class="lens__axis" x1="0" y1="${LENS_BOX - 0.5}" x2="${LENS_BOX}" y2="${LENS_BOX - 0.5}"/>
+         <line class="lens__axis" x1="${LENS_BOX - 0.5}" y1="0" x2="${LENS_BOX - 0.5}" y2="${LENS_BOX}"/>
+       </svg>`;
+
+  const values = kind === 'verify'
+    ? `<div class="lens__row"><span>before</span><b data-tone="measured">${escapeHtml(String(counterfactual?.before ?? ''))}</b></div>
+       <div class="lens__row"><span>after</span><b data-tone="expected">${escapeHtml(String(counterfactual?.after ?? ''))}</b></div>`
+    : `<div class="lens__row"><span>measured</span><b data-tone="measured">${escapeHtml(String(measured))} ${escapeHtml(unit)}</b></div>
+       ${showCompare ? `<div class="lens__row"><span>expected</span><b data-tone="expected">${escapeHtml(String(expected))} ${escapeHtml(unit)}</b></div>` : ''}`;
+
+  const status = kind === 'verify'
+    ? `<span class="lens__status" data-status="verified">verified by counterfactual</span>`
+    : showCompare && delta !== null
+      ? `<span class="lens__status" data-status="${delta === 0 ? 'ok' : 'mismatch'}">${
+        delta === 0 ? 'matches the rule' : `mismatch ${delta > 0 ? '+' : ''}${delta} ${escapeHtml(unit)}`}</span>`
+      : `<span class="lens__status" data-status="measured">measured — rule not compared yet</span>`;
+
+  const caption = showCompare
+    ? (kind === 'verify'
+      ? 'Recorded counterfactual — one declaration re-measured in an isolated context.'
+      : 'Illustration derived from the CSS values — not a screenshot of a corrected page.')
+    : 'Measured corner, drawn to scale.';
+
+  host.hidden = false;
+  host.dataset.state = kind;
+  host.dataset.status = delta !== null && delta !== 0 ? 'mismatch' : 'ok';
+  host.innerHTML = `
+    <div class="lens__head">
+      <span class="lens__title">Inspection Lens</span>
+      <span class="lens__prop">${escapeHtml(finding.property)}</span>
+    </div>
+    ${art}
+    <div class="lens__values">${values}</div>
+    ${status}
+    <p class="lens__caption">${escapeHtml(caption)}</p>`;
+
+  // Anchor: place the card beside the measured corner, inside the unobstructed band.
+  const stage = nodes.stage.getBoundingClientRect();
+  const win = rig.window.getBoundingClientRect();
+  const camera = cameraFor(viewport.id);
+  const projected = camera.projectRect(element.rect);
+  const corner = { x: win.left - stage.left + projected.left, y: win.top - stage.top + projected.top };
+  const band = safeBand();
+  const cardWidth = host.offsetWidth || 250;
+  const cardHeight = host.offsetHeight || 260;
+  const target = {
+    left: win.left - stage.left + projected.left,
+    top: win.top - stage.top + projected.top,
+    right: win.left - stage.left + projected.left + projected.width,
+    bottom: win.top - stage.top + projected.top + projected.height,
+  };
+  // Choose the side with the most room and no overlap with the element itself.
+  const candidates = [
+    { left: target.right + 28, top: corner.y - 40 },
+    { left: target.left - cardWidth - 28, top: corner.y - 40 },
+    { left: corner.x + 96, top: target.bottom + 24 },
+    { left: corner.x + 96, top: target.top - cardHeight - 24 },
+  ].map((position) => ({
+    left: Math.max(band.left, Math.min(stage.width - cardWidth - 16, position.left)),
+    top: Math.max(band.top, Math.min(stage.height - cardHeight - 16, position.top)),
+  }));
+  const clashes = (position) => position.left < target.right && position.left + cardWidth > target.left
+    && position.top < target.bottom && position.top + cardHeight > target.top;
+  const placement = candidates.find(position => !clashes(position)) ?? candidates[0];
+  const left = placement.left;
+  const top = placement.top;
+  const preferRight = left > corner.x;
+  host.style.left = `${Math.round(left)}px`;
+  host.style.top = `${Math.round(top)}px`;
+
+  if (leader) {
+    const startX = preferRight ? left : left + cardWidth;
+    const startY = top + 34;
+    leader.innerHTML = `<line x1="${Math.round(startX)}" y1="${Math.round(startY)}"
+      x2="${Math.round(corner.x)}" y2="${Math.round(corner.y)}"/>`;
+  }
 }
 
 function renderStage() {
@@ -1994,7 +2176,8 @@ function renderStepRail() {
       button.dataset.state = index === state.beat ? 'current' : index < state.beat ? 'done' : 'pending';
       button.dataset.beat = beat.kind;
       button.title = beat.detail || beat.title;
-      button.innerHTML = `<span class="step__name">${escapeHtml(beat.kind)}</span>
+      const number = String(index + 1).padStart(2, '0');
+      button.innerHTML = `<span class="step__name">${escapeHtml(number)} · ${escapeHtml(beat.kind)}</span>
         <span class="step__detail">${escapeHtml(beat.title)}</span>`;
       button.addEventListener('click', () => {
         pause();
@@ -2032,6 +2215,26 @@ function renderStepRail() {
   });
 }
 
+/** The current beat, named and explained above the stage. */
+function renderBanner() {
+  const host = nodes['beat-banner'];
+  if (!host) return;
+  const beats = state.beats;
+  const beat = beats?.[state.beat];
+  if (!beat) {
+    host.hidden = true;
+    host.innerHTML = '';
+    return;
+  }
+  host.hidden = false;
+  host.dataset.beat = beat.kind;
+  host.innerHTML = `
+    <span class="banner__index">${state.beat + 1} / ${beats.length}</span>
+    <span class="banner__kind">${escapeHtml(beat.kind)}</span>
+    <span class="banner__title">${escapeHtml(beat.title)}</span>
+    <span class="banner__detail">${escapeHtml(beat.detail ?? '')}</span>`;
+}
+
 function renderDetails() {
   nodes['details-panel'].hidden = !state.detailsOpen;
   nodes['btn-details'].setAttribute('aria-expanded', String(state.detailsOpen));
@@ -2054,6 +2257,8 @@ function renderDetails() {
 
 function renderAll() {
   renderReadout();
+  renderLens();
+  renderBanner();
   renderHistory();
   if (state.ticksFor !== state.events.length) {
     state.ticksFor = state.events.length;
