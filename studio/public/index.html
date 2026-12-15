@@ -6,115 +6,143 @@
   <title>Living Inspection Studio</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body data-mode="idle" data-view="focus">
-  <header class="chrome" role="banner">
-    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-    <h1 class="chrome__title">UX/UI AUDITOR <span>— INSPECTION STUDIO</span></h1>
-    <div class="chrome__right">
+<body data-mode="idle" data-view="focus" data-drawer="open" data-rail="open">
+  <header class="topbar" role="banner">
+    <div class="topbar__brand">
+      <span class="topbar__mark" aria-hidden="true"></span>
+      <span class="topbar__name">Inspection Studio</span>
+    </div>
+
+    <div class="topbar__run">
       <span class="mode" id="mode-badge" data-mode="idle" role="status" aria-live="polite">IDLE</span>
+      <div class="runbar" id="progress" data-state="idle" aria-label="Run progress">
+        <div class="runbar__track"><div class="runbar__fill" id="progress-fill"></div></div>
+        <span class="runbar__label" id="progress-label">idle</span>
+      </div>
+    </div>
+
+    <div class="topbar__actions">
       <div class="segmented" role="group" aria-label="Inspection view">
         <button type="button" id="view-focus" aria-pressed="true">Focus</button>
         <button type="button" id="view-compare" aria-pressed="false">Compare</button>
       </div>
       <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
-      <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Details</button>
+      <button class="ghost" id="btn-rail" type="button" aria-pressed="true" title="Toggle inspection rail (Tab)">Rail</button>
+      <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Evidence</button>
     </div>
   </header>
 
-  <main class="shell" role="main">
-    <aside class="panel panel--left" aria-label="Fixtures, viewports and findings">
-      <section class="block">
-        <h2 class="panel__title">Fixture</h2>
-        <ul class="fixture-list" id="fixture-list"></ul>
-      </section>
+  <main class="workspace" role="main">
+    <aside class="rail" id="left-rail" aria-label="Inspection rail">
+      <nav class="rail__tabs" role="tablist" aria-label="Rail sections">
+        <button type="button" role="tab" data-tab="run" aria-selected="true">Run</button>
+        <button type="button" role="tab" data-tab="inspect" aria-selected="false">Inspect</button>
+      </nav>
 
-      <section class="block">
-        <h2 class="panel__title">Viewports</h2>
-        <div class="viewports" id="viewport-config"></div>
-        <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
-        <p class="hint" id="run-hint">Select at least one viewport.</p>
-      </section>
+      <div class="rail__body">
+        <section class="rail__panel" data-panel="run" role="tabpanel">
+          <div class="field-group">
+            <p class="field-label">Fixture</p>
+            <ul class="fixture-list" id="fixture-list"></ul>
+          </div>
+          <div class="field-group">
+            <p class="field-label">Viewports</p>
+            <div class="viewports" id="viewport-config"></div>
+          </div>
+          <button class="primary" id="btn-run" type="button" disabled>Run audit</button>
+          <p class="hint" id="run-hint">Select at least one viewport.</p>
+          <div class="field-group">
+            <p class="field-label">Recorded runs</p>
+            <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
+          </div>
+        </section>
 
-      <section class="block">
-        <h2 class="panel__title">Components</h2>
-        <div class="components" id="component-list"><p class="empty">Run an audit to see components.</p></div>
-        <p class="hint" id="coverage-statement"></p>
-      </section>
 
-      <section class="block block--chapters">
-        <h2 class="panel__title">Chapters</h2>
-        <div class="chapters" id="chapter-list"><p class="empty">No recording yet.</p></div>
-      </section>
 
-      <section class="block block--findings">
-        <h2 class="panel__title">Findings</h2>
-        <div class="findings" id="finding-list"><p class="empty">No run yet.</p></div>
-      </section>
-
-      <section class="block block--runs">
-        <h2 class="panel__title">Recorded runs</h2>
-        <ul class="run-list" id="run-list"><li class="empty">No runs recorded yet</li></ul>
-      </section>
+        <section class="rail__panel rail__panel--inspect" data-panel="inspect" role="tabpanel" hidden>
+          <div class="inspect-section">
+            <p class="field-label">Components</p>
+            <div class="components" id="component-list"><p class="empty">Run an audit to see components.</p></div>
+            <p class="hint" id="coverage-statement"></p>
+          </div>
+          <div class="inspect-section inspect-section--findings">
+            <p class="field-label">Findings</p>
+            <div class="findings" id="finding-list"><p class="empty">No run yet.</p></div>
+          </div>
+          <div class="inspect-section inspect-section--chapters">
+            <p class="field-label">Chapters</p>
+            <div class="chapters" id="chapter-list"><p class="empty">No recording yet.</p></div>
+          </div>
+        </section>
+      </div>
     </aside>
 
     <section class="stage-wrap" aria-label="Inspected interface">
       <div class="stage-head">
         <span class="stage-head__id" id="stage-id">NO AUDIT</span>
         <span class="stage-head__sub" id="stage-sub">Nothing has been inspected yet</span>
+        <div class="stage-hud" aria-label="Camera">
+          <button class="hud" id="btn-fit" type="button" title="Fit page (F)" aria-label="Fit page">Fit</button>
+          <button class="hud" id="btn-zoom-out" type="button" title="Zoom out (-)" aria-label="Zoom out">-</button>
+          <button class="hud" id="btn-zoom-in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button class="hud" id="btn-focus-element" type="button" title="Focus selected element (E)" aria-label="Focus selected element">Focus</button>
+          <button class="hud" id="btn-reset-view" type="button" title="Reset camera (0)" aria-label="Reset camera">Reset</button>
+        </div>
+        <div class="vp-chips" id="viewport-progress" aria-label="Viewports"></div>
       </div>
+
       <div class="stage" id="stage">
         <div class="devices" id="devices"></div>
         <div class="stage-empty" id="stage-empty">
           <p class="stage-empty__title">Nothing inspected yet</p>
-          <p class="stage-empty__body">Choose a fixture and viewports, then run an audit. The Studio drives
-            a real Chromium session at each width and shows you the pages it actually rendered.</p>
+          <p class="stage-empty__body">Choose a fixture and viewports, then run an audit. The Studio
+            drives a real Chromium session at each width and shows you the pages it actually rendered.</p>
         </div>
         <div class="stage-note" id="stage-note" hidden></div>
+        <div class="stage-caption" id="caption" aria-live="polite"></div>
+
+        
       </div>
-      <div class="caption" id="caption" aria-live="polite"></div>
     </section>
 
-    <aside class="panel panel--right" aria-label="Inspector">
-      <h2 class="panel__title">Inspector</h2>
+    <aside class="drawer" id="diagnosis" aria-label="Diagnosis">
+      <header class="drawer__head">
+        <span class="drawer__title">Diagnosis</span>
+        <button class="drawer__close" id="btn-drawer" type="button" aria-label="Toggle diagnosis panel" title="Toggle panel ([)">◧</button>
+      </header>
       <div id="inspector" class="inspector">
         <p class="empty">No element selected.</p>
       </div>
     </aside>
   </main>
 
-  <footer class="timeline" role="contentinfo">
-    <div class="timeline__top">
-      <div class="vp-chips" id="viewport-progress" aria-label="Per-viewport progress"></div>
-      <div class="progress" id="progress" data-state="idle">
-        <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
-        <span class="progress__label" id="progress-label">idle</span>
-      </div>
-    </div>
-    <div class="rail-wrap">
-      <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
-           aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+  <footer class="director" role="contentinfo">
+    <div class="director__steps" id="step-rail" aria-label="Inspection steps"></div>
+    <div class="director__controls">
       <div class="transport">
         <button class="icon" id="btn-chapter-prev" type="button" title="Previous chapter" aria-label="Previous chapter">«</button>
-        <button class="icon" id="btn-prev" type="button" title="Previous event" aria-label="Previous event">◀</button>
+        <button class="icon" id="btn-prev" type="button" title="Previous step" aria-label="Previous step">◀</button>
         <button class="icon icon--play" id="btn-play" type="button" title="Play recorded run" aria-label="Play recorded run">▶</button>
-        <button class="icon" id="btn-next" type="button" title="Next event" aria-label="Next event">▶|</button>
+        <button class="icon" id="btn-next" type="button" title="Next step" aria-label="Next step">▶</button>
         <button class="icon" id="btn-chapter-next" type="button" title="Next chapter" aria-label="Next chapter">»</button>
-        <label class="speed">Speed
-          <select id="speed">
-            <option value="0.5">0.5×</option>
-            <option value="1" selected>1×</option>
-            <option value="2">2×</option>
-            <option value="4">4×</option>
-          </select>
-        </label>
-        <span class="transport__pos" id="transport-pos">0 / 0</span>
       </div>
+      <label class="speed">Speed
+        <select id="speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <div class="rail" id="rail" tabindex="0" role="slider" aria-label="Execution timeline"
+           aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <span class="transport__pos" id="transport-pos">0 / 0</span>
     </div>
   </footer>
 
-  <section class="details" id="details-panel" hidden aria-label="Technical details">
+  <section class="details" id="details-panel" hidden aria-label="Raw evidence">
     <div class="details__head">
-      <h2>Run details</h2>
+      <h2>Raw evidence</h2>
       <button class="ghost" id="btn-details-close" type="button">Close</button>
     </div>
     <div class="details__grid">
