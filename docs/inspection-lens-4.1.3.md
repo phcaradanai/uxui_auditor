@@ -2,6 +2,12 @@
 
 **Status: ENGINEERING VERIFIED · VISUAL EVIDENCE CAPTURED · HUMAN PRODUCT ACCEPTANCE PENDING**
 
+> **Superseded for placement (HF02).** §2 describes the Lens as a floating card anchored to the
+> corner with a leader line. That placement could not avoid the inspected element once the rail
+> and the inspector were both open, so the Lens now lives inside a reserved contextual region —
+> see [`hf02-contextual-inspector.md`](hf02-contextual-inspector.md). The states, values,
+> honesty rules and the DPR-2 pilot below are unchanged.
+
 ---
 
 ## 1. What the product owner could not do before this milestone

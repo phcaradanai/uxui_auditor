@@ -1,0 +1,1456 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "base": "http://127.0.0.1:4400",
+  "beats": {
+    "observe": {
+      "beat": "observe",
+      "beatIndex": 0,
+      "drawer": "closed",
+      "surface": "Inspecting",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1608,
+        "top": 149,
+        "right": 2008,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 337,
+        "height": 730
+      },
+      "target": {
+        "left": 647,
+        "top": 449,
+        "right": 955,
+        "bottom": 595
+      },
+      "imageRect": {
+        "width": 337,
+        "height": 1758
+      },
+      "evidenceRegion": {
+        "x": 632,
+        "y": 168,
+        "width": 337,
+        "height": 730
+      },
+      "lens": null,
+      "lensState": null,
+      "lensText": "",
+      "contextRect": {
+        "left": 1609,
+        "top": 202,
+        "right": 2007,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "1 / 7 Card #card-basic",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "1 / 7 observe Open Mobile The recorded page in its own viewport.",
+      "overlays": {
+        "boxes": 0,
+        "arcs": 0,
+        "expectedArcs": 0,
+        "labels": 0
+      },
+      "scale": 0.899,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": false,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "acquire": {
+      "beat": "acquire",
+      "beatIndex": 1,
+      "drawer": "closed",
+      "surface": "Inspecting",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1608,
+        "top": 149,
+        "right": 2008,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 783,
+        "top": 452,
+        "right": 1126,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 767,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": null,
+      "lensState": null,
+      "lensText": "",
+      "contextRect": {
+        "left": 1609,
+        "top": 202,
+        "right": 2007,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "2 / 7 Card #card-basic",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "2 / 7 acquire Move to the card The camera travels to the element without losing the page.",
+      "overlays": {
+        "boxes": 0,
+        "arcs": 0,
+        "expectedArcs": 0,
+        "labels": 0
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": false,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "measure": {
+      "beat": "measure",
+      "beatIndex": 2,
+      "drawer": "open",
+      "surface": "Measurement",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": {
+        "left": 1205,
+        "top": 287,
+        "right": 1571,
+        "bottom": 518,
+        "width": 366,
+        "height": 231
+      },
+      "lensState": "measure",
+      "lensText": "Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value.",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "3 / 7 Card #card-basic border-top-left-radius Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "3 / 7 measure Measure border-top-left-radius The measured value, anchored to its geometry.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 1,
+        "expectedArcs": 0,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "compare": {
+      "beat": "compare",
+      "beatIndex": 3,
+      "drawer": "open",
+      "surface": "Comparison",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": {
+        "left": 1205,
+        "top": 287,
+        "right": 1571,
+        "bottom": 535,
+        "width": 366,
+        "height": 248
+      },
+      "lensState": "compare",
+      "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "diagnose": {
+      "beat": "diagnose",
+      "beatIndex": 4,
+      "drawer": "open",
+      "surface": "Cause",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": null,
+      "lensState": null,
+      "lensText": "",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "5 / 7 Card #card-basic border-top-left-radius declared · verified border-top-left-radius is 10px because of “border-radius: var(--radius-card);” at /workshop.css:90:5 in layer “base” through --radius-card. /workshop.css:90:5 .card border-radius: var(--radius-card); layer basespecificity 0-1-0--radius-card Affected findings (9) Mobile #card-basic 10 Mobile #card-pro 10 Mobile #card-team 10 Tablet #card-basic 10 Tablet #card-pro 10 Tablet #card-team 10 Desktop #card-basic 10 Desktop #card-pro 10 Desktop #card-team 10",
+      "contextClipped": false,
+      "causeShown": true,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "5 / 7 diagnose Find the declaration border-top-left-radius is 10px because of “border-radius: var(--radius-card);” at /workshop.css:90:5 in layer “base” through --radius-card.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": false,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "verify": {
+      "beat": "verify",
+      "beatIndex": 5,
+      "drawer": "open",
+      "surface": "Counterfactual",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": null,
+      "lensState": null,
+      "lensText": "",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "6 / 7 Card #card-basic border-top-left-radius 10px → 12px verified by counterfactual The engine replaced the declaration with the confirmed value in an isolated context and re-measured #card-basic at Mobile. That test proves the declaration controls the value; it was run once for 9 affected findings, not once per element. border-radius: var(--radius-card);/workshop.css:90:5 · .card",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": true,
+      "caption": "Card #card-basic",
+      "bannerText": "6 / 7 verify Verify the cause One declaration removed in an isolated context; the value moved to the expectation.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": false,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "continue": {
+      "beat": "continue",
+      "beatIndex": 6,
+      "drawer": "open",
+      "surface": "Complete",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": null,
+      "lensState": null,
+      "lensText": "",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "7 / 7 Card #card-basic border-top-left-radius 10 px measured 12 px expected −2 px Added to the inspection history. The cause is recorded against this finding, not inferred from the cascade. card · border-top-left-radius",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "7 / 7 continue Recorded Added to the inspection history.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": false,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    }
+  },
+  "console": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "finding": {
+    "id": "f_fa44e7da8d73",
+    "selector": "#card-basic",
+    "property": "border-top-left-radius",
+    "viewportId": "mobile",
+    "measured": 10,
+    "expected": 12,
+    "beats": 7
+  },
+  "bothPanels": {
+    "beat": "compare",
+    "beatIndex": 3,
+    "drawer": "open",
+    "surface": "Comparison",
+    "stage": {
+      "left": 12,
+      "top": 149,
+      "right": 1588,
+      "bottom": 915,
+      "width": 1576,
+      "height": 766
+    },
+    "banner": {
+      "left": 12,
+      "top": 118,
+      "right": 1588,
+      "bottom": 149,
+      "width": 1576,
+      "height": 31
+    },
+    "bannerHeightVar": "31px",
+    "rail": {
+      "left": 12,
+      "top": 149,
+      "right": 312,
+      "bottom": 892,
+      "width": 300,
+      "height": 743
+    },
+    "drawerRect": {
+      "left": 1188,
+      "top": 149,
+      "right": 1588,
+      "bottom": 892,
+      "width": 400,
+      "height": 743
+    },
+    "window": {
+      "width": 1540,
+      "height": 730
+    },
+    "target": {
+      "left": 592,
+      "top": 452,
+      "right": 935,
+      "bottom": 614
+    },
+    "imageRect": {
+      "width": 375,
+      "height": 1956
+    },
+    "evidenceRegion": {
+      "x": 576,
+      "y": 168,
+      "width": 375,
+      "height": 730
+    },
+    "lens": {
+      "left": 1205,
+      "top": 287,
+      "right": 1571,
+      "bottom": 535,
+      "width": 366,
+      "height": 248
+    },
+    "lensState": "compare",
+    "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextRect": {
+      "left": 1189,
+      "top": 202,
+      "right": 1587,
+      "bottom": 891,
+      "width": 398,
+      "height": 690
+    },
+    "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextClipped": false,
+    "causeShown": false,
+    "proofShown": false,
+    "caption": "Card #card-basic",
+    "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+    "overlays": {
+      "boxes": 1,
+      "arcs": 2,
+      "expectedArcs": 1,
+      "labels": 1
+    },
+    "scale": 1,
+    "collisions": {
+      "lensOverTarget": false,
+      "lensInsidePanel": true,
+      "railOverBanner": false,
+      "drawerOverBanner": false,
+      "drawerOverTarget": false,
+      "bannerOverTarget": false
+    },
+    "surfaceErrors": {}
+  },
+  "manual": {
+    "beat": "compare",
+    "beatIndex": 3,
+    "drawer": "open",
+    "surface": "Comparison",
+    "stage": {
+      "left": 12,
+      "top": 149,
+      "right": 1588,
+      "bottom": 915,
+      "width": 1576,
+      "height": 766
+    },
+    "banner": {
+      "left": 12,
+      "top": 118,
+      "right": 1588,
+      "bottom": 149,
+      "width": 1576,
+      "height": 31
+    },
+    "bannerHeightVar": "31px",
+    "rail": {
+      "left": 12,
+      "top": 149,
+      "right": 312,
+      "bottom": 892,
+      "width": 300,
+      "height": 743
+    },
+    "drawerRect": {
+      "left": 1188,
+      "top": 149,
+      "right": 1588,
+      "bottom": 892,
+      "width": 400,
+      "height": 743
+    },
+    "window": {
+      "width": 1540,
+      "height": 730
+    },
+    "target": {
+      "left": 592,
+      "top": 452,
+      "right": 935,
+      "bottom": 614
+    },
+    "imageRect": {
+      "width": 375,
+      "height": 1956
+    },
+    "evidenceRegion": {
+      "x": 576,
+      "y": 168,
+      "width": 375,
+      "height": 730
+    },
+    "lens": {
+      "left": 1205,
+      "top": 287,
+      "right": 1571,
+      "bottom": 535,
+      "width": 366,
+      "height": 248
+    },
+    "lensState": "compare",
+    "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextRect": {
+      "left": 1189,
+      "top": 202,
+      "right": 1587,
+      "bottom": 891,
+      "width": 398,
+      "height": 690
+    },
+    "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextClipped": false,
+    "causeShown": false,
+    "proofShown": false,
+    "caption": "Card #card-basic",
+    "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+    "overlays": {
+      "boxes": 1,
+      "arcs": 2,
+      "expectedArcs": 1,
+      "labels": 1
+    },
+    "scale": 1,
+    "collisions": {
+      "lensOverTarget": false,
+      "lensInsidePanel": true,
+      "railOverBanner": false,
+      "drawerOverBanner": false,
+      "drawerOverTarget": false,
+      "bannerOverTarget": false
+    },
+    "surfaceErrors": {}
+  },
+  "switched": {
+    "beat": null,
+    "beatIndex": -1,
+    "drawer": "open",
+    "surface": "Selection",
+    "stage": {
+      "left": 12,
+      "top": 118,
+      "right": 1588,
+      "bottom": 884,
+      "width": 1576,
+      "height": 766
+    },
+    "banner": null,
+    "bannerHeightVar": "0px",
+    "rail": {
+      "left": 12,
+      "top": 118,
+      "right": 312,
+      "bottom": 892,
+      "width": 300,
+      "height": 774
+    },
+    "drawerRect": {
+      "left": 1188,
+      "top": 118,
+      "right": 1588,
+      "bottom": 892,
+      "width": 400,
+      "height": 774
+    },
+    "window": {
+      "width": 1540,
+      "height": 730
+    },
+    "target": {
+      "left": 465,
+      "top": 466,
+      "right": 1061,
+      "bottom": 538
+    },
+    "imageRect": {
+      "width": 743,
+      "height": 3876
+    },
+    "evidenceRegion": {
+      "x": 391,
+      "y": 137,
+      "width": 743,
+      "height": 730
+    },
+    "lens": null,
+    "lensState": null,
+    "lensText": "",
+    "contextRect": null,
+    "contextText": "",
+    "contextClipped": null,
+    "causeShown": false,
+    "proofShown": false,
+    "caption": "Button #basic-cta·measured 36px·height expected 40px",
+    "bannerText": "",
+    "overlays": {
+      "boxes": 1,
+      "arcs": 0,
+      "expectedArcs": 0,
+      "labels": 1
+    },
+    "scale": 1.981,
+    "collisions": {
+      "lensOverTarget": false,
+      "lensInsidePanel": false,
+      "railOverBanner": false,
+      "drawerOverBanner": false,
+      "drawerOverTarget": false,
+      "bannerOverTarget": false
+    },
+    "surfaceErrors": {}
+  },
+  "reducedMotion": {
+    "beat": "compare",
+    "beatIndex": 3,
+    "drawer": "open",
+    "surface": "Comparison",
+    "stage": {
+      "left": 12,
+      "top": 149,
+      "right": 1588,
+      "bottom": 915,
+      "width": 1576,
+      "height": 766
+    },
+    "banner": {
+      "left": 12,
+      "top": 118,
+      "right": 1588,
+      "bottom": 149,
+      "width": 1576,
+      "height": 31
+    },
+    "bannerHeightVar": "31px",
+    "rail": {
+      "left": 12,
+      "top": 149,
+      "right": 312,
+      "bottom": 892,
+      "width": 300,
+      "height": 743
+    },
+    "drawerRect": {
+      "left": 1188,
+      "top": 149,
+      "right": 1588,
+      "bottom": 892,
+      "width": 400,
+      "height": 743
+    },
+    "window": {
+      "width": 1540,
+      "height": 730
+    },
+    "target": {
+      "left": 592,
+      "top": 452,
+      "right": 935,
+      "bottom": 614
+    },
+    "imageRect": {
+      "width": 375,
+      "height": 1956
+    },
+    "evidenceRegion": {
+      "x": 576,
+      "y": 168,
+      "width": 375,
+      "height": 730
+    },
+    "lens": {
+      "left": 1205,
+      "top": 287,
+      "right": 1571,
+      "bottom": 535,
+      "width": 366,
+      "height": 248
+    },
+    "lensState": "compare",
+    "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextRect": {
+      "left": 1189,
+      "top": 202,
+      "right": 1587,
+      "bottom": 891,
+      "width": 398,
+      "height": 690
+    },
+    "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+    "contextClipped": false,
+    "causeShown": false,
+    "proofShown": false,
+    "caption": "Card #card-basic",
+    "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+    "overlays": {
+      "boxes": 1,
+      "arcs": 2,
+      "expectedArcs": 1,
+      "labels": 1
+    },
+    "scale": 1,
+    "collisions": {
+      "lensOverTarget": false,
+      "lensInsidePanel": true,
+      "railOverBanner": false,
+      "drawerOverBanner": false,
+      "drawerOverTarget": false,
+      "bannerOverTarget": false
+    },
+    "surfaceErrors": {}
+  },
+  "recording": {
+    "file": "golden-journey.webm",
+    "bytes": 1481664
+  },
+  "referenceSizes": {
+    "1366x768": {
+      "beat": "compare",
+      "beatIndex": 3,
+      "drawer": "open",
+      "surface": "Comparison",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1354,
+        "bottom": 683,
+        "width": 1342,
+        "height": 534
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1354,
+        "bottom": 149,
+        "width": 1342,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 292,
+        "bottom": 660,
+        "width": 280,
+        "height": 511
+      },
+      "drawerRect": {
+        "left": 994,
+        "top": 149,
+        "right": 1354,
+        "bottom": 660,
+        "width": 360,
+        "height": 511
+      },
+      "window": {
+        "width": 1306,
+        "height": 498
+      },
+      "target": {
+        "left": 485,
+        "top": 336,
+        "right": 828,
+        "bottom": 498
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 469,
+        "y": 168,
+        "width": 375,
+        "height": 498
+      },
+      "lens": {
+        "left": 1011,
+        "top": 287,
+        "right": 1337,
+        "bottom": 535,
+        "width": 326,
+        "height": 248
+      },
+      "lensState": "compare",
+      "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextRect": {
+        "left": 995,
+        "top": 202,
+        "right": 1353,
+        "bottom": 659,
+        "width": 358,
+        "height": 458
+      },
+      "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "1536x960": {
+      "beat": "compare",
+      "beatIndex": 3,
+      "drawer": "open",
+      "surface": "Comparison",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1524,
+        "bottom": 875,
+        "width": 1512,
+        "height": 726
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1524,
+        "bottom": 149,
+        "width": 1512,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 852,
+        "width": 300,
+        "height": 703
+      },
+      "drawerRect": {
+        "left": 1124,
+        "top": 149,
+        "right": 1524,
+        "bottom": 852,
+        "width": 400,
+        "height": 703
+      },
+      "window": {
+        "width": 1476,
+        "height": 690
+      },
+      "target": {
+        "left": 560,
+        "top": 432,
+        "right": 903,
+        "bottom": 594
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 544,
+        "y": 168,
+        "width": 375,
+        "height": 690
+      },
+      "lens": {
+        "left": 1141,
+        "top": 287,
+        "right": 1507,
+        "bottom": 535,
+        "width": 366,
+        "height": 248
+      },
+      "lensState": "compare",
+      "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextRect": {
+        "left": 1125,
+        "top": 202,
+        "right": 1523,
+        "bottom": 851,
+        "width": 398,
+        "height": 650
+      },
+      "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "1600x1000": {
+      "beat": "compare",
+      "beatIndex": 3,
+      "drawer": "open",
+      "surface": "Comparison",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1588,
+        "bottom": 915,
+        "width": 1576,
+        "height": 766
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1588,
+        "bottom": 149,
+        "width": 1576,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 892,
+        "width": 300,
+        "height": 743
+      },
+      "drawerRect": {
+        "left": 1188,
+        "top": 149,
+        "right": 1588,
+        "bottom": 892,
+        "width": 400,
+        "height": 743
+      },
+      "window": {
+        "width": 1540,
+        "height": 730
+      },
+      "target": {
+        "left": 592,
+        "top": 452,
+        "right": 935,
+        "bottom": 614
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 576,
+        "y": 168,
+        "width": 375,
+        "height": 730
+      },
+      "lens": {
+        "left": 1205,
+        "top": 287,
+        "right": 1571,
+        "bottom": 535,
+        "width": 366,
+        "height": 248
+      },
+      "lensState": "compare",
+      "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextRect": {
+        "left": 1189,
+        "top": 202,
+        "right": 1587,
+        "bottom": 891,
+        "width": 398,
+        "height": 690
+      },
+      "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    },
+    "1920x1080": {
+      "beat": "compare",
+      "beatIndex": 3,
+      "drawer": "open",
+      "surface": "Comparison",
+      "stage": {
+        "left": 12,
+        "top": 149,
+        "right": 1908,
+        "bottom": 995,
+        "width": 1896,
+        "height": 846
+      },
+      "banner": {
+        "left": 12,
+        "top": 118,
+        "right": 1908,
+        "bottom": 149,
+        "width": 1896,
+        "height": 31
+      },
+      "bannerHeightVar": "31px",
+      "rail": {
+        "left": 12,
+        "top": 149,
+        "right": 312,
+        "bottom": 972,
+        "width": 300,
+        "height": 823
+      },
+      "drawerRect": {
+        "left": 1508,
+        "top": 149,
+        "right": 1908,
+        "bottom": 972,
+        "width": 400,
+        "height": 823
+      },
+      "window": {
+        "width": 1860,
+        "height": 810
+      },
+      "target": {
+        "left": 752,
+        "top": 492,
+        "right": 1095,
+        "bottom": 654
+      },
+      "imageRect": {
+        "width": 375,
+        "height": 1956
+      },
+      "evidenceRegion": {
+        "x": 736,
+        "y": 179,
+        "width": 375,
+        "height": 799
+      },
+      "lens": {
+        "left": 1525,
+        "top": 287,
+        "right": 1891,
+        "bottom": 535,
+        "width": 366,
+        "height": 248
+      },
+      "lensState": "compare",
+      "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextRect": {
+        "left": 1509,
+        "top": 202,
+        "right": 1907,
+        "bottom": 971,
+        "width": 398,
+        "height": 770
+      },
+      "contextText": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+      "contextClipped": false,
+      "causeShown": false,
+      "proofShown": false,
+      "caption": "Card #card-basic",
+      "bannerText": "4 / 7 compare Compare with the confirmed rule The difference is the defect.",
+      "overlays": {
+        "boxes": 1,
+        "arcs": 2,
+        "expectedArcs": 1,
+        "labels": 1
+      },
+      "scale": 1,
+      "collisions": {
+        "lensOverTarget": false,
+        "lensInsidePanel": true,
+        "railOverBanner": false,
+        "drawerOverBanner": false,
+        "drawerOverTarget": false,
+        "bannerOverTarget": false
+      },
+      "surfaceErrors": {}
+    }
+  }
+}

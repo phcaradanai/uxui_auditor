@@ -310,7 +310,12 @@ test('4.1.2: chrome never overlaps the target or the header', { timeout: 240_000
         const rail = rect('#left-rail');
         const drawer = drawerOpen ? rect('#diagnosis') : null;
         const timeline = rect('.timeline');
-        const readout = document.querySelector('#stage-readout')?.hidden ? null : rect('#stage-readout');
+        // There is no floating readout any more. What remains is the contextual inspector, which
+        // only appears inside a guided beat; in manual inspection nothing may float over the
+        // evidence at all, and if a surface does render it must stay off the target.
+        const context = rect('#context');
+        const lens = rect('#inspection-lens');
+        const legacy = ['#stage-readout', '#journey-history'].filter((selector) => document.querySelector(selector));
         const win = rect('.device .device__window');
         const camera = window.__studio.cameras.get(window.__studio.state.activeViewportId);
         const element = window.__studio.state.model.viewports.get(window.__studio.state.activeViewportId)
@@ -326,7 +331,11 @@ test('4.1.2: chrome never overlaps the target or the header', { timeout: 240_000
         return {
           railOverHead: overlaps(rail, head),
           drawerOverHead: overlaps(drawer, head),
-          readoutOverTarget: overlaps(readout, target),
+          contextOverTarget: overlaps(context, target),
+          lensOverTarget: overlaps(lens, target),
+          contextHidden: document.querySelector('#context')?.hidden ?? null,
+          lensHidden: document.querySelector('#inspection-lens')?.hidden ?? null,
+          legacy,
           drawerOverTarget: overlaps(drawer, target),
           timelineOverTarget: overlaps(timeline, target),
         };
@@ -334,7 +343,11 @@ test('4.1.2: chrome never overlaps the target or the header', { timeout: 240_000
       assert.equal(layout.railOverHead, false, 'the rail starts below the header row');
       assert.equal(layout.drawerOverHead, false, 'the panel starts below the header row');
       assert.equal(layout.drawerOverTarget, false, 'the panel never covers the target');
-      assert.equal(layout.readoutOverTarget, false, 'the readout never covers the target');
+      assert.deepEqual(layout.legacy, [], 'the retired floating surfaces are gone, not merely hidden');
+      assert.equal(layout.contextHidden, true, 'manual inspection shows no contextual surface on the stage');
+      assert.equal(layout.lensHidden, true, 'and no floating Lens');
+      assert.equal(layout.contextOverTarget, false, 'nothing contextual covers the target');
+      assert.equal(layout.lensOverTarget, false, 'nothing lens-shaped covers the target');
       assert.equal(layout.timelineOverTarget, false, 'the director never covers the target');
     } finally {
       await browser.close();

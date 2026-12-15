@@ -509,10 +509,17 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 /* ------------------------------------------------------------------ drawer */
 
 .drawer__head {
-  display: flex; align-items: center; justify-content: space-between;
+  flex: 0 0 auto;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   padding: 13px 16px; border-bottom: 1px solid var(--hairline-soft);
 }
 .drawer__title { font-size: var(--fs-meta); font-weight: 600; color: var(--text-mute); }
+.drawer__surface {
+  font-size: var(--fs-meta); font-weight: 600; color: var(--text-dim);
+  padding: 3px 8px; border-radius: 999px; background: var(--ink-800);
+  border: 1px solid var(--hairline-soft);
+}
+.drawer__body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .drawer__close {
   background: var(--ink-800); border: 1px solid var(--hairline); border-radius: 6px;
   color: var(--text-dim); cursor: pointer; padding: 6px 9px; font-size: var(--fs-small);
@@ -524,7 +531,11 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 .insp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .insp-title { font-size: 17px; font-weight: 600; }
 .insp-sub { color: var(--text-mute); font-size: var(--fs-small); font-family: var(--mono); word-break: break-all; margin-top: 3px; }
-.insp-more { border-top: 1px solid var(--hairline-soft); padding-top: 12px; }\n.insp-more > summary { cursor: pointer; font-size: var(--fs-small); font-weight: 600; color: var(--text-mute); }\n.insp-more > summary:hover { color: var(--text-dim); }\n.insp-more__body { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }\n.insp-meta { color: var(--text-mute); font-size: var(--fs-meta); margin-top: 5px; }
+.insp-more { border-top: 1px solid var(--hairline-soft); padding-top: 12px; }
+.insp-more > summary { cursor: pointer; font-size: var(--fs-small); font-weight: 600; color: var(--text-mute); }
+.insp-more > summary:hover { color: var(--text-dim); }
+.insp-more__body { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.insp-meta { color: var(--text-mute); font-size: var(--fs-meta); margin-top: 5px; }
 
 .pill { font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 6px; white-space: nowrap; }
 .pill[data-status="fail"] { background: var(--fail-deep); color: #ffd9df; }
@@ -754,37 +765,67 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 }
 
 /* ---------------------------------------------------------------- presentation beats */
+/*
+ * There is exactly one measurement surface per guided beat. It lives in the contextual
+ * inspector (#context), which is a *reserved* region: the camera frames the target inside the
+ * band this panel leaves free, so nothing floats over the evidence and no surface competes
+ * with another for the same pixels.
+ */
 
-.stage-readout {
-  position: absolute; left: 16px; bottom: 58px; z-index: 7;
-  display: grid; gap: 6px; padding: 14px 16px; min-width: 210px;
-  background: rgba(8, 12, 17, 0.95); border: 1px solid var(--hairline);
-  border-radius: var(--radius); box-shadow: var(--shadow-panel);
-  backdrop-filter: blur(12px);
-  animation: readout-in var(--dur-base) var(--ease-out) both;
+.context {
+  flex: 1; min-height: 0; overflow: auto;
+  display: flex; flex-direction: column; gap: 14px; padding: 16px;
 }
-@keyframes readout-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.readout__component { font-size: var(--fs-meta); font-weight: 600; color: var(--text-mute); }
-.readout__property { font-size: var(--fs-small); color: var(--text-dim); font-family: var(--mono); }
-.readout__values { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.readout__value { font-size: 26px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.readout__value[data-tone="measured"] { color: var(--fail); }
-.readout__value[data-tone="expected"] { color: var(--pass); font-size: 20px; }
-.readout__label { font-size: 10px; color: var(--text-mute); align-self: flex-end; padding-bottom: 3px; }
-.readout__delta { font-size: var(--fs-small); font-weight: 700; color: var(--fail); }
-.readout__viewport { font-size: 10px; color: var(--text-mute); }
+.context__head { display: flex; align-items: baseline; gap: 10px; }
+.context__step {
+  font-size: 11px; font-weight: 600; color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.context__subject {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px;
+  font-size: var(--fs-control); color: var(--text-dim);
+}
+.context__subject b { color: var(--text); font-size: 15px; font-weight: 600; }
+.context__selector { font-family: var(--mono); font-size: var(--fs-small); color: var(--text-mute); word-break: break-all; }
+.context__property {
+  font-family: var(--mono); font-size: var(--fs-small); color: var(--text-dim);
+  padding: 2px 6px; border-radius: 5px; background: var(--ink-800);
+  border: 1px solid var(--hairline-soft);
+}
+.context__lens[hidden] { display: none; }
+.context__body { display: flex; flex-direction: column; gap: 14px; }
+.context__body:empty { display: none; }
 
-.journey-history {
-  position: absolute; right: 16px; bottom: 58px; z-index: 7;
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
-  max-width: 46%; font-size: var(--fs-meta); color: var(--text-mute);
+/* The measurement readout for a property the Lens cannot illustrate. */
+.context__readout {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 13px;
+  border: 1px solid var(--hairline); border-radius: var(--radius);
+  background: rgba(8, 12, 17, 0.97);
 }
-.history__label { color: var(--text-mute); }
-.history__item {
-  padding: 5px 9px; border-radius: 6px; background: rgba(8, 12, 17, 0.92);
-  border: 1px solid var(--hairline-soft); color: var(--text-dim);
+.context__readout[data-status="mismatch"] { border-color: #6b5420; }
+.context__verdict { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.context__value {
+  font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--fail);
 }
-.history__item[data-status="fail"] { border-color: #5d2a2c; }
+.context__value[data-tone="expected"] { color: var(--pass); font-size: 19px; }
+.context__label { font-size: 11px; color: var(--text-mute); align-self: flex-end; padding-bottom: 3px; }
+.context__delta { font-size: var(--fs-small); font-weight: 700; color: var(--fail); }
+.context__note { margin: 0; font-size: 13px; color: var(--text-mute); line-height: 1.5; }
+.context__history { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.context__history li {
+  font-size: var(--fs-meta); color: var(--text-dim);
+  padding: 5px 9px; border-radius: 6px; background: var(--ink-850);
+  border: 1px solid var(--hairline-soft);
+}
+.context__decl { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.context__decl code {
+  font-family: var(--mono); font-size: var(--fs-small); color: var(--text);
+  padding: 8px 10px; border-radius: 7px; background: #06090d;
+  border: 1px solid var(--hairline-soft); white-space: pre-wrap; word-break: break-word;
+}
+.context__decl span { font-family: var(--mono); font-size: var(--fs-meta); color: var(--text-mute); word-break: break-all; }
+.context__empty { margin: 0; font-size: var(--fs-small); color: var(--text-mute); }
 
 /* inspector emphasis follows the active beat */
 .inspector[data-beat="measure"] .prop-table tr[aria-selected="true"] td { background: rgba(94, 234, 212, 0.14); }
@@ -814,39 +855,47 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 .beat-banner[data-beat="diagnose"] .banner__kind { background: #241338; color: #d3b3ff; }
 .beat-banner[data-beat="verify"] .banner__kind { background: var(--pass-deep); color: var(--pass); }
 
-.lens-leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 8; }
-.lens-leader line { stroke: rgba(94, 234, 212, 0.55); stroke-width: 1.5; stroke-dasharray: 5 4; }
-
+/* The Lens is mounted inside the contextual region, not over the stage. */
 .inspection-lens {
-  position: absolute; z-index: 9; width: 252px;
   display: grid; gap: 8px; padding: 12px 13px;
   background: rgba(8, 12, 17, 0.97); border: 1px solid var(--hairline);
-  border-radius: var(--radius); box-shadow: var(--shadow-panel);
-  backdrop-filter: blur(14px);
+  border-radius: var(--radius);
   animation: lens-in var(--dur-base) var(--ease-out) both;
 }
 @keyframes lens-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 .inspection-lens[data-state="compare"] { border-color: #6b5420; }
-.inspection-lens[data-state="verify"] { border-color: #215a44; }
 .lens__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.lens__title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-mute); text-transform: uppercase; }
-.lens__prop { font-size: 10.5px; color: var(--text-dim); font-family: var(--mono); }
-.lens__art { width: 100%; height: auto; background: #05080b; border-radius: 8px; border: 1px solid var(--hairline-soft); }
+.lens__title { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-mute); text-transform: uppercase; }
+/* Geometry and numbers read as one unit: the illustration left, its values right. */
+.lens__body {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px; align-items: center;
+}
+/* Square, centred, and inset so a 2.5px stroke is never clipped by the frame. */
+.lens__art {
+  display: block; width: 148px; height: 148px;
+  background: #05080b; border-radius: 8px; border: 1px solid var(--hairline-soft);
+}
 .lens__arc { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .lens__arc--measured { stroke: var(--fail); }
 .lens__arc--expected { stroke: var(--pass); stroke-dasharray: 5 4; stroke-width: 2; }
 .lens__axis { stroke: #2a3542; stroke-width: 1; }
 .lens__values { display: grid; gap: 4px; }
-.lens__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--fs-small); color: var(--text-mute); }
+.lens__row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  min-width: 0; flex-wrap: wrap;
+  font-size: var(--fs-small); color: var(--text-mute);
+}
 .lens__row b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.lens__row b[data-tone="measured"] { color: var(--fail); }
+/* measure states a fact; only the comparison may colour it as a failure. */
+.lens__values[data-state="uncompared"] .lens__row b[data-tone="measured"] { color: var(--text); }
+.lens__values[data-state="compared"] .lens__row b[data-tone="measured"] { color: var(--fail); }
 .lens__row b[data-tone="expected"] { color: var(--pass); }
 .lens__status {
-  display: inline-block; font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 6px;
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px;
   background: var(--ink-600); color: var(--text-dim); justify-self: start;
 }
 .lens__status[data-status="mismatch"] { background: var(--fail-deep); color: #ffd9df; }
 .lens__status[data-status="ok"] { background: var(--pass-deep); color: #ccfbe0; }
-.lens__status[data-status="verified"] { background: var(--pass-deep); color: #ccfbe0; }
 .lens__status[data-status="measured"] { background: var(--ink-600); color: var(--text-dim); }
-.lens__caption { margin: 0; font-size: 10px; line-height: 1.45; color: var(--text-mute); }
+.lens__caption { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-dim); }

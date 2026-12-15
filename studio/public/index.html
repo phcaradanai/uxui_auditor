@@ -28,7 +28,7 @@
       </div>
       <button class="ghost" id="btn-replay" type="button" disabled title="Replay the recorded run">Replay</button>
       <button class="ghost" id="btn-rail" type="button" aria-pressed="true" title="Toggle inspection rail">Rail</button>
-      <button class="ghost" id="btn-drawer" type="button" aria-pressed="false" title="Toggle diagnosis panel ([)">Diagnosis</button>
+      <button class="ghost" id="btn-drawer" type="button" aria-pressed="false" title="Toggle the contextual inspector ([)">Inspector</button>
       <button class="ghost" id="btn-details" type="button" aria-expanded="false" aria-controls="details-panel">Evidence</button>
     </div>
   </header>
@@ -108,22 +108,34 @@
         </div>
         <div class="stage-note" id="stage-note" hidden></div>
         <div class="stage-caption" id="caption" aria-live="polite"></div>
-        <svg class="lens-leader" id="lens-leader" aria-hidden="true"></svg>
-        <div class="inspection-lens" id="inspection-lens" hidden role="group" aria-label="Inspection lens"></div>
-        <div class="stage-readout" id="stage-readout" hidden></div>
-        <div class="journey-history" id="journey-history" hidden></div>
         <div class="stage-info" id="stage-sub">Nothing has been inspected yet</div>
 
         
       </div>
     </section>
 
-    <aside class="drawer" id="diagnosis" aria-label="Diagnosis">
+    <!-- The contextual inspector owns one surface at a time: the measurement and its Lens, the
+         recorded cause, the counterfactual proof, or the completed summary. It is a reserved
+         layout region — the camera frames the target in the space this panel leaves free. -->
+    <aside class="drawer" id="diagnosis" aria-label="Contextual inspector">
       <header class="drawer__head">
-        <span class="drawer__title">Diagnosis</span>
+        <span class="drawer__title">Inspector</span>
+        <span class="drawer__surface" id="drawer-surface">Selection</span>
       </header>
-      <div id="inspector" class="inspector">
-        <p class="empty">No element selected.</p>
+      <div class="drawer__body">
+        <section class="context" id="context" aria-live="polite" hidden>
+          <div class="context__head">
+            <span class="context__step" id="context-step"></span>
+          </div>
+          <p class="context__subject" id="context-subject"></p>
+          <div class="context__lens" id="lens-slot">
+            <div class="inspection-lens" id="inspection-lens" hidden role="group" aria-label="Inspection lens"></div>
+          </div>
+          <div class="context__body" id="context-body"></div>
+        </section>
+        <div id="inspector" class="inspector">
+          <p class="empty">No element selected.</p>
+        </div>
       </div>
     </aside>
   </main>

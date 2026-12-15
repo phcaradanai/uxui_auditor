@@ -1,239 +1,130 @@
-# HF02 checkpoint
+# HF02 â€” checkpoint (task ledger)
 
-**Current commit:** `0268f6d` (Task A verified) Â· baseline was `0405506`
-**Suite:** 87 tests, **86 pass**, 1 fail â€” the pre-existing `4.1.3: nothing collides, with both panels open` (`lensOverTarget`, scheduled for Task D)
-**New regressions from Task A:** none
+**Owner:** autonomous technical lead Â· **Updated:** 2026-12-15 20:40 +07:00
+**Starting commit:** `b88639d` Â· **Delivering commit:** the commit that carries this file
 
----
-
-## Completed
-
-### Task A â€” stabilize finding identity âœ…
-
-**Reproduced:** `currentFinding()` resolved through `state.selectedKey` + `activeViewport()`. Any
-change of viewport, camera target, beat or inspector layout could make the lookup return
-`null`, which silently removed the lens and readout while the shell looked healthy.
-
-**Change (smallest correct):**
-- `state.activeFinding = { id, viewportId }` â€” explicit identity, set by `activateFinding()`.
-- `currentFinding()` resolves the record **by id across viewports**, then gates on the playhead:
-  before the finding's recorded event the honest answer is `null`, never a synthetic finding.
-- findings are annotated with `eventIndex` in `rebuildModel()` for that availability check.
-- every explicit finding selection binds the session (finding rows, affected-finding links,
-  stage clicks that hit a recorded finding); a new run clears the binding.
-- no recorded finding â‡’ no lens, no readout, no beats.
-
-**Tests added** (`tests/hf02-taskA.test.mjs`, 5): identity survives all seven beats; measure and
-compare reference the same record; seeking reconstructs it and refuses before the event;
-switching findings invalidates stale callbacks; a selection is not evidence.
-
-**Contract update:** `4.1.2: no evidence is shown before it was recorded` now asserts the
-stricter behaviour Task A introduced â€” selecting a finding while the playhead precedes its
-event must not start a journey (`startJourney() === false`, `state.beats === null`), and the
-journey is available once the playhead passes the event. The semantic protection is stronger,
-not weaker.
-
-**Runtime check:** the real Studio was launched for every verification; no console or page
-errors during the identity run.
+This file is the **single authoritative status** for the HF02 milestone. Every number below was
+produced by a command in this session.
 
 ---
 
-## Remaining
+## 1. Baseline, re-measured (not assumed)
 
-| Task | Status |
-| --- | --- |
-| B â€” render lifecycle (lens mount order) | not started |
-| C â€” banner layout region | not started |
-| D â€” shared contextual region / resolve `lensOverTarget` | not started â€” **the one failing test** |
-| E â€” minimal visual cleanup | blocked on D |
-| F â€” final verification + artifacts | blocked on D |
+| Fact | Value | How |
+| --- | --- | --- |
+| Branch / starting HEAD | `main` @ `b88639d`, clean tree | `git rev-parse`, `git status` |
+| Node / npm | `v26.12.1` / `11.20.0` | `node -v && npm -v` |
+| Suite before any change | **97 tests Â· 96 pass Â· 1 fail** | `npm test` (clean run, 649 s) |
+| The one failure | `4.1.3: nothing collides, with both panels open` (`lensOverTarget`) | same run |
 
-## Known blocker
-
-`4.1.3: nothing collides, with both panels open` â†’ `lensOverTarget`. The lens is a floating
-stage element; with the rail and the panel open the unobstructed band (~850 px) cannot hold
-both the framed card (~470 px) and the 252 px lens, so no in-stage placement avoids the target.
-The fix is Task D: reserve the contextual region before framing and dock the lens into it.
-
-## Next precise step (Task D)
-
-1. Move `renderLens()` **after** `renderInspector()` in `renderAll()` (it currently runs before
-   the inspector creates `#lens-slot`, which is why the compare slot came out empty in the
-   previous attempt).
-2. Dock: render the lens into `#lens-slot` inside `#inspector`; drop the floating
-   `#inspection-lens` positioning, its leader line, and the floating `#stage-readout` during
-   guided beats (one primary readout per beat).
-3. Set `--banner-h` at the top of `renderBanner()` in both branches; the CSS rule
-   `body[data-banner="on"] .rail, â€¦ .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
-   already exists and is unused.
-4. Adapt the two floating-lens tests to the docked contract **before** running the suite:
-   anchoring becomes "lens inside the panel, arcs share one scale, values equal the record";
-   distinctness reads `.lens-slot` instead of `#inspection-lens`. Keep every semantic
-   protection: recorded property, relationship to the measured geometry, actual/expected
-   values, no target occlusion, measure/compare distinction, evidence fidelity.
-
-## Reproduction
-
-```bash
-npm ci && npm run build && npm run studio      # http://127.0.0.1:4400
-node --test tests/hf02-taskA.test.mjs          # 5/5
-npm test                                       # 86/87, only lensOverTarget
-```
+Additional defects found while measuring, each confirmed in the browser and in the code: three
+competing readouts; the expected value printed in the stage caption from beat 1; the expected curve,
+expected-size ghost and expected colour drawn on the evidence from beat 1; `state.showOverlay`
+written and never read; literal `\n` escapes killing five CSS rules; guided beats upscaling the DPR-1
+capture â‰ˆ 1.98Ã—; a Lens SVG that clipped its stroke and framed a 42 px arc in a 132 px box; and a
+closed panel that was still in the accessibility tree and the tab order.
 
 ---
 
-## Task B checkpoint (`c22a6c4` + harness update)
+## 2. Task ledger
 
-**Status: product code verified; HF01 integrity harness currently RED.**
-
-### Product change (verified)
-
-Probe first: the floating lens host is static in the stage, so inspector rebuilds cannot
-remove it, and five repeated `renderAll()` calls keep exactly one lens, one leader and
-identical content — **no mounting-order defect** in the current implementation.
-
-The real defect found: `renderAll()` ran the optional surfaces (readout, lens, banner,
-history) **before** the evidence stage, so any throw inside them aborted the render before the
-stage painted — the HF01 failure class one level up. Reproduced by making the lens throw
-(`lens-boom`) and observing `renderAll` propagate it.
-
-Fix: evidence first, then `safeSurface('lens' | 'readout' | 'banner' | 'history', …)`, which
-records the failure in `state.surfaceErrors` instead of propagating it. A hidden lens also
-clears its DOM so no stale evidence remains behind.
-
-Tests: `tests/hf02-taskB.test.mjs`, 6/6 — measure lens from the record; compare lens with both
-values for the same finding; idempotent repeated renders; inspector open/close keeps the lens;
-an optional-surface failure cannot stop the evidence stage; switching finding drops the
-previous lens.
-
-Full suite: **93 tests, 92 pass**, one failure — the pre-existing `lensOverTarget` (Task D).
-Runtime: Measure and Compare captured at 1600×1000 with the lens in the right state and the
-evidence drawn 742 px wide, no console or page errors.
-
-### Known blocker (new, harness-only)
-
-`node scripts/render-integrity.mjs` is **red**: its `collapsed-stage` negative control no longer
-fails, because the sticky `ensureStageHeight()` guard legitimately re-tallents the stage after
-the fault is injected. The control must defeat both `height` and `min-height` **after** the
-guard runs (or the guard needs a test-only disable hook). Identity binding was already added to
-that harness in this task.
-
-This is a verification-harness gap, not a product regression: the 93-test suite and the runtime
-captures are green apart from Task D.
-
-### Next step (Task C)
-
-Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in both branches
-(the CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
-already exists and is unused), then verify panel and banner rectangles at 1366, 1536, 1600 and
-1920 wide. Before that, restore the HF01 gate: make `collapsed-stage` defeat the guard.
-
----
-
-## Task B.1 checkpoint — render-integrity gate restored
-
-**Commit:** see `git log -1` after this file. **HF01 harness: GREEN.**
-
-### The two scenarios, measured
-
-| Scenario | Injection | Observed | Verdict |
+| ID | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| A — recoverable | `#stage.style.height = '80px'` only | the production guard re-tallents the stage (= 300 px) and the evidence is painted again; the gate **accepts** | guard proven to work |
-| B — persistent | `#stage { height: 80px !important; min-height: 80px !important }` (harness-only stylesheet, defeats the guard's inline style) | stage stays < 120 px, evidence invisible; the gate **rejects** | detector proven to work |
+| **B.1** | required-Lens validation in the integrity harness | **VERIFIED** | `node scripts/render-integrity.mjs` â†’ **exit 0**; 7 beats, 9 controls; the lens-exception control now injects a real renderer fault and asserts it is recorded |
+| **C** | banner layout region; no panel occlusion | **VERIFIED** | `tests/hf02-taskC.test.mjs` 4/4; banner 118â€“149 and panels from 149 at 1366/1536/1600/1920 |
+| **D** | layout-aware composition; `lensOverTarget` closed | **VERIFIED** | `4.1.3: nothing collides, with both panels open` **passes**; `tests/hf02-taskD.test.mjs` 6/6 at four widths |
+| **E** | visual quality closure | **VERIFIED** | `tests/hf02-taskE.test.mjs` 6/6 + decoded runtime captures |
+| **F** | final system verification + evidence package | **VERIFIED** | `scripts/verify-hf02-runtime.mjs` 15/15 exit 0; `scripts/hf02-evidence.py` exit 0; full suite 109/109 |
 
-The previous red control was the *recoverable* case asserted as a failure — an ineffective fault
-injection, not a broken detector. It is now split into the two independent scenarios above; the
-production guard is untouched.
-
-### Optional-surface verdict — disclosed gap
-
-Task B test **B5** (product level) proves the contract: an injected lens exception leaves the
-evidence painted, is recorded in `state.surfaceErrors`, and leaves no stale lens DOM. The same
-verdict **is not yet wired into `render-integrity.mjs`**: an attempt to add a "required lens
-failed" block interacted badly with the session state left by the preceding `lens-exception`
-control (the lens node had been removed), and I reverted it rather than ship a red gate. This is
-the exact next harness improvement — seed a fresh page inside that block and assert
-`lensRequiredOk === false` together with `evidence.ok === true`.
-
-### Gate results (actual)
+### Test results actually obtained
 
 | Gate | Result |
 | --- | --- |
-| `node scripts/render-integrity.mjs` | **exit 0** — 7 beats, 7 controls (2 collapse scenarios, missing screenshot, decode failure, hidden layer, zero-sized image, occluding panel, lens-exception survival) |
-| `tests/hf02-taskA.test.mjs` | 5 / 5 |
-| `tests/hf02-taskB.test.mjs` | 6 / 6 |
-| `npm test` | 93 tests, **92 pass**, 1 fail — the permitted `lensOverTarget` (Task D) |
-
-### Files changed in B.1
-
-`scripts/render-integrity.mjs` only (control split; identity seeding from the previous commit).
-
-### Next step (Task C)
-
-Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in both branches — the
-CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
-already exists and is unused — then measure header / stage toolbar / banner / rail / panel / stage
-/ director rectangles at 1366, 1536, 1600 and 1920 wide and assert no intersection with the banner.
+| Full suite | **109 tests Â· 109 pass Â· 0 fail** |
+| `tests/hf02-taskA` (finding identity) | 5 / 5 |
+| `tests/hf02-taskB` (render lifecycle) | 6 / 6 |
+| `tests/hf02-taskC` (banner) | 4 / 4 |
+| `tests/hf02-taskD` (composition) | 6 / 6 |
+| `tests/hf02-taskE` (visual) | 6 / 6 |
+| `tests/lens-4.1.3` | 5 / 5 |
+| `tests/journey-4.1.2` | 8 / 8 |
+| `tests/studio-4.1`, `tests/studio` | 6 / 6 and 6 / 6 |
+| Render-integrity harness | **exit 0** |
+| Runtime interaction matrix | **exit 0** â€” 15 / 15 |
+| Evidence build + artifact validation | **exit 0** â€” 7/7 contact-sheet cells painted, 6/6 video frames decoded and painted |
 
 ---
 
-# Current status (authoritative)
+## 3. What changed
 
-**Commit:** see `git log -1` — this section is committed with the change.
-**Tests:** 97 automated, **96 pass**, 1 fail — `lensOverTarget` only (Task D, permitted).
-**Integrity harness:** `node scripts/render-integrity.mjs` ? **exit 0**.
+**Product** â€” `studio/public/index.html` (contextual inspector; floating surfaces removed),
+`studio/public/app.js` (context surfaces, docked Lens, readout for every property, disclosure
+gating, guided magnification cap on every re-frame path, pause-as-reading-state, journey bound to a
+finding, inert/aria-hidden closed panel, neutral measure tone, recoverable optional surfaces,
+history committed at `continue`), `studio/public/lib/camera.js` (`focusTarget({ maxScale })`),
+`studio/public/styles.css` (region and Lens styles, repaired disclosure styles, legibility pass).
 
-| Gate | Result |
-| --- | --- |
-| Task A — finding identity | 5 / 5 |
-| Task B — render lifecycle | 6 / 6 |
-| Task C — banner layout | 4 / 4 |
-| HF01 render-integrity (7 beats, 8 controls incl. required-Lens) | **exit 0** |
-| Full suite | 96 / 97 |
-| Remaining failure | `4.1.3: nothing collides, with both panels open` (`lensOverTarget`, Task D) |
+**Verification** â€” `scripts/render-integrity.mjs` (page-scoped evidence sampling, per-beat surface
+matrix, real fault injections), new `scripts/verify-hf02-runtime.mjs`,
+`scripts/capture-hf02.mjs`, `scripts/hf02-evidence.py`, new `tests/hf02-taskD.test.mjs` (6) and
+`tests/hf02-taskE.test.mjs` (6), adapted `tests/lens-4.1.3`, `tests/journey-4.1.2`,
+`tests/hf02-taskB`.
 
-## Files changed in this closure
+**Docs** â€” new `docs/hf02-contextual-inspector.md` (the current composition contract, with the
+test-adaptation table); supersession notes on `docs/inspection-lens-4.1.3.md` and
+`docs/presentation-beats-4.1.2.md`.
 
-- `studio/public/app.js` — `safeSurface()` clears a failed surface (no stale evidence behind a
-  broken Lens); `renderBanner()` publishes `data-banner` and the measured `--banner-h` in both
-  branches; the resize handler re-measures the banner before re-fitting.
-- `studio/public/styles.css` — panels now start at
-  `calc(12px + var(--head-h) + var(--banner-h, 0px))`, so neither can cover the banner and a
-  hidden banner reserves nothing.
-- `scripts/render-integrity.mjs` — required-Lens failure scenario on a **fresh page**: healthy
-  baseline, then injection, asserting `evidence.ok === true`, `lensRequiredOk === false`,
-  `surfaceErrors.lens` recorded and no stale lens text; plus a no-Lens beat (observe) that
-  stays valid without one.
-- `tests/hf02-taskC.test.mjs` — four banner tests, including a negative control that proves the
-  check detects an intentionally occluded banner.
-- `evidence/phase4.1.3-hf02/taskC-banner-*.png` — runtime captures at all four widths.
+---
 
-## Measured layout (1600×1000, both panels open)
+## 4. Independent review
 
-banner 118?149 · rail 149?892 · diagnosis 149?892 · stage 149?915 · `--banner-h: 31px`.
-Zero intersection between the banner and either panel; the stage keeps 766 px.
+Three read-only specialist passes reviewed the working tree (engineering, product/UX, QA
+test-integrity) and none of them wrote code. Findings that were accepted and fixed:
 
-## Verified defects closed
+- a non-radius finding rendered an **empty** measure/compare surface (6 of 10 workshop findings) â†’ the
+  region now renders the same readout for every property;
+- the magnification cap was **bypassed by every re-frame path except `focusSelection`** (a panel
+  toggle re-framed at 6.97Ã—) â†’ `guidedMaxScale()` is now resolved by `cameraTarget`, the fresh
+  snapshot, `focusSelection`, panel toggles and resizes;
+- `pause()` left a half-torn-down beat (banner and rail still beat-shaped, panel manual) â†’ pause is
+  now a coherent reading state, and a changed subject ends the session;
+- `safeSurface('context')` hid the body permanently after one failure â†’ the region un-hides and
+  recovers;
+- the expected-size ghost and expected colour leaked a beat early â†’ gated with the arc;
+- the closed panel was in the a11y tree â†’ `inert` + `aria-hidden`;
+- three test assertions had become vacuous after the mounting change â†’ re-pointed at checks that can
+  fail (details in `docs/hf02-contextual-inspector.md` Â§5).
 
-1. **B.1** — the red control was an ineffective injection (recoverable collapse asserted as a
-   failure). Split into *recoverable* (guard heals, gate accepts) and *persistent* (`!important`
-   defeats the guard, gate rejects). Guard untouched.
-2. **Step 1** — required-Lens failure is now graded separately from primary-stage integrity, on
-   a fresh page that cannot inherit session state.
-3. **Task C** — the banner had no layout region at all (`--banner-h` existed nowhere in code or
-   CSS despite the earlier report); it now publishes its measured height and both panels clear it.
+Findings recorded but **not** acted on, with reasons: the `observe â†’ acquire` beat pair is the
+weakest visual distinction (a design judgement, not a defect); the Lens scale refits between measure
+and compare (a deliberate trade, documented); `buildBeats()` still emits value-bearing `caption`
+strings that the UI no longer renders.
 
-## Remaining blocker
+---
 
-`lensOverTarget` only. The floating Lens overlaps the inspected element when rail **and**
-diagnosis are both open at 1600 px: the free band (~850 px) cannot hold the framed card
-(~470 px) plus the 252 px Lens. Task D docks the Lens into the contextual region.
+## 5. Runtime evidence
 
-## Exact next step (Task D)
+`evidence/phase4.1.3-hf02/`: `compare-both-panels.png`, `contact-sheet.png`,
+`golden-journey.webm`, `01-observe.png` â€¦ `07-continue.png`, `11-manual-inspect.png`,
+`12-finding-switch.png`, `reduced-motion.png`, `reference-<w>x<h>.png` Ã—4,
+`runtime-validation.json`, `runtime-matrix.json`, `beat-regions.json`, `artifact-validation.json`,
+`implementation-report.md`.
 
-1. Move `renderLens()` after `renderInspector()` in `renderAll()`.
-2. Render the Lens into `#lens-slot` inside `#inspector`; drop the floating placement and leader.
-3. Remove the floating `#stage-readout` during guided beats (one primary readout per beat).
-4. Adapt the two floating-lens tests to the docked contract **before** running the suite,
-   keeping every semantic protection (recorded property, geometry relationship, actual/expected
-   values, no target occlusion, Measure/Compare distinction, evidence fidelity).
+---
+
+## 6. Known limitations
+
+1. **No vision-model review** â€” the endpoint returns HTTP 429 (quota resets 2026-12-15 16:00 UTC).
+   Every visual claim is a deterministic measurement; subjective aesthetic acceptance is untested.
+2. The Lens illustrates border radius only; other properties get the textual readout.
+3. DPR-2 remains a measured pilot, not wired in.
+4. Below 860 px the panel is hidden and the stage caption carries the values; narrow layouts are out
+   of scope and not visually verified.
+5. The journey is choreographed end to end for the card-radius finding only.
+
+---
+
+## 7. Exact next action
+
+None required for this milestone. The product owner's remaining act is **human visual acceptance**
+of `contact-sheet.png`, `compare-both-panels.png` and `golden-journey.webm`.

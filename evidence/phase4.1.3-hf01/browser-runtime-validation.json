@@ -1,6 +1,7 @@
 {
   "console": [
-    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "[studio] lens surface failed Error: lens-exception\n    at HTMLDivElement.set (eval at evaluate (:290:30), <anonymous>:7:21)\n    at renderLens (http://127.0.0.1:4400/app.js:1497:18)\n    at safeSurface (http://127.0.0.1:4400/app.js:2615:5)\n    at Object.renderAll (http://127.0.0.1:4400/app.js:2602:3)\n    at eval (eval at evaluate (:290:30), <anonymous>:9:21)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
   ],
   "pageErrors": [],
   "failedRequests": [],
@@ -10,7 +11,7 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 230.2,
+        "luma": 228.3,
         "window": {
           "left": 632.421875,
           "top": 167.5,
@@ -20,6 +21,10 @@
           "height": 730
         },
         "image": {
+          "left": 632.421875,
+          "top": 167.5,
+          "right": 969.546875,
+          "bottom": 1925.9439697265625,
           "width": 337.125,
           "height": 1758.4439697265625,
           "complete": true,
@@ -30,8 +35,8 @@
         "lens": false,
         "lensState": null,
         "lensText": "",
-        "cause": true,
-        "proof": true,
+        "cause": false,
+        "proof": false,
         "banner": true
       }
     },
@@ -39,7 +44,7 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 148.4,
+        "luma": 224,
         "window": {
           "left": 31,
           "top": 167.5,
@@ -49,8 +54,111 @@
           "height": 730
         },
         "image": {
-          "width": 742.012451171875,
-          "height": 3870.33740234375,
+          "left": 766.5,
+          "top": 138.5,
+          "right": 1141.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
+          "complete": true,
+          "naturalWidth": 375
+        }
+      },
+      "content": {
+        "lens": false,
+        "lensState": null,
+        "lensText": "",
+        "cause": false,
+        "proof": false,
+        "banner": true
+      }
+    },
+    "measure": {
+      "evidence": {
+        "ok": true,
+        "problems": [],
+        "luma": 221.5,
+        "window": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 897.5,
+          "width": 1540,
+          "height": 730
+        },
+        "image": {
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
+          "complete": true,
+          "naturalWidth": 375
+        }
+      },
+      "content": {
+        "lens": true,
+        "lensState": "measure",
+        "lensText": "Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value.",
+        "cause": false,
+        "proof": false,
+        "banner": true
+      }
+    },
+    "compare": {
+      "evidence": {
+        "ok": true,
+        "problems": [],
+        "luma": 221.5,
+        "window": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 897.5,
+          "width": 1540,
+          "height": 730
+        },
+        "image": {
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
+          "complete": true,
+          "naturalWidth": 375
+        }
+      },
+      "content": {
+        "lens": true,
+        "lensState": "compare",
+        "lensText": "Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
+        "cause": false,
+        "proof": false,
+        "banner": true
+      }
+    },
+    "diagnose": {
+      "evidence": {
+        "ok": true,
+        "problems": [],
+        "luma": 221.5,
+        "window": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 897.5,
+          "width": 1540,
+          "height": 730
+        },
+        "image": {
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
           "complete": true,
           "naturalWidth": 375
         }
@@ -60,94 +168,7 @@
         "lensState": null,
         "lensText": "",
         "cause": true,
-        "proof": true,
-        "banner": true
-      }
-    },
-    "measure": {
-      "evidence": {
-        "ok": true,
-        "problems": [],
-        "luma": 147.4,
-        "window": {
-          "left": 31,
-          "top": 167.5,
-          "right": 1571,
-          "bottom": 897.5,
-          "width": 1540,
-          "height": 730
-        },
-        "image": {
-          "width": 742.012451171875,
-          "height": 3870.33740234375,
-          "complete": true,
-          "naturalWidth": 375
-        }
-      },
-      "content": {
-        "lens": true,
-        "lensState": "measure",
-        "lensText": "Inspection Lens border-top-left-radius measured10 px measured — rule not compared yet Measured corner, drawn to scale.",
-        "cause": true,
-        "proof": true,
-        "banner": true
-      }
-    },
-    "compare": {
-      "evidence": {
-        "ok": true,
-        "problems": [],
-        "luma": 144.9,
-        "window": {
-          "left": 31,
-          "top": 167.5,
-          "right": 1571,
-          "bottom": 897.5,
-          "width": 1540,
-          "height": 730
-        },
-        "image": {
-          "width": 742.012451171875,
-          "height": 3870.33740234375,
-          "complete": true,
-          "naturalWidth": 375
-        }
-      },
-      "content": {
-        "lens": true,
-        "lensState": "compare",
-        "lensText": "Inspection Lens border-top-left-radius measured10 px expected12 px mismatch -2 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
-        "cause": true,
-        "proof": true,
-        "banner": true
-      }
-    },
-    "diagnose": {
-      "evidence": {
-        "ok": true,
-        "problems": [],
-        "luma": 118,
-        "window": {
-          "left": 31,
-          "top": 167.5,
-          "right": 1571,
-          "bottom": 897.5,
-          "width": 1540,
-          "height": 730
-        },
-        "image": {
-          "width": 512.3250732421875,
-          "height": 2672.287109375,
-          "complete": true,
-          "naturalWidth": 375
-        }
-      },
-      "content": {
-        "lens": true,
-        "lensState": "diagnose",
-        "lensText": "Inspection Lens border-top-left-radius measured10 px expected12 px mismatch -2 px Illustration derived from the CSS values — not a screenshot of a corrected page.",
-        "cause": true,
-        "proof": true,
+        "proof": false,
         "banner": true
       }
     },
@@ -155,7 +176,7 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 118.1,
+        "luma": 221.5,
         "window": {
           "left": 31,
           "top": 167.5,
@@ -165,17 +186,21 @@
           "height": 730
         },
         "image": {
-          "width": 512.3250732421875,
-          "height": 2672.287109375,
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
           "complete": true,
           "naturalWidth": 375
         }
       },
       "content": {
-        "lens": true,
-        "lensState": "verify",
-        "lensText": "Inspection Lens border-top-left-radius before10px after12px verified by counterfactual Recorded counterfactual — one declaration re-measured in an isolated context.",
-        "cause": true,
+        "lens": false,
+        "lensState": null,
+        "lensText": "",
+        "cause": false,
         "proof": true,
         "banner": true
       }
@@ -184,7 +209,7 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 140.6,
+        "luma": 221.5,
         "window": {
           "left": 31,
           "top": 167.5,
@@ -194,8 +219,12 @@
           "height": 730
         },
         "image": {
-          "width": 512.3250732421875,
-          "height": 2672.287109375,
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
           "complete": true,
           "naturalWidth": 375
         }
@@ -204,8 +233,8 @@
         "lens": false,
         "lensState": null,
         "lensText": "",
-        "cause": true,
-        "proof": true,
+        "cause": false,
+        "proof": false,
         "banner": true
       }
     }
@@ -215,7 +244,7 @@
       "healed": {
         "ok": true,
         "problems": [],
-        "luma": 147.4,
+        "luma": 221.5,
         "window": {
           "left": 31,
           "top": 167.5,
@@ -225,8 +254,12 @@
           "height": 730
         },
         "image": {
-          "width": 742.012451171875,
-          "height": 3870.33740234375,
+          "left": 575.5,
+          "top": 138.5,
+          "right": 950.5,
+          "bottom": 2094.5,
+          "width": 375,
+          "height": 1956,
           "complete": true,
           "naturalWidth": 375
         }
@@ -241,9 +274,9 @@
           "stage collapsed to 80px",
           "window collapsed to 44px",
           "page drawn only 56px wide",
-          "visible evidence region is too dark (luma 20) — page not painted"
+          "visible evidence region is too dark (luma 65) — page not painted"
         ],
-        "luma": 19.6,
+        "luma": 64.6,
         "window": {
           "left": 31,
           "top": 167.5,
@@ -253,6 +286,10 @@
           "height": 44
         },
         "image": {
+          "left": 734.989990234375,
+          "top": 130.63999938964844,
+          "right": 791.0150146484375,
+          "bottom": 422.8663787841797,
           "width": 56.0250244140625,
           "height": 292.22637939453125,
           "complete": true,
@@ -263,9 +300,10 @@
     "missing-screenshot": {
       "ok": false,
       "problems": [
-        "image not decoded"
+        "image not decoded",
+        "evidence region is fully occluded by chrome"
       ],
-      "luma": 154,
+      "luma": 0,
       "window": {
         "left": 31,
         "top": 167.5,
@@ -275,8 +313,12 @@
         "height": 700
       },
       "image": {
-        "width": 742.012451171875,
-        "height": 41.552703857421875,
+        "left": 575.5,
+        "top": 123.5,
+        "right": 950.5,
+        "bottom": 144.5,
+        "width": 375,
+        "height": 21,
         "complete": true,
         "naturalWidth": 0
       }
@@ -284,9 +326,10 @@
     "decode-failure": {
       "ok": false,
       "problems": [
-        "image not decoded"
+        "image not decoded",
+        "evidence region is fully occluded by chrome"
       ],
-      "luma": 153.8,
+      "luma": 0,
       "window": {
         "left": 31,
         "top": 167.5,
@@ -296,8 +339,12 @@
         "height": 730
       },
       "image": {
-        "width": 742.012451171875,
-        "height": 41.552703857421875,
+        "left": 575.5,
+        "top": 138.5,
+        "right": 950.5,
+        "bottom": 159.5,
+        "width": 375,
+        "height": 21,
         "complete": true,
         "naturalWidth": 0
       }
@@ -305,9 +352,9 @@
     "hidden-layer": {
       "ok": false,
       "problems": [
-        "visible evidence region is too dark (luma 15) — page not painted"
+        "visible evidence region is too dark (luma 16) — page not painted"
       ],
-      "luma": 15.2,
+      "luma": 16,
       "window": {
         "left": 31,
         "top": 167.5,
@@ -317,8 +364,12 @@
         "height": 730
       },
       "image": {
-        "width": 742.012451171875,
-        "height": 3870.33740234375,
+        "left": 575.5,
+        "top": 138.5,
+        "right": 950.5,
+        "bottom": 2094.5,
+        "width": 375,
+        "height": 1956,
         "complete": true,
         "naturalWidth": 375
       }
@@ -326,9 +377,10 @@
     "zero-sized-image": {
       "ok": false,
       "problems": [
-        "page drawn only 0px wide"
+        "page drawn only 0px wide",
+        "evidence region is fully occluded by chrome"
       ],
-      "luma": 153.8,
+      "luma": 0,
       "window": {
         "left": 31,
         "top": 167.5,
@@ -338,6 +390,10 @@
         "height": 730
       },
       "image": {
+        "left": 575.5,
+        "top": 138.5,
+        "right": 575.5,
+        "bottom": 138.5,
         "width": 0,
         "height": 0,
         "complete": true,
@@ -359,15 +415,20 @@
         "height": 730
       },
       "image": {
-        "width": 742.012451171875,
-        "height": 3870.33740234375,
+        "left": 575.5,
+        "top": 138.5,
+        "right": 950.5,
+        "bottom": 2094.5,
+        "width": 375,
+        "height": 1956,
         "complete": true,
         "naturalWidth": 375
       }
     },
     "lens-exception": {
       "before": true,
-      "after": true
+      "after": true,
+      "recorded": "lens-exception"
     },
     "lens-required-failure": {
       "evidenceOk": true,

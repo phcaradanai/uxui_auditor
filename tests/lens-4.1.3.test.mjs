@@ -82,6 +82,7 @@ test('4.1.3: measure and compare are different pictures, not different labels', 
       await runWorkshop(page);
       await openJourney(page);
 
+      // The measurement surface is the contextual inspector. There is no second readout.
       await beat(page, 2);
       await page.waitForTimeout(1200);
       const measure = await page.evaluate(() => ({
@@ -89,14 +90,16 @@ test('4.1.3: measure and compare are different pictures, not different labels', 
         arcs: document.querySelectorAll('.lens__arc').length,
         values: [...document.querySelectorAll('.lens__row b')].map(node => node.textContent.trim()),
         status: document.querySelector('.lens__status')?.textContent?.trim(),
-        readout: document.querySelector('#stage-readout')?.textContent?.replace(/\s+/g, ' ').trim(),
+        surface: document.querySelector('#context')?.textContent?.replace(/\s+/g, ' ').trim(),
         caption: document.querySelector('.lens__caption')?.textContent?.trim(),
+        stageValues: /expected/i.test(document.querySelector('#caption')?.textContent ?? ''),
       }));
       assert.equal(measure.lensState, 'measure');
       assert.equal(measure.arcs, 1, 'measure shows the measured curve only');
       assert.equal(measure.values.length, 1, 'measure shows one value');
       assert.match(measure.status, /measured/i);
-      assert.equal(measure.readout.includes('expected'), false, 'the rule is not revealed during measure');
+      assert.equal(measure.surface.includes('expected'), false, 'the rule is not revealed during measure');
+      assert.equal(measure.stageValues, false, 'and the stage caption does not reveal it either');
 
       await beat(page, 3);
       await page.waitForTimeout(1200);
@@ -107,7 +110,7 @@ test('4.1.3: measure and compare are different pictures, not different labels', 
         values: [...document.querySelectorAll('.lens__row b')].map(node => node.textContent.trim()),
         status: document.querySelector('.lens__status')?.textContent?.trim(),
         caption: document.querySelector('.lens__caption')?.textContent?.trim(),
-        readout: document.querySelector('#stage-readout')?.textContent?.replace(/\s+/g, ' ').trim(),
+        surface: document.querySelector('#context')?.textContent?.replace(/\s+/g, ' ').trim(),
       }));
       assert.equal(compare.lensState, 'compare');
       assert.equal(compare.arcs, 2, 'compare shows both curves');
@@ -115,7 +118,7 @@ test('4.1.3: measure and compare are different pictures, not different labels', 
       assert.equal(compare.values.length, 2);
       assert.match(compare.status, /mismatch/i);
       assert.match(compare.caption, /illustration/i, 'derived geometry is labelled as derived');
-      assert.ok(compare.readout.includes('expected'));
+      assert.ok(compare.surface.includes('expected'));
       assert.notDeepEqual(measure.values, compare.values, 'the two beats cannot look the same');
     } finally {
       await browser.close();
@@ -123,7 +126,7 @@ test('4.1.3: measure and compare are different pictures, not different labels', 
   });
 });
 
-test('4.1.3: the lens is anchored to the measured corner', { timeout: 240_000 }, async () => {
+test('4.1.3: the lens is tied to the measured corner, verified independently', { timeout: 240_000 }, async () => {
   await withStudio(async () => {
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -142,22 +145,37 @@ test('4.1.3: the lens is anchored to the measured corner', { timeout: 240_000 },
           && entry.payload.selector === finding.selector
           && entry.payload.property === finding.property);
         const camera = window.__studio.cameras.get(state.activeViewportId);
-        const stage = document.querySelector('#stage').getBoundingClientRect();
-        const win = document.querySelector('.device .device__window').getBoundingClientRect();
-        const line = document.querySelector('#lens-leader line');
+        const windowRect = document.querySelector('.device .device__window').getBoundingClientRect();
+        // The corner marker stays on the evidence. It is the bridge between the captured pixels
+        // and the derived illustration now that the Lens itself is docked in the panel.
+        const arc = document.querySelector('.anno-arc').getBoundingClientRect();
         const rect = measured.payload.documentRect ?? measured.payload.elementRect;
         // Independent of projectRect: the corner is the recorded rect scaled by the camera.
-        const cornerX = win.left - stage.left + rect.x * camera.scale + camera.x;
-        const cornerY = win.top - stage.top + rect.y * camera.scale + camera.y;
+        const cornerX = windowRect.left + rect.x * camera.scale + camera.x;
+        const cornerY = windowRect.top + rect.y * camera.scale + camera.y;
+        // The Lens is in the panel, and it states the same recorded value it draws.
+        const lens = document.querySelector('#inspection-lens');
+        const lensValues = [...document.querySelectorAll('.lens__row b')].map(node => node.textContent.trim());
+        const caption = document.querySelector('.lens__caption')?.textContent?.trim() ?? '';
+        const drawer = document.querySelector('#diagnosis').getBoundingClientRect();
+        const lensRect = lens.getBoundingClientRect();
         return {
-          hasLeader: Boolean(line),
-          dx: line ? Math.abs(Number(line.getAttribute('x2')) - cornerX) : null,
-          dy: line ? Math.abs(Number(line.getAttribute('y2')) - cornerY) : null,
+          dx: Math.abs(arc.left - cornerX),
+          dy: Math.abs(arc.top - cornerY),
+          recorded: Number(measured.payload.actual?.value ?? finding.actual?.value),
+          lensValues,
+          caption,
+          insidePanel: lensRect.left >= drawer.left - 1 && lensRect.right <= drawer.right + 1
+            && lensRect.top >= drawer.top - 1 && lensRect.bottom <= drawer.bottom + 1,
         };
       });
-      assert.equal(anchored.hasLeader, true, 'the lens is connected to the geometry');
       assert.ok(anchored.dx <= 2 && anchored.dy <= 2,
-        `the leader must end on the measured corner: ${JSON.stringify(anchored)}`);
+        `the corner marker must sit on the recorded corner: ${JSON.stringify(anchored)}`);
+      assert.ok(anchored.insidePanel, 'the Lens lives in the contextual inspector, not over the stage');
+      assert.ok(anchored.caption && /illustration/i.test(anchored.caption),
+        `the Lens must say that it is a derived illustration: ${JSON.stringify(anchored.caption)}`);
+      assert.ok(anchored.lensValues[0].startsWith(`${anchored.recorded} `),
+        `the Lens must state the recorded value it draws: ${JSON.stringify(anchored)}`);
     } finally {
       await browser.close();
     }
@@ -186,31 +204,51 @@ test('4.1.3: nothing collides, with both panels open', { timeout: 240_000 }, asy
         };
         const overlaps = (a, b) => Boolean(a && b
           && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+        const contains = (outer, inner) => Boolean(outer && inner
+          && inner.left >= outer.left - 1 && inner.right <= outer.right + 1
+          && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1);
         const lens = rect('#inspection-lens');
-        const readout = rect('#stage-readout');
+        const lensSlot = rect('#lens-slot');
         const rail = rect('#left-rail');
         const drawer = rect('#diagnosis');
+        const banner = rect('#beat-banner');
+        const head = rect('.stage-head');
         const camera = window.__studio.cameras.get(window.__studio.state.activeViewportId);
-        const win = document.querySelector('.device .device__window').getBoundingClientRect();
+        const windowRect = document.querySelector('.device .device__window').getBoundingClientRect();
         const element = window.__studio.state.model.viewports.get(window.__studio.state.activeViewportId)
           .elements.get(window.__studio.state.selectedKey);
         const projected = camera.projectRect(element.rect);
         const target = {
-          left: win.left + projected.left, top: win.top + projected.top,
-          right: win.left + projected.left + projected.width,
-          bottom: win.top + projected.top + projected.height,
+          left: windowRect.left + projected.left, top: windowRect.top + projected.top,
+          right: windowRect.left + projected.left + projected.width,
+          bottom: windowRect.top + projected.top + projected.height,
+        };
+        const band = {
+          left: rail ? rail.right : windowRect.left,
+          right: drawer ? drawer.left : windowRect.right,
+          top: Math.max(windowRect.top, head.bottom),
+          bottom: windowRect.bottom,
         };
         return {
+          lensVisible: Boolean(document.querySelector('#inspection-lens')
+            && !document.querySelector('#inspection-lens').hidden),
+          lensInsideRegion: contains(drawer, lens) && contains(lensSlot, lens),
           railOverLens: overlaps(rail, lens),
-          railOverReadout: overlaps(rail, readout),
-          drawerOverLens: overlaps(drawer, lens),
-          drawerOverReadout: overlaps(drawer, readout),
           lensOverTarget: overlaps(lens, target),
+          railOverBanner: overlaps(rail, banner),
+          drawerOverBanner: overlaps(drawer, banner),
+          targetInsideBand: contains(band, target),
+          drawerOverTarget: overlaps(drawer, target),
         };
       });
-      for (const [name, value] of Object.entries(layout)) {
-        assert.equal(value, false, `${name} must not overlap`);
-      }
+      assert.equal(layout.lensVisible, true, 'the compare beat shows its Lens');
+      assert.equal(layout.lensInsideRegion, true, 'the Lens is inside the reserved region, never clipped');
+      assert.equal(layout.lensOverTarget, false, 'and it never covers the inspected element');
+      assert.equal(layout.railOverLens, false, 'the rail never covers the Lens');
+      assert.equal(layout.railOverBanner, false, 'nor does the rail cover the beat banner');
+      assert.equal(layout.drawerOverBanner, false, 'nor does the inspector cover the beat banner');
+      assert.equal(layout.drawerOverTarget, false, 'the inspector never covers the target');
+      assert.equal(layout.targetInsideBand, true, 'the target is framed in the band the panels leave free');
     } finally {
       await browser.close();
     }
@@ -230,17 +268,23 @@ test('4.1.3: diagnosis and verification reveal themselves during guided playback
       await page.waitForTimeout(700);
       assert.equal(await drawState(), 'closed', 'observe keeps the stage clean');
       await beat(page, 2);
-      await page.waitForTimeout(700);
-      assert.equal(await drawState(), 'closed', 'measure needs no panel');
+      await page.waitForTimeout(900);
+      // Measure owns the panel (the measurement and the Lens), but it must not spend it on the
+      // cause: the diagnosis is the next beat's reveal.
+      assert.equal(await drawState(), 'open', 'measure opens the contextual surface it needs');
+      assert.equal(await page.evaluate(() => Boolean(document.querySelector('.cause'))), false,
+        'measure must not reveal the recorded cause early');
       await beat(page, 4);
       await page.waitForTimeout(1200);
       assert.equal(await drawState(), 'open', 'diagnose opens the cause without a click');
       const cause = await page.evaluate(() => ({
         file: document.querySelector('.cause__file')?.textContent?.trim(),
         code: document.querySelector('.cause__code')?.textContent?.trim(),
+        proof: Boolean(document.querySelector('.proof__flow')),
       }));
       assert.match(cause.file, /workshop\.css:\d+/);
       assert.ok(cause.code.length > 0);
+      assert.equal(cause.proof, false, 'diagnose must not spend the verify beat\u2019s proof');
 
       await beat(page, 5);
       await page.waitForTimeout(1200);

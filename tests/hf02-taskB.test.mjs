@@ -70,7 +70,7 @@ const lensState = (page) => page.evaluate(() => {
   const finding = window.__studio.currentFinding();
   return {
     count: document.querySelectorAll('#inspection-lens').length,
-    leaders: document.querySelectorAll('#lens-leader').length,
+    cards: document.querySelectorAll('.inspection-lens').length,
     visible: Boolean(host && !host.hidden),
     state: host?.dataset.state ?? null,
     text: host?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -138,7 +138,8 @@ test('B3: repeated renders are idempotent', { timeout: 300_000 }, async () => {
       const result = await page.evaluate(() => {
         const snapshot = () => ({
           lens: document.querySelectorAll('#inspection-lens').length,
-          leaders: document.querySelectorAll('#lens-leader').length,
+          cards: document.querySelectorAll('.inspection-lens').length,
+          retired: document.querySelectorAll('#lens-leader, #stage-readout, #journey-history').length,
           devices: document.querySelectorAll('.device').length,
           html: document.querySelector('#inspection-lens').innerHTML.length,
           boxes: document.querySelectorAll('#stage .annotations .anno-box').length,
@@ -149,7 +150,8 @@ test('B3: repeated renders are idempotent', { timeout: 300_000 }, async () => {
         return { first, last };
       });
       assert.equal(result.last.lens, 1, 'no duplicate lens nodes');
-      assert.equal(result.last.leaders, 1, 'no duplicate leader nodes');
+      assert.equal(result.last.cards, 1, 'and exactly one lens card is mounted');
+      assert.equal(result.last.retired, 0, 'the retired floating surfaces stay gone across re-renders');
       assert.equal(result.last.devices, result.first.devices, 'the stage is not rebuilt twice');
       assert.equal(result.last.html, result.first.html, 'the lens content is stable');
       assert.equal(result.last.boxes, result.first.boxes, 'no duplicate annotations');
@@ -197,8 +199,13 @@ test('B5: an optional-surface failure cannot stop the evidence stage', { timeout
       await page.waitForTimeout(900);
       const guarded = await page.evaluate(() => {
         const host = document.querySelector('#inspection-lens');
-        // Reproduce the failure path: an exception inside the lens renderer.
-        Object.defineProperty(host, 'offsetWidth', { configurable: true, get() { throw new Error('lens-boom'); } });
+        // Reproduce the failure path: the lens renderer's markup step throws. (The docked Lens
+        // no longer measures itself, so the old offsetWidth hook would inject nothing.)
+        Object.defineProperty(host, 'innerHTML', {
+          configurable: true,
+          get() { return ''; },
+          set() { throw new Error('lens-boom'); },
+        });
         let threw = null;
         try { window.__studio.renderAll(); } catch (error) { threw = String(error?.message ?? error); }
         return {
@@ -206,12 +213,14 @@ test('B5: an optional-surface failure cannot stop the evidence stage', { timeout
           devices: document.querySelectorAll('.device').length,
           imageVisible: Boolean(document.querySelector('.device .page-layer img')?.getBoundingClientRect().width > 40),
           recorded: window.__studio.state.surfaceErrors?.lens ?? null,
+          stale: document.querySelector('#inspection-lens')?.textContent?.trim() ?? '',
         };
       });
       assert.equal(guarded.threw, null, 'renderAll must not propagate an optional-surface failure');
       assert.equal(guarded.devices, 1, 'the evidence stage is still mounted');
       assert.equal(guarded.imageVisible, true, 'the evidence is still painted');
       assert.equal(guarded.recorded, 'lens-boom', 'the failure is recorded, not swallowed');
+      assert.equal(guarded.stale, '', 'a failed surface leaves no stale evidence behind');
     } finally {
       await browser.close();
     }

@@ -44,6 +44,8 @@ const state = {
   showOverlay: true,
   history: [],
   journeyViewportId: null,
+  /** The recorded finding the current guided session is about; a different one ends it. */
+  journeyFindingId: null,
   tab: 'run',
   detailsOpen: false,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -65,7 +67,9 @@ for (const id of [
   'progress-fill', 'progress-label', 'speed', 'view-focus', 'view-compare',
   'coverage-statement', 'stage-id', 'stage-sub', 'step-rail', 'btn-fit', 'btn-zoom-in',
   'btn-zoom-out', 'btn-focus-element', 'btn-reset-view', 'btn-drawer', 'left-rail', 'btn-rail',
-  'diagnosis', 'stage-readout', 'journey-history', 'inspection-lens', 'lens-leader', 'beat-banner',
+  'diagnosis', 'inspection-lens', 'beat-banner',
+  'context', 'context-step', 'context-subject', 'context-body', 'lens-slot',
+  'drawer-surface',
 ]) {
   nodes[id] = document.getElementById(id);
 }
@@ -428,10 +432,17 @@ function applyPlayheadEvent() {
   }
 }
 
+/**
+ * Pause playback without tearing the beat down.
+ *
+ * A paused beat is a *reading state*: what is on screen keeps matching the beat it describes, so
+ * the banner, the step rail, the contextual panel and the overlays stay exactly as they were.
+ * Ending the journey (`stopJourney`) is a separate, deliberate act — and so is changing the
+ * inspection target, which `reconcileJourney()` turns into the end of the session.
+ */
 function pause() {
   if (state.timer) { clearTimeout(state.timer); state.timer = null; }
-  if (state.beat >= 0) stopJourney();
-  state.showOverlay = true;
+  state.token += 1;                 // invalidate any pending beat callback
   state.playing = false;
   nodes['btn-play'].classList.remove('is-playing');
   nodes['btn-play'].textContent = '▶';
@@ -512,11 +523,17 @@ function stopJourney({ keepBeats = true } = {}) {
   if (state.timer) { clearTimeout(state.timer); state.timer = null; }
   state.playing = false;
   state.beat = -1;
-  if (!keepBeats) state.beats = null;
+  if (!keepBeats) { state.beats = null; state.journeyFindingId = null; }
   nodes['btn-play'].classList.remove('is-playing');
   nodes['btn-play'].textContent = '▶';
   nodes['btn-play'].setAttribute('title', 'Play the inspection journey');
   renderMode();
+  // A stopped journey must not leave any of its presentation behind: the banner, the step rail and
+  // the contextual panel all read from `state.beat`, so they are re-rendered together.
+  safeSurface('banner', renderBanner);
+  renderStepRail();
+  renderInspector();
+  renderLens();
 }
 
 /** Start (or restart) the seven-beat journey for the selected finding. */
@@ -534,6 +551,7 @@ function startJourney() {
   stopJourney();
   state.beats = beats;
   state.journeyViewportId = state.activeViewportId;
+  state.journeyFindingId = finding.id;
   state.playing = true;
   state.beat = -1;
   nodes['btn-play'].classList.add('is-playing');
@@ -586,17 +604,19 @@ function applyBeat(beat) {
       syncPresentation();
       closeDrawer();
       layoutDevices();
-      focusSelection();
+      focusSelection({ maxScale: GUIDED_MAX_SCALE });
       break;
     }
     case 'measure':
     case 'compare': {
+      // The contextual inspector carries the measurement and the Lens, so it opens here — and
+      // the camera frames the target inside the band that leaves the panel free.
       state.showOverlay = true;
       state.presentation = 'focus';
       syncPresentation();
-      closeDrawer();
+      openDrawer();
       layoutDevices();
-      if (beat.kind === 'measure' || state.beat === 2) focusSelection();
+      focusSelection({ maxScale: GUIDED_MAX_SCALE });
       break;
     }
     case 'diagnose':
@@ -607,36 +627,44 @@ function applyBeat(beat) {
       syncPresentation();
       openDrawer();
       layoutDevices();
-      focusSelection();
+      focusSelection({ maxScale: GUIDED_MAX_SCALE });
       break;
     }
     default:
       break;
   }
+  // The summary beat announces the completed inspection, so the history is committed with it.
+  if (beat.kind === 'continue') commitToHistory();
   renderAll();
   renderStepRail();
 }
 
 function closeDrawer() {
-  if (document.body.dataset.drawer === 'closed') return;
   document.body.dataset.drawer = 'closed';
-  nodes['btn-drawer']?.setAttribute('aria-pressed', 'false');
+  syncDrawerState();
+}
+
+/**
+ * Record a completed inspection exactly once.
+ *
+ * The `continue` beat says "added to the inspection history", so it is added when that beat is
+ * presented — not after it has already been narrated.
+ */
+function commitToHistory() {
+  const finding = currentFinding();
+  if (!finding) return;
+  if (state.history.some(entry => entry.id === finding.id)) return;
+  state.history.push({
+    id: finding.id,
+    component: finding.component ?? finding.componentId,
+    selector: finding.selector,
+    property: finding.property,
+    status: finding.status ?? 'fail',
+  });
 }
 
 function finishJourney() {
-  const finding = currentFinding();
-  if (finding) {
-    const already = state.history.some(entry => entry.id === finding.id);
-    if (!already) {
-      state.history.push({
-        id: finding.id,
-        component: finding.component ?? finding.componentId,
-        selector: finding.selector,
-        property: finding.property,
-        status: finding.status ?? 'fail',
-      });
-    }
-  }
+  commitToHistory();
   stopJourney();
   state.showOverlay = true;
   // A journey started from Replay returns to the recorded state when it ends.
@@ -854,9 +882,12 @@ function cameraTarget(entry, { fresh = false } = {}) {
   if (!element?.rect) {
     const other = [...entry.elements.values()].find(candidate => candidate.rect);
     if (!other) return camera.viewportTarget();
-    return camera.focusTarget(other.rect, {});
+    return camera.focusTarget(other.rect, { maxScale: guidedMaxScale() });
   }
-  return camera.focusTarget(element.rect, { fraction: fractionFor(element) });
+  return camera.focusTarget(element.rect, {
+    fraction: fractionFor(element),
+    maxScale: guidedMaxScale(),
+  });
 }
 
 /** How much of the safe box the element should occupy, by component kind. */
@@ -911,7 +942,7 @@ function fitAll() {
   }
 }
 
-function focusSelection({ zoom = null } = {}) {
+function focusSelection({ zoom = null, maxScale = null } = {}) {
   const viewport = activeViewport();
   if (!viewport) return;
   const element = viewport.elements.get(state.focusKey ?? state.selectedKey);
@@ -925,9 +956,11 @@ function focusSelection({ zoom = null } = {}) {
   syncPresentation();
   layoutDevices();
   const camera = cameraFor(viewport.id);
+  // Every guided re-frame inherits the magnification ceiling; an explicit `zoom` still wins.
+  const cap = maxScale ?? guidedMaxScale();
   const target = zoom
-    ? camera.focusTarget(element.rect, { zoom, fraction: fractionFor(element) })
-    : camera.focusTarget(element.rect, { fraction: fractionFor(element) });
+    ? camera.focusTarget(element.rect, { zoom, fraction: fractionFor(element), maxScale: cap })
+    : camera.focusTarget(element.rect, { fraction: fractionFor(element), maxScale: cap });
   camera.animateTo(target, () => applyCamera(viewport.id));
   settleOverlays(viewport.id);
 
@@ -1074,14 +1107,37 @@ function selectFromImageClick(viewportId, event) {
 }
 
 function openDrawer() {
-  if (document.body.dataset.drawer !== 'closed') return;
   document.body.dataset.drawer = 'open';
+  syncDrawerState();
+}
+
+/**
+ * Publish the drawer's open/closed state to assistive technology.
+ *
+ * A panel that is only moved off-screen is still in the accessibility tree and still in the
+ * tab order, which would expose the cause and the counterfactual before their beats. `inert`
+ * and `aria-hidden` close that hole for the rail and the inspector alike.
+ */
+function syncDrawerState() {
+  const open = document.body.dataset.drawer !== 'closed';
+  const drawer = nodes.diagnosis;
+  if (drawer) {
+    drawer.inert = !open;
+    drawer.setAttribute('aria-hidden', String(!open));
+  }
+  nodes['btn-drawer']?.setAttribute('aria-pressed', String(open));
+  const railOpen = document.body.dataset.rail !== 'closed';
+  if (nodes['left-rail']) {
+    nodes['left-rail'].inert = !railOpen;
+    nodes['left-rail'].setAttribute('aria-hidden', String(!railOpen));
+  }
+  nodes['btn-rail']?.setAttribute('aria-pressed', String(railOpen));
 }
 
 function toggleDrawer() {
   const closed = document.body.dataset.drawer === 'closed';
   document.body.dataset.drawer = closed ? 'open' : 'closed';
-  nodes['btn-drawer']?.setAttribute('aria-pressed', String(closed));
+  syncDrawerState();
   // Re-frame inside the new safe area so the target is never left under the panel.
   setTimeout(() => {
     layoutDevices();
@@ -1113,208 +1169,341 @@ function setPresentation(mode, { animate = true } = {}) {
   }
 }
 
-/** The stage readout: the evidence, large, while measuring and comparing. */
-/** The unobstructed stage band, in stage pixels. */
-function safeBand() {
-  const stage = nodes.stage.getBoundingClientRect();
-  const insets = chromeInsets(stage);
-  return {
-    left: insets.left + 4,
-    right: insets.right - 16,
-    top: 16,
-    bottom: stage.height - 16,
-    width: Math.max(120, insets.right - insets.left - 20),
-  };
+/**
+ * The contextual inspector.
+ *
+ * One reserved region, one surface per beat — this is the composition contract:
+ *
+ *   measure   the measured value and the Lens
+ *   compare   actual, expected, deviation, and the Lens
+ *   diagnose  the recorded CSS cause
+ *   verify    the recorded counterfactual and its scope
+ *   continue  the completed inspection summary
+ *
+ * The region is a layout region, not a floating card: `chromeInsets()` subtracts it from the
+ * camera's safe box *before* framing is computed, so the target can never end up underneath it.
+ * That is why there is no placement heuristic left to get wrong.
+ */
+const CONTEXT_SURFACE = {
+  measure: 'Measurement',
+  compare: 'Comparison',
+  diagnose: 'Cause',
+  verify: 'Counterfactual',
+  continue: 'Complete',
+};
+
+/** The guided beat whose contextual surface is on screen, or null in manual inspection. */
+function contextBeat() {
+  const beat = state.beats?.[state.beat];
+  return beat && CONTEXT_SURFACE[beat.kind] ? beat : null;
 }
 
-function renderReadout() {
-  const host = nodes['stage-readout'];
-  if (!host) return;
-  const viewport = activeViewport();
+/** Whether a guided journey currently owns the presentation (any beat, including observe). */
+function inJourney() {
+  return Boolean(state.beats?.[state.beat]);
+}
+
+/**
+ * A guided session belongs to one recorded finding.
+ *
+ * If the selection moves to another finding, or the selected finding stops resolving (a new run,
+ * a seek before its recorded event), the beats of the old finding must not keep driving the
+ * banner and the panel — they no longer describe what is on screen.
+ */
+function reconcileJourney() {
+  if (!state.beats) return;
+  const bound = state.journeyFindingId;
   const finding = currentFinding();
-  const beat = state.beats?.[state.beat];
-  const visible = Boolean(finding) && (beat ? ['measure', 'compare', 'diagnose', 'verify'].includes(beat.kind) : true);
-  if (!visible) { host.hidden = true; return; }
+  if (!bound) { state.beats = null; state.beat = -1; return; }
+  if (!finding || finding.id !== bound) {
+    state.token += 1;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    state.beats = null;
+    state.beat = -1;
+    state.journeyFindingId = null;
+    state.playing = false;
+  }
+}
+
+/**
+ * The magnification ceiling for whatever framing happens right now.
+ *
+ * Every path that re-frames during a journey — a beat, a panel toggle, a window resize, a fresh
+ * camera snapshot — goes through here, so the "guided beats never upscale a DPR-1 capture" rule
+ * cannot be bypassed by a re-layout.
+ */
+function guidedMaxScale() {
+  return inJourney() ? GUIDED_MAX_SCALE : null;
+}
+
+function selectedCheck() {
+  const viewport = activeViewport();
+  if (!viewport || !state.selectedKey || !state.selectedProperty) return null;
+  return checkOf(viewport, state.selectedKey, state.selectedProperty);
+}
+
+/** The header of the contextual region: which beat this is, and what it is about. */
+function renderContextHead(beat) {
+  const finding = currentFinding();
+  const element = finding ? activeViewport()?.elements.get(finding.selector) : null;
+  nodes['context-step'].textContent = `${state.beat + 1} / ${state.beats.length}`;
+  nodes.context.dataset.beat = beat.kind;
+  nodes['drawer-surface'].textContent = CONTEXT_SURFACE[beat.kind];
+  nodes['context-subject'].innerHTML = finding
+    ? `<b>${escapeHtml(element?.component ?? finding.component ?? finding.componentId ?? 'Element')}</b>
+       <span class="context__selector">${escapeHtml(finding.selector)}</span>
+       <span class="context__property">${escapeHtml(finding.property)}</span>`
+    : '<span class="empty">No recorded finding is bound to this session.</span>';
+}
+
+/** The body of the contextual region — exactly one surface, chosen by the beat. */
+function renderContextBody(beat) {
+  const host = nodes['context-body'];
+  // A surface that failed once must be able to come back: the guard hides the host, and nothing
+  // else would ever unhide it.
+  host.hidden = false;
+  if (state.surfaceErrors?.context) {
+    const { context, ...rest } = state.surfaceErrors;
+    state.surfaceErrors = rest;
+  }
+  switch (beat.kind) {
+    case 'measure':
+    case 'compare':
+      // The Lens is the measurement surface for a property it can illustrate; every other
+      // property still gets its numbers, in the same region, with the same status.
+      host.innerHTML = lensApplies(currentFinding()) ? '' : renderReadout(beat.kind);
+      return;
+    case 'diagnose': {
+      const cause = causeForSelected();
+      // The proof belongs to the verify beat; showing it here would reveal it early.
+      host.innerHTML = renderCause(cause, selectedCheck(), { proof: false });
+      return;
+    }
+    case 'verify': {
+      host.innerHTML = renderVerification(causeForSelected());
+      return;
+    }
+    case 'continue':
+      host.innerHTML = renderCompletion();
+      return;
+    default:
+      host.innerHTML = '';
+  }
+}
+
+/** Whether the recorded property has a geometry the Lens can illustrate. */
+function lensApplies(finding) {
+  if (!finding) return false;
+  const viewport = activeViewport();
+  return String(finding.property).includes('radius') && Boolean(viewport?.elements.get(finding.selector)?.rect);
+}
+
+/**
+ * The measurement readout: the values, the deviation and the state.
+ *
+ * For a radius finding the Lens carries the same numbers beside its illustration, so this is only
+ * rendered when there is no Lens — exactly one primary readout per beat either way.
+ */
+function renderReadout(kind) {
+  const finding = currentFinding();
+  if (!finding) return '<p class="context__empty">No recorded finding is bound to this session.</p>';
   const measured = finding.actual?.value ?? finding.actual;
   const expected = finding.expected?.value ?? finding.expected;
-  const unit = finding.actual?.unit ?? finding.expected?.unit ?? '';
+  const unit = finding.actual?.unit === 'px' ? ' px' : '';
   const delta = typeof finding.delta === 'number' ? finding.delta : null;
-  const showCompare = beat ? ['compare', 'diagnose', 'verify'].includes(beat.kind) : true;
-  host.hidden = false;
-  host.dataset.beat = beat?.kind ?? 'manual';
-  // Keep the readout inside the band the panels do not cover.
-  const band = safeBand();
-  host.style.left = `${Math.round(band.left)}px`;
-  host.style.maxWidth = `${Math.round(Math.min(300, band.width * 0.4))}px`;
-  host.innerHTML = `
-    <span class="readout__component">${escapeHtml(finding.component ?? finding.componentId ?? '')}</span>
-    <span class="readout__property">${escapeHtml(finding.property)}</span>
-    <div class="readout__values">
-      <span class="readout__value" data-tone="measured">${escapeHtml(String(measured))}${escapeHtml(unit === 'px' ? ' px' : '')}</span>
-      <span class="readout__label">measured</span>
-      ${showCompare ? `
-        <span class="readout__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit === 'px' ? ' px' : '')}</span>
-        <span class="readout__label">expected</span>` : ''}
-      ${showCompare && delta !== null ? `<span class="readout__delta">${delta > 0 ? '+' : ''}${delta}${escapeHtml(unit === 'px' ? ' px' : '')}</span>` : ''}
+  const compare = kind === 'compare';
+  const status = compare
+    ? (delta === 0 ? 'matches the rule' : 'mismatch')
+    : 'measured — rule not compared yet';
+  return `<div class="context__readout" data-status="${compare ? (delta === 0 ? 'ok' : 'mismatch') : 'measured'}">
+    <div class="context__verdict">
+      <span class="context__value">${escapeHtml(String(measured))}${escapeHtml(unit)}</span>
+      <span class="context__label">measured</span>
+      ${compare ? `<span class="context__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit)}</span>
+        <span class="context__label">expected</span>` : ''}
+      ${compare && delta !== null ? `<span class="context__delta">${delta > 0 ? '+' : '−'}${Math.abs(delta)}${escapeHtml(unit)}</span>` : ''}
     </div>
-    <span class="readout__viewport">${escapeHtml(viewport?.label ?? '')}</span>
-  `;
+    <span class="lens__status" data-status="${compare ? (delta === 0 ? 'ok' : 'mismatch') : 'measured'}">${escapeHtml(status)}</span>
+  </div>`;
 }
 
-/** Completed findings, as an inspection history. */
-function renderHistory() {
-  const host = nodes['journey-history'];
-  if (!host) return;
-  if (!state.history.length) { host.hidden = true; return; }
-  host.hidden = false;
-  host.innerHTML = `<span class="history__label">Inspected today</span>` + state.history.map(entry => `
-    <span class="history__item" data-status="${escapeHtml(entry.status)}">
-      ${escapeHtml(entry.component ?? '')} · ${escapeHtml(entry.property)}
-    </span>`).join('');
+/** verify — the recorded counterfactual and its scope, nothing else. */
+function renderVerification(cause) {
+  const counterfactual = cause?.counterfactual;
+  if (!counterfactual?.attempted) {
+    return `<p class="context__empty">No counterfactual was attempted for this cause in this run, so nothing is verified.</p>`;
+  }
+  const grouped = (cause.affected?.length ?? 0) > 1;
+  const declaration = cause.declaration;
+  const where = declaration
+    ? (declaration.line === null
+      ? `${escapeHtml(declaration.file)} · inline style`
+      : `${escapeHtml(declaration.file)}:${declaration.line}:${declaration.column}`)
+    : '';
+  return `${renderProof(cause, grouped)}
+    ${declaration ? `<p class="context__decl"><code>${escapeHtml(declaration.text)}</code><span>${where}${declaration.selector ? ` · ${escapeHtml(declaration.selector)}` : ''}</span></p>` : ''}`;
+}
+
+/** continue — the completed inspection summary. */
+function renderCompletion() {
+  const finding = currentFinding();
+  if (!finding) return `<p class="context__empty">No recorded finding to summarise.</p>`;
+  const measured = finding.actual?.value ?? finding.actual;
+  const expected = finding.expected?.value ?? finding.expected;
+  const unit = finding.actual?.unit === 'px' ? ' px' : '';
+  const delta = typeof finding.delta === 'number' ? finding.delta : null;
+  const history = state.history.length
+    ? `<ul class="context__history">${state.history.map(entry => `
+        <li data-status="${escapeHtml(entry.status)}">${escapeHtml(entry.component ?? '')} · ${escapeHtml(entry.property)}</li>`).join('')}</ul>`
+    : '';
+  return `<div class="context__verdict">
+      <span class="context__value">${escapeHtml(String(measured))}${escapeHtml(unit)}</span>
+      <span class="context__label">measured</span>
+      <span class="context__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit)}</span>
+      <span class="context__label">expected</span>
+      ${delta === null ? '' : `<span class="context__delta">${delta > 0 ? '+' : '−'}${Math.abs(delta)}${escapeHtml(unit)}</span>`}
+    </div>
+    <p class="context__note">Added to the inspection history. The cause is recorded against this
+      finding, not inferred from the cascade.</p>
+    ${history}`;
 }
 
 /**
  * Inspection Lens.
  *
- * A property-specific explanation card that sits beside the measured geometry and is anchored
- * to it with a leader. It never replaces the screenshot: it is a *derived illustration* drawn
- * from the recorded CSS values, and it says so.
+ * The measurement surface of a guided beat: it states the recorded value(s) and draws the
+ * corner curve derived from them. It is mounted in the contextual inspector (`#lens-slot`),
+ * never over the stage — the reserved region is subtracted from the camera frame before framing,
+ * so the Lens cannot cover the element it describes, and a placement heuristic cannot be wrong.
  *
- * Three states, deliberately different:
+ * It never replaces the screenshot: it is a *derived illustration*, drawn at a scale shared by
+ * both curves, and the caption says so.
+ *
+ * Two states, deliberately different:
  *   measure — the measured curve only, the measured value only.
  *   compare — measured curve vs expected curve at one shared scale, both values, the signed
  *             deviation, and an explicit mismatch/success status.
- *   verify  — no geometry at all: the recorded counterfactual numbers, its outcome and scope.
  */
-const LENS_SCALE = 4.2;           // lens px per CSS px of radius
-const LENS_BOX = 132;            // svg box
+const LENS_BOX = 120;            // viewBox edge, square
+const LENS_INSET = 10;          // frame margin so a 2.5px stroke is never clipped
+const LENS_SCALE_MAX = 10;      // ceiling, so a sub-pixel radius is not magnified absurdly
 
-function arcPath(radius, box) {
-  const r = Math.max(6, Math.min(box - 4, radius * LENS_SCALE));
+/**
+ * Guided beats never magnify the capture beyond 1 screen px per captured CSS px.
+ *
+ * The evidence is recorded at DPR 1, so drawing it at ~2× (the 4.1.2 behaviour) interpolates
+ * pixels and adds softness without adding information. The Lens is the surface allowed to
+ * magnify, and it is labelled as a derived illustration.
+ */
+const GUIDED_MAX_SCALE = 1;
+
+/**
+ * One scale for every curve in this Lens, so two radii are actually comparable.
+ *
+ * The scale is chosen so the largest curve drawn here just fills the frame: the illustration is
+ * centred in its box instead of pinned into a corner of mostly empty space, and the two curves
+ * of a comparison keep their true ratio to each other.
+ */
+function lensScale(radii) {
+  const largest = Math.max(...radii.map(Number).filter(value => Number.isFinite(value) && value > 0), 0);
+  const room = LENS_BOX - LENS_INSET * 2;
+  if (!(largest > 0)) return LENS_SCALE_MAX;
+  return Math.min(LENS_SCALE_MAX, room / largest);
+}
+
+/** A corner arc, inset from the frame and anchored on the corner point. */
+function cornerArc(radius, scale) {
+  const corner = LENS_BOX - LENS_INSET;
+  const room = corner - LENS_INSET;
+  const r = Math.max(1, Math.min(room, Math.abs(Number(radius) || 0) * scale));
   return {
-    path: `M ${box - 0.5} ${box - r} A ${r} ${r} 0 0 0 ${box - r} ${box - 0.5}`,
     radius: r,
+    path: `M ${corner} ${corner - r} A ${r} ${r} 0 0 0 ${corner - r} ${corner}`,
   };
+}
+
+function lensSvg(measuredArc, expectedArc) {
+  const corner = LENS_BOX - LENS_INSET;
+  const axes = `<line class="lens__axis" x1="${LENS_INSET}" y1="${corner}" x2="${LENS_BOX}" y2="${corner}"/>
+    <line class="lens__axis" x1="${corner}" y1="${LENS_INSET}" x2="${corner}" y2="${LENS_BOX}"/>`;
+  const label = expectedArc
+    ? 'Measured and expected corner curves at one shared scale'
+    : 'Measured corner curve, drawn to scale';
+  return `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
+      aria-label="${label}">
+    ${axes}
+    ${expectedArc ? `<path class="lens__arc lens__arc--expected" d="${expectedArc.path}"/>` : ''}
+    <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
+  </svg>`;
 }
 
 function renderLens() {
   const host = nodes['inspection-lens'];
-  const leader = nodes['lens-leader'];
   if (!host) return;
   const finding = currentFinding();
-  const beat = state.beats?.[state.beat];
-  const kind = beat?.kind ?? (finding ? 'measure' : null);
-  const lensKinds = ['measure', 'compare', 'diagnose', 'verify'];
-  if (!finding || !lensKinds.includes(kind) || !String(finding.property).includes('radius')) {
+  const beat = contextBeat();
+  const kind = beat?.kind ?? null;
+  const lensKinds = ['measure', 'compare'];
+  if (!finding || !lensKinds.includes(kind) || !lensApplies(finding)) {
     host.hidden = true;
     // A hidden surface must not keep stale evidence in the DOM.
-    host.innerHTML = '';
+    host.replaceChildren();
     delete host.dataset.state;
-    if (leader) leader.innerHTML = '';
+    delete host.dataset.status;
+    if (nodes['lens-slot']) nodes['lens-slot'].hidden = true;
     return;
   }
   const viewport = activeViewport();
   const element = viewport?.elements.get(finding.selector);
-  const rig = rigFor(viewport?.id);
-  if (!element?.rect || !rig) { host.hidden = true; return; }
+  if (!element?.rect) {
+    host.hidden = true;
+    host.replaceChildren();
+    delete host.dataset.state;
+    delete host.dataset.status;
+    if (nodes['lens-slot']) nodes['lens-slot'].hidden = true;
+    return;
+  }
+  if (nodes['lens-slot']) nodes['lens-slot'].hidden = false;
 
-  const counterfactual = causeForSelected()?.counterfactual ?? null;
   const measured = Number(finding.actual?.value);
   const expected = Number(finding.expected?.value ?? finding.expected);
   const unit = finding.actual?.unit ?? 'px';
   const delta = Number.isFinite(measured) && Number.isFinite(expected) ? measured - expected : null;
-  const showCompare = kind !== 'measure';
+  const showCompare = kind === 'compare';
 
-  const measuredArc = arcPath(Number.isFinite(measured) ? measured : 0, LENS_BOX);
-  const expectedArc = arcPath(Number.isFinite(expected) ? expected : 0, LENS_BOX);
+  // Both curves are drawn on the same scale, chosen once for this Lens.
+  const scale = lensScale(showCompare ? [measured, expected] : [measured]);
+  const measuredArc = cornerArc(Number.isFinite(measured) ? measured : 0, scale);
+  const expectedArc = showCompare && Number.isFinite(expected) ? cornerArc(expected, scale) : null;
 
-  const art = showCompare && kind !== 'verify'
-    ? `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
-           aria-label="Measured and expected corner curves at one shared scale">
-         <path class="lens__arc lens__arc--expected" d="${expectedArc.path}"/>
-         <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
-         <line class="lens__axis" x1="0" y1="${LENS_BOX - 0.5}" x2="${LENS_BOX}" y2="${LENS_BOX - 0.5}"/>
-         <line class="lens__axis" x1="${LENS_BOX - 0.5}" y1="0" x2="${LENS_BOX - 0.5}" y2="${LENS_BOX}"/>
-       </svg>`
-    : `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
-           aria-label="Measured corner curve">
-         <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
-         <line class="lens__axis" x1="0" y1="${LENS_BOX - 0.5}" x2="${LENS_BOX}" y2="${LENS_BOX - 0.5}"/>
-         <line class="lens__axis" x1="${LENS_BOX - 0.5}" y1="0" x2="${LENS_BOX - 0.5}" y2="${LENS_BOX}"/>
-       </svg>`;
+  const values = `
+    <div class="lens__row"><span>measured</span><b data-tone="measured">${escapeHtml(String(measured))} ${escapeHtml(unit)}</b></div>
+    ${showCompare ? `<div class="lens__row"><span>expected</span><b data-tone="expected">${escapeHtml(String(expected))} ${escapeHtml(unit)}</b></div>` : ''}`;
 
-  const values = kind === 'verify'
-    ? `<div class="lens__row"><span>before</span><b data-tone="measured">${escapeHtml(String(counterfactual?.before ?? ''))}</b></div>
-       <div class="lens__row"><span>after</span><b data-tone="expected">${escapeHtml(String(counterfactual?.after ?? ''))}</b></div>`
-    : `<div class="lens__row"><span>measured</span><b data-tone="measured">${escapeHtml(String(measured))} ${escapeHtml(unit)}</b></div>
-       ${showCompare ? `<div class="lens__row"><span>expected</span><b data-tone="expected">${escapeHtml(String(expected))} ${escapeHtml(unit)}</b></div>` : ''}`;
-
-  const status = kind === 'verify'
-    ? `<span class="lens__status" data-status="verified">verified by counterfactual</span>`
-    : showCompare && delta !== null
-      ? `<span class="lens__status" data-status="${delta === 0 ? 'ok' : 'mismatch'}">${
-        delta === 0 ? 'matches the rule' : `mismatch ${delta > 0 ? '+' : ''}${delta} ${escapeHtml(unit)}`}</span>`
-      : `<span class="lens__status" data-status="measured">measured — rule not compared yet</span>`;
+  const status = showCompare && delta !== null
+    ? `<span class="lens__status" data-status="${delta === 0 ? 'ok' : 'mismatch'}">${
+      delta === 0 ? 'matches the rule' : `mismatch ${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${escapeHtml(unit)}`}</span>`
+    : `<span class="lens__status" data-status="measured">measured — rule not compared yet</span>`;
 
   const caption = showCompare
-    ? (kind === 'verify'
-      ? 'Recorded counterfactual — one declaration re-measured in an isolated context.'
-      : 'Illustration derived from the CSS values — not a screenshot of a corrected page.')
-    : 'Measured corner, drawn to scale.';
+    ? 'Illustration derived from the CSS values — not a screenshot of a corrected page.'
+    : 'Measured corner, drawn to scale from the recorded value.';
 
   host.hidden = false;
   host.dataset.state = kind;
   host.dataset.status = delta !== null && delta !== 0 ? 'mismatch' : 'ok';
+  // The verdict leads, the illustration supports it, the caption says what the drawing is. The
+  // measured value is neutral until the rule has actually been compared against it.
   host.innerHTML = `
     <div class="lens__head">
       <span class="lens__title">Inspection Lens</span>
-      <span class="lens__prop">${escapeHtml(finding.property)}</span>
+      ${status}
     </div>
-    ${art}
-    <div class="lens__values">${values}</div>
-    ${status}
+    <div class="lens__body">
+      ${lensSvg(measuredArc, expectedArc)}
+      <div class="lens__values" data-state="${showCompare ? 'compared' : 'uncompared'}">${values}</div>
+    </div>
     <p class="lens__caption">${escapeHtml(caption)}</p>`;
-
-  // Anchor: place the card beside the measured corner, inside the unobstructed band.
-  const stage = nodes.stage.getBoundingClientRect();
-  const win = rig.window.getBoundingClientRect();
-  const camera = cameraFor(viewport.id);
-  const projected = camera.projectRect(element.rect);
-  const corner = { x: win.left - stage.left + projected.left, y: win.top - stage.top + projected.top };
-  const band = safeBand();
-  const cardWidth = host.offsetWidth || 250;
-  const cardHeight = host.offsetHeight || 260;
-  const target = {
-    left: win.left - stage.left + projected.left,
-    top: win.top - stage.top + projected.top,
-    right: win.left - stage.left + projected.left + projected.width,
-    bottom: win.top - stage.top + projected.top + projected.height,
-  };
-  // Choose the side with the most room and no overlap with the element itself.
-  const candidates = [
-    { left: target.right + 28, top: corner.y - 40 },
-    { left: target.left - cardWidth - 28, top: corner.y - 40 },
-    { left: corner.x + 96, top: target.bottom + 24 },
-    { left: corner.x + 96, top: target.top - cardHeight - 24 },
-  ].map((position) => ({
-    left: Math.max(band.left, Math.min(band.right - cardWidth, position.left)),
-    top: Math.max(band.top, Math.min(stage.height - cardHeight - 16, position.top)),
-  }));
-  const clashes = (position) => position.left < target.right && position.left + cardWidth > target.left
-    && position.top < target.bottom && position.top + cardHeight > target.top;
-  const placement = candidates.find(position => !clashes(position)) ?? candidates[0];
-  const left = placement.left;
-  const top = placement.top;
-  const preferRight = left > corner.x;
-  host.style.left = `${Math.round(left)}px`;
-  host.style.top = `${Math.round(top)}px`;
-
-  if (leader) {
-    const startX = preferRight ? left : left + cardWidth;
-    const startY = top + 34;
-    leader.innerHTML = `<line x1="${Math.round(startX)}" y1="${Math.round(startY)}"
-      x2="${Math.round(corner.x)}" y2="${Math.round(corner.y)}"/>`;
-  }
 }
 
 function renderStage() {
@@ -1355,11 +1544,26 @@ function renderCaption() {
   const parts = [
     `<span><b>${escapeHtml(element.component ?? 'element')}</b> ${escapeHtml(element.selector)}</span>`,
   ];
-  if (check) {
-    parts.push(`<span>${escapeHtml(check.property)} expected <b>${escapeHtml(formatValue(check.expected?.value ?? check.expected, check.unit))}</b></span>`);
+  // During a guided beat the contextual inspector owns the numbers, so the stage caption names
+  // only the subject — unless the panel is not rendered at all (a narrow window hides it), in
+  // which case the stage is the only place the measurement can be stated. One readout, wherever
+  // it fits, and never a value a later beat is supposed to reveal first.
+  if (check && (!inJourney() || !inspectorRendered())) {
+    const kind = state.beats?.[state.beat]?.kind ?? null;
+    const compared = !kind || ['compare', 'diagnose', 'verify', 'continue'].includes(kind);
     parts.push(`<span>measured <b>${escapeHtml(formatValue(check.actual?.value, check.unit))}</b></span>`);
+    if (compared) {
+      parts.push(`<span>${escapeHtml(check.property)} expected <b>${escapeHtml(formatValue(check.expected?.value ?? check.expected, check.unit))}</b></span>`);
+    }
   }
   nodes.caption.innerHTML = parts.join('<span>·</span>');
+}
+
+/** Whether the contextual inspector is actually laid out (it is display:none below 860 px). */
+function inspectorRendered() {
+  const drawer = nodes.diagnosis;
+  if (!drawer) return false;
+  return getComputedStyle(drawer).display !== 'none';
 }
 
 function renderNote() {
@@ -1383,6 +1587,9 @@ function renderOverlays(viewportId) {
   const layer = rig.annotations;
   layer.innerHTML = '';
 
+  // observe and acquire are defined as overlay-free: the page is the only thing on screen.
+  if (!state.showOverlay) return;
+
   // One element is the subject. Everything else is context the user can reveal.
   const selectedKey = state.activeViewportId === viewportId ? state.selectedKey : null;
   const element = selectedKey ? entry.elements.get(selectedKey) : null;
@@ -1404,8 +1611,11 @@ function renderOverlays(viewportId) {
 
   if (!check) return;
 
+  const showExpected = disclosingExpected();
+
   // Expected geometry, drawn apart from the measured element and labelled as an expectation.
-  const expectedBox = expectedRect(element, check);
+  // Withheld until the compare beat: a size or a colour is as much a rule as a radius is.
+  const expectedBox = showExpected ? expectedRect(element, check) : null;
   if (expectedBox) {
     const ghost = camera.projectRect(expectedBox);
     const expected = document.createElement('div');
@@ -1417,7 +1627,19 @@ function renderOverlays(viewportId) {
     layer.append(expected);
   }
 
-  drawPropertyVisualisation(layer, camera, element, check);
+  drawPropertyVisualisation(layer, camera, element, check, { showExpected });
+}
+
+/**
+ * Whether the expected value may be drawn on the evidence yet.
+ *
+ * The rule is not revealed before the compare beat. In manual inspection (`state.beats` is
+ * null) there is no beat sequence to protect, so the expectation is shown with the selection.
+ */
+function disclosingExpected() {
+  if (!state.beats) return true;
+  const kind = state.beats[state.beat]?.kind ?? null;
+  return ['compare', 'diagnose', 'verify', 'continue'].includes(kind);
 }
 
 function expectedRect(element, check) {
@@ -1478,7 +1700,7 @@ function addLabel(layer, point, text, status, anchor = point) {
   return label;
 }
 
-function drawPropertyVisualisation(layer, camera, element, check) {
+function drawPropertyVisualisation(layer, camera, element, check, { showExpected = true } = {}) {
   const rect = element.rect;
   const box = camera.projectRect(rect);
   const status = check.status;
@@ -1540,13 +1762,16 @@ function drawPropertyVisualisation(layer, camera, element, check) {
     const size = Math.max(12, radius * 2 * camera.scale);
     // The measured corner curve, drawn at the measured radius.
     const arc = document.createElement('div');
-    arc.className = status === 'fail' ? 'anno-arc anno-arc--fail' : 'anno-arc';
+    // A measurement is not a verdict: until the comparison has been presented the curve is
+    // drawn in the neutral accent, and only then in the failure colour.
+    arc.className = status === 'fail' && showExpected ? 'anno-arc anno-arc--fail' : 'anno-arc';
     Object.assign(arc.style, {
       left: `${box.left}px`, top: `${box.top}px`, width: `${size}px`, height: `${size}px`,
     });
     layer.append(arc);
     // The expected curve, drawn as an explicitly labelled illustration — never a screenshot.
-    if (status === 'fail' && expectedRadius > 0) {
+    // It is withheld until the compare beat has revealed the rule.
+    if (showExpected && status === 'fail' && expectedRadius > 0) {
       const expected = document.createElement('div');
       expected.className = 'anno-arc anno-arc--expected';
       const expectedSize = Math.max(12, expectedRadius * 2 * camera.scale);
@@ -1582,9 +1807,10 @@ function drawPropertyVisualisation(layer, camera, element, check) {
     swatch.className = 'anno-swatch';
     const measured = String(check.actual?.value ?? 'transparent');
     const expected = String(check.expected?.value ?? check.expected ?? '');
+    const disclose = showExpected && status === 'fail';
     swatch.innerHTML = `<i style="background:${escapeHtml(measured)}"></i>
       <span>${escapeHtml(measured)}</span>
-      ${status === 'fail' ? `<i style="background:${escapeHtml(expected)};opacity:.6"></i><span style="color:#c6f7dd">${escapeHtml(expected)}</span>` : ''}`;
+      ${disclose ? `<i style="background:${escapeHtml(expected)};opacity:.6"></i><span style="color:#c6f7dd">${escapeHtml(expected)}</span>` : ''}`;
     Object.assign(swatch.style, {
       left: `${Math.max(6, Math.min(camera.windowWidth - 190, box.left))}px`,
       top: `${Math.max(6, Math.min(camera.windowHeight - 40, box.top - 38))}px`,
@@ -1913,6 +2139,41 @@ function causeForSelected() {
 }
 
 function renderInspector() {
+  // A guided beat owns the panel: one contextual surface, and the full report out of the way.
+  const beat = contextBeat();
+  nodes.context.hidden = !beat;
+  nodes.inspector.hidden = Boolean(beat);
+  if (beat) {
+    // The panel shows one surface at a time. The report is cleared rather than left behind the
+    // contextual region: a hidden surface must never hold stale evidence.
+    nodes.inspector.dataset.beat = beat.kind;
+    renderContextHead(beat);
+    safeSurface('context', () => renderContextBody(beat));
+    try { nodes.inspector.replaceChildren(); } catch { /* the region is what matters */ }
+    return;
+  }
+  // observe and acquire have no contextual surface — the panel stays closed. If the reader opens
+  // it anyway it must not fall back to the full report, which names the expected value and the
+  // cause several beats early. It shows the subject and nothing else.
+  if (inJourney()) {
+    nodes.context.hidden = false;
+    nodes.inspector.hidden = true;
+    nodes.inspector.dataset.beat = '';
+    try { nodes.inspector.replaceChildren(); } catch { /* nothing to keep */ }
+    nodes['drawer-surface'].textContent = 'Inspecting';
+    nodes['context-step'].textContent = `${state.beat + 1} / ${state.beats.length}`;
+    delete nodes.context.dataset.beat;
+    const finding = currentFinding();
+    const element = finding ? activeViewport()?.elements.get(finding.selector) : null;
+    nodes['context-subject'].innerHTML = finding
+      ? `<b>${escapeHtml(element?.component ?? finding.component ?? 'Element')}</b>
+         <span class="context__selector">${escapeHtml(finding.selector)}</span>`
+      : '';
+    nodes['context-body'].replaceChildren();
+    return;
+  }
+  nodes['drawer-surface'].textContent = 'Selection';
+
   const viewport = activeViewport();
   const key = state.selectedKey;
   const element = elementOf(viewport, key);
@@ -2036,7 +2297,7 @@ function renderCrossViewport(element, selected) {
     <div class="consistency"><strong>${escapeHtml(verdict)}</strong></div>`;
 }
 
-function renderCause(cause, check) {
+function renderCause(cause, check, { proof = true } = {}) {
   if (!cause) {
     if (check?.status === 'fail') {
       return `<div class="cause"><div class="cause__head"><span class="cause__kind">no cause claimed</span></div>
@@ -2085,7 +2346,7 @@ function renderCause(cause, check) {
       <span>${escapeHtml(declaration?.selector ?? '')}</span></div>
     ${declaration ? `<code class="cause__code">${escapeHtml(declaration.text)}</code>` : ''}
     <div class="cause__badges">${badges.join('')}</div>
-    ${renderProof(cause, grouped)}
+    ${proof ? renderProof(cause, grouped) : ''}
     ${competing.length > 1 ? `<details><summary>Competing declarations (${competing.length})</summary>
       <div class="cause__competing">${competingRows}</div></details>` : ''}
     ${grouped ? `<details><summary>Affected findings (${cause.affected.length})</summary>
@@ -2319,6 +2580,7 @@ function renderDetails() {
 }
 
 function renderAll() {
+  reconcileJourney();
   // Evidence first. The stage and the lists are the product; the optional surfaces
   // (readout, lens, banner, history) must never be able to prevent them from rendering.
   renderStage();
@@ -2335,10 +2597,10 @@ function renderAll() {
   setMode(state.mode);
 
   // Optional surfaces: isolated so a defect here degrades the explanation, never the evidence.
-  safeSurface('readout', renderReadout);
+  // There is no second readout: the contextual inspector (or the Lens inside it) is the one
+  // measurement surface, and the stage stays evidence-only.
   safeSurface('lens', renderLens);
   safeSurface('banner', renderBanner);
-  safeSurface('history', renderHistory);
 }
 
 /**
@@ -2354,11 +2616,13 @@ function safeSurface(name, render) {
   } catch (error) {
     state.surfaceErrors = { ...(state.surfaceErrors ?? {}), [name]: String(error?.message ?? error) };
     // A failed surface must not keep presenting stale content as if it were current.
-    const host = { readout: 'stage-readout', lens: 'inspection-lens', banner: 'beat-banner', history: 'journey-history' }[name];
+    const host = { context: 'context-body', lens: 'inspection-lens', banner: 'beat-banner' }[name];
     const node = host ? document.getElementById(host) : null;
     if (node) {
-      node.hidden = true;
-      node.innerHTML = '';
+      // Clearing must not go through the same API that just failed: a renderer whose markup
+      // step throws would otherwise leave its previous evidence on screen.
+      try { node.hidden = true; } catch { /* keep the panel honest, drop the content */ }
+      try { node.replaceChildren(); } catch { /* nothing else can be cleared safely */ }
     }
     if (typeof console !== 'undefined') console.error(`[studio] ${name} surface failed`, error);
   }
@@ -2639,6 +2903,7 @@ function wire() {
 async function boot() {
   wire();
   document.body.dataset.drawer = 'closed';
+  syncDrawerState();
   syncPresentation();
   renderDetails();
   selectTab('run');
@@ -2675,6 +2940,11 @@ async function boot() {
 }
 
 // Exposed for automated verification and for the acceptance capture script.
-window.__studio = { state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll, setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat, renderStepRail, currentFinding, activateFinding };
+window.__studio = {
+  state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll,
+  setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat,
+  renderStepRail, currentFinding, activateFinding, renderLens, renderInspector, renderOverlays,
+  contextBeat, chromeInsets, GUIDED_MAX_SCALE, LENS_BOX, LENS_SCALE_MAX,
+};
 
 boot();

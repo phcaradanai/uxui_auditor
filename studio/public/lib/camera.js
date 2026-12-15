@@ -164,12 +164,16 @@ export class InspectionCamera {
    * small one, and neither is forced to a fixed percentage of the stage. The element is
    * centred inside the safe box, so the inspector never covers it.
    */
-  focusTarget(rect, { zoom = null, fraction = 0.5, safe = this.safeBox } = {}) {
+  focusTarget(rect, { zoom = null, fraction = 0.5, maxScale = null, safe = this.safeBox } = {}) {
     const fitScale = Math.min(
       (safe.width * fraction) / Math.max(rect.width, 1),
       (safe.height * fraction) / Math.max(rect.height, 1),
     );
-    const z = this.clampZoom(zoom ? this.viewportFitScale * zoom : fitScale);
+    // `maxScale` caps magnification without touching the proportional framing: a guided beat
+    // uses it so it never upscales a 1× capture (no invented detail), while an explicit zoom
+    // by the user stays unbounded.
+    const capped = maxScale === null ? fitScale : Math.min(fitScale, maxScale);
+    const z = this.clampZoom(zoom ? this.viewportFitScale * zoom : capped);
     const targetX = safe.left + safe.width / 2;
     const targetY = safe.top + safe.height / 2;
     return this.clampToPage({

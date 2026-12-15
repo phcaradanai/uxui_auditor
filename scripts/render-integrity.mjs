@@ -50,7 +50,7 @@ async function evidenceVisibility(page) {
     return {
       stageHeight: stage.getBoundingClientRect().height,
       window: { left: winRect.left, top: winRect.top, right: winRect.right, bottom: winRect.bottom, width: winRect.width, height: winRect.height },
-      image: { width: imgRect.width, height: imgRect.height, complete: img.complete, naturalWidth: img.naturalWidth },
+      image: { left: imgRect.left, top: imgRect.top, right: imgRect.right, bottom: imgRect.bottom, width: imgRect.width, height: imgRect.height, complete: img.complete, naturalWidth: img.naturalWidth },
     };
   });
   if (!box) return { ok: false, reason: 'no-device' };
@@ -75,14 +75,17 @@ async function evidenceVisibility(page) {
       bottom: stage.bottom,
     };
   });
+  // Sample the painted page itself, intersected with the part of the stage the chrome leaves
+  // visible. Sampling the whole band would mostly measure the empty stage around a narrow
+  // capture — and the page is what must be on screen.
   const clip = {
-    x: Math.max(0, Math.max(box.window.left, band.left)),
-    y: Math.max(0, Math.max(box.window.top, band.top)),
+    x: Math.max(0, Math.max(box.image.left, band.left)),
+    y: Math.max(0, Math.max(box.image.top, band.top)),
     width: 1,
     height: 1,
   };
-  clip.width = Math.max(1, Math.min(box.window.right, band.right) - clip.x);
-  clip.height = Math.max(1, Math.min(box.window.bottom, band.bottom) - clip.y);
+  clip.width = Math.max(1, Math.min(box.image.right, band.right) - clip.x);
+  clip.height = Math.max(1, Math.min(box.image.bottom, band.bottom) - clip.y);
   if (clip.width < 40 || clip.height < 40) {
     problems.push('evidence region is fully occluded by chrome');
     return { ok: false, problems, luma: 0, window: box.window, image: box.image };
@@ -156,9 +159,14 @@ for (let index = 0; index < 7; index++) {
   const kind = await page.evaluate(() => window.__studio.state.beats[window.__studio.state.beat].kind);
   results.beats[kind] = { evidence, content };
   assert.equal(evidence.ok, true, `${kind}: evidence must be visible — ${JSON.stringify(evidence.problems)}`);
-  if (['measure', 'compare', 'verify', 'diagnose'].includes(kind)) {
+  assert.equal(content.banner, true, `${kind}: the beat banner must be visible`);
+  if (['measure', 'compare'].includes(kind)) {
+    // The Lens is the measurement surface for these two beats; the cause and the proof own the
+    // panel on their own beats instead.
     assert.equal(content.lens, true, `${kind}: the inspection lens must be visible`);
-    assert.equal(content.banner, true, `${kind}: the beat banner must be visible`);
+  }
+  if (['diagnose', 'verify', 'continue'].includes(kind)) {
+    assert.equal(content.lens, false, `${kind}: the panel hosts one surface at a time`);
   }
   if (kind === 'measure') {
     assert.match(content.lensText, /measured/i);
@@ -169,8 +177,21 @@ for (let index = 0; index < 7; index++) {
     assert.match(content.lensText, /expected/i);
     assert.match(content.lensText, /mismatch/i);
   }
-  if (kind === 'diagnose') assert.equal(content.cause, true, 'diagnose reveals the cause');
+  if (kind === 'diagnose') {
+    assert.equal(content.cause, true, 'diagnose reveals the cause');
+    assert.equal(content.proof, false, 'and not the counterfactual that verify owns');
+  }
   if (kind === 'verify') assert.equal(content.proof, true, 'verify reveals the proof');
+  // The contextual region must never be clipped: its content is the only copy of the numbers.
+  const region = await page.evaluate(() => {
+    const host = document.querySelector('#context');
+    if (!host || host.hidden) return null;
+    return { client: host.clientHeight, scroll: host.scrollHeight };
+  });
+  if (region) {
+    assert.ok(region.scroll <= region.client + 1,
+      `${kind}: the contextual region is scroll-clipped (${region.scroll} > ${region.client})`);
+  }
 }
 
 // ---------------------------------------------------------------- negative controls
@@ -272,7 +293,7 @@ await expectFailure('occluding-panel', {
   },
 });
 
-// a lens exception must not remove the evidence
+// a lens exception must not remove the evidence, and must be recorded
 {
   // fresh session: the previous control removed the lens node
   await page.reload({ waitUntil: 'networkidle' });
@@ -295,13 +316,21 @@ await expectFailure('occluding-panel', {
   const before = await evidenceVisibility(page);
   await page.evaluate(() => {
     const lens = document.querySelector('#inspection-lens');
-    if (lens) lens.remove();
+    // Inject the failure class the guard exists for: the Lens renderer's markup step throws.
+    Object.defineProperty(lens, 'innerHTML', {
+      configurable: true,
+      get() { return ''; },
+      set() { throw new Error('lens-exception'); },
+    });
+    window.__studio.renderAll();
   });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(400);
   const after = await evidenceVisibility(page);
-  results.negativeControls['lens-exception'] = { before: before.ok, after: after.ok };
+  const recorded = await page.evaluate(() => window.__studio.state.surfaceErrors?.lens ?? null);
+  results.negativeControls['lens-exception'] = { before: before.ok, after: after.ok, recorded };
   assert.equal(before.ok, true);
-  assert.equal(after.ok, true, 'removing the lens must never remove the evidence');
+  assert.equal(after.ok, true, 'a failing lens must never remove the evidence');
+  assert.equal(recorded, 'lens-exception', 'and the failure is recorded');
 }
 
 // Required-Lens failure, in its own page so no earlier control can leave session state behind.
@@ -347,7 +376,13 @@ await expectFailure('occluding-panel', {
   // Required Lens failure: the stage survives, the beat is rejected, nothing stale remains.
   await fresh.evaluate(() => {
     const host = document.querySelector('#inspection-lens');
-    Object.defineProperty(host, 'offsetWidth', { configurable: true, get() { throw new Error('lens-boom'); } });
+    // The docked Lens no longer measures itself, so the injected fault is the markup step of
+    // its renderer — the failure class the isolation guard exists for.
+    Object.defineProperty(host, 'innerHTML', {
+      configurable: true,
+      get() { return ''; },
+      set() { throw new Error('lens-boom'); },
+    });
     window.__studio.renderAll();
   });
   await fresh.waitForTimeout(400);
@@ -366,6 +401,7 @@ await expectFailure('occluding-panel', {
   };
   assert.equal(evidence.ok, true, 'the primary stage must survive an optional-surface failure');
   assert.equal(recorded, 'lens-boom', 'the failure is recorded');
+  assert.equal(failed.lens, false, 'the beat check must not see a Lens that failed to render');
   assert.equal(lensRequiredOk, false, 'a required lens that failed must fail the beat check');
   assert.equal(staleText, '', 'a failed lens leaves no stale evidence behind');
   await fresh.close();

@@ -2,6 +2,13 @@
 
 **Status: ENGINEERING VERIFIED · VISUAL EVIDENCE CAPTURED · HUMAN PRODUCT ACCEPTANCE PENDING**
 
+> **Superseded for chrome and disclosure (HF02).** The beats themselves, their durations and
+> their cancellation rules are unchanged. The floating readout/history surfaces were removed and
+> the measurement now lives in a reserved contextual inspector region; observe/acquire are now
+> actually overlay-free (they were specified that way but `state.showOverlay` was never read), and
+> the expected value is no longer disclosed before the compare beat. See
+> [`hf02-contextual-inspector.md`](hf02-contextual-inspector.md).
+
 ---
 
 ## 1. Defects found in the running application

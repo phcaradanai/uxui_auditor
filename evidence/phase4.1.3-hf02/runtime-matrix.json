@@ -1,0 +1,497 @@
+{
+  "base": "http://127.0.0.1:4400",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "checks": [
+    {
+      "name": "three consecutive journeys present identical beats",
+      "ok": true,
+      "detail": {
+        "beats": [
+          "observe",
+          "acquire",
+          "measure",
+          "compare",
+          "diagnose",
+          "verify",
+          "continue"
+        ],
+        "firstMismatch": null
+      }
+    },
+    {
+      "name": "pause stops the choreography",
+      "ok": true,
+      "detail": {
+        "paused": 2,
+        "stillPaused": 2
+      }
+    },
+    {
+      "name": "seek cancels the journey and restores the manual panel",
+      "ok": true,
+      "detail": {
+        "beat": -1,
+        "overlay": true,
+        "context": true,
+        "surface": "Selection"
+      }
+    },
+    {
+      "name": "the journey resumes at a requested beat",
+      "ok": true,
+      "detail": {
+        "resumed": "compare"
+      }
+    },
+    {
+      "name": "a camera interruption settles exactly where it was asked to",
+      "ok": true,
+      "detail": {
+        "before": 1,
+        "moving": false,
+        "scale": 0.984834697781945,
+        "z": 0.984834697781945,
+        "tz": 0.984834697781945
+      }
+    },
+    {
+      "name": "switching the inspected viewport keeps exactly one panel surface",
+      "ok": true,
+      "detail": [
+        "mobile:context",
+        "tablet:context",
+        "desktop:context",
+        "mobile:context"
+      ]
+    },
+    {
+      "name": "returning to the journey viewport restores its lens",
+      "ok": true,
+      "detail": {
+        "id": "mobile",
+        "beat": 3,
+        "kind": "compare",
+        "drawer": "open",
+        "surface": "Comparison",
+        "surfaces": {
+          "context": true,
+          "inspector": false,
+          "lens": true,
+          "lensState": "compare"
+        },
+        "diagnostics": {
+          "findingId": "f_fa44e7da8d73",
+          "boundId": "f_fa44e7da8d73",
+          "boundViewport": "mobile",
+          "playhead": 1438,
+          "eventIndex": 89,
+          "beats": 7,
+          "selectedKey": "#card-basic",
+          "property": "border-top-left-radius",
+          "hasElement": true,
+          "surfaceErrors": {},
+          "lensParent": "lens-slot"
+        }
+      }
+    },
+    {
+      "name": "the Lens never covers the target with any panel combination",
+      "ok": true,
+      "detail": {
+        "both": {
+          "lensOverTarget": false,
+          "lensPresent": true,
+          "targetVisible": true,
+          "bounds": {
+            "window": [
+              31,
+              1571
+            ],
+            "target": [
+              592,
+              935
+            ],
+            "scale": 1
+          },
+          "bannerVisible": true,
+          "railOverBanner": false,
+          "drawerOverBanner": false,
+          "surface": "Comparison",
+          "safeWidth": 852
+        },
+        "railOnly": {
+          "lensOverTarget": false,
+          "lensPresent": true,
+          "targetVisible": true,
+          "bounds": {
+            "window": [
+              31,
+              1571
+            ],
+            "target": [
+              783,
+              1126
+            ],
+            "scale": 1
+          },
+          "bannerVisible": true,
+          "railOverBanner": false,
+          "drawerOverBanner": false,
+          "surface": "Comparison",
+          "safeWidth": 1234
+        },
+        "neither": {
+          "lensOverTarget": false,
+          "lensPresent": true,
+          "targetVisible": true,
+          "bounds": {
+            "window": [
+              31,
+              1571
+            ],
+            "target": [
+              630,
+              973
+            ],
+            "scale": 1
+          },
+          "bannerVisible": true,
+          "railOverBanner": false,
+          "drawerOverBanner": false,
+          "surface": "Comparison",
+          "safeWidth": 1540
+        }
+      }
+    },
+    {
+      "name": "the banner and the target stay visible with any panel combination",
+      "ok": true,
+      "detail": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "the reserved band grows and shrinks with the panels",
+      "ok": true,
+      "detail": {
+        "both": 852,
+        "railOnly": 1234,
+        "neither": 1540
+      }
+    },
+    {
+      "name": "reduced motion resolves the camera instantly and keeps the surface",
+      "ok": true,
+      "detail": {
+        "reduced": true,
+        "moving": false,
+        "settled": true,
+        "lens": "compare",
+        "surface": "Comparison"
+      }
+    },
+    {
+      "name": "an existing recording replays and choreographs offline",
+      "ok": true,
+      "detail": {
+        "candidates": 40,
+        "chosen": "b6e620fa-b578-4629-bb34-822c712e0064",
+        "found": true,
+        "started": true,
+        "beats": 7,
+        "beat": "compare",
+        "lens": "compare",
+        "mode": "RECORDED"
+      }
+    },
+    {
+      "name": "no page errors during the whole matrix",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no failed requests during the whole matrix",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no console errors during the whole matrix",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "finding": {
+    "id": "f_fa44e7da8d73",
+    "viewportId": "mobile"
+  },
+  "journeyRuns": {
+    "first": [
+      {
+        "beatIndex": 0,
+        "kind": "observe",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 0.899,
+        "target": "632,168,337,1758",
+        "text": "1 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 1,
+        "kind": "acquire",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 1,
+        "target": "767,139,375,1956",
+        "text": "2 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 2,
+        "kind": "measure",
+        "surface": "Measurement",
+        "lens": "1205,287,366,231",
+        "lensState": "measure",
+        "context": "1189,202,398,690",
+        "overlays": "1/1/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "3 / 7 Card #card-basic border-top-left-radius Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value."
+      },
+      {
+        "beatIndex": 3,
+        "kind": "compare",
+        "surface": "Comparison",
+        "lens": "1205,287,366,248",
+        "lensState": "compare",
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page."
+      },
+      {
+        "beatIndex": 4,
+        "kind": "diagnose",
+        "surface": "Cause",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "5 / 7 Card #card-basic border-top-left-radius declared · verified border-top-left-radius is 10px because of “border-radius: var(--radius-card);” at /workshop.css:90:5 in layer “base” through --radius-"
+      },
+      {
+        "beatIndex": 5,
+        "kind": "verify",
+        "surface": "Counterfactual",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "6 / 7 Card #card-basic border-top-left-radius 10px → 12px verified by counterfactual The engine replaced the declaration with the confirmed value in an isolated context and re-measured #card-basic at "
+      },
+      {
+        "beatIndex": 6,
+        "kind": "continue",
+        "surface": "Complete",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "7 / 7 Card #card-basic border-top-left-radius 10 px measured 12 px expected −2 px Added to the inspection history. The cause is recorded against this finding, not inferred from the cascade. card · bor"
+      }
+    ],
+    "second": [
+      {
+        "beatIndex": 0,
+        "kind": "observe",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 0.899,
+        "target": "632,168,337,1758",
+        "text": "1 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 1,
+        "kind": "acquire",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 1,
+        "target": "767,139,375,1956",
+        "text": "2 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 2,
+        "kind": "measure",
+        "surface": "Measurement",
+        "lens": "1205,287,366,231",
+        "lensState": "measure",
+        "context": "1189,202,398,690",
+        "overlays": "1/1/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "3 / 7 Card #card-basic border-top-left-radius Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value."
+      },
+      {
+        "beatIndex": 3,
+        "kind": "compare",
+        "surface": "Comparison",
+        "lens": "1205,287,366,248",
+        "lensState": "compare",
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page."
+      },
+      {
+        "beatIndex": 4,
+        "kind": "diagnose",
+        "surface": "Cause",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "5 / 7 Card #card-basic border-top-left-radius declared · verified border-top-left-radius is 10px because of “border-radius: var(--radius-card);” at /workshop.css:90:5 in layer “base” through --radius-"
+      },
+      {
+        "beatIndex": 5,
+        "kind": "verify",
+        "surface": "Counterfactual",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "6 / 7 Card #card-basic border-top-left-radius 10px → 12px verified by counterfactual The engine replaced the declaration with the confirmed value in an isolated context and re-measured #card-basic at "
+      },
+      {
+        "beatIndex": 6,
+        "kind": "continue",
+        "surface": "Complete",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "7 / 7 Card #card-basic border-top-left-radius 10 px measured 12 px expected −2 px Added to the inspection history. The cause is recorded against this finding, not inferred from the cascade. card · bor"
+      }
+    ],
+    "third": [
+      {
+        "beatIndex": 0,
+        "kind": "observe",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 0.899,
+        "target": "632,168,337,1758",
+        "text": "1 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 1,
+        "kind": "acquire",
+        "surface": "Inspecting",
+        "lens": null,
+        "lensState": null,
+        "context": "1609,202,398,690",
+        "overlays": "0/0/0",
+        "scale": 1,
+        "target": "767,139,375,1956",
+        "text": "2 / 7 Card #card-basic"
+      },
+      {
+        "beatIndex": 2,
+        "kind": "measure",
+        "surface": "Measurement",
+        "lens": "1205,287,366,231",
+        "lensState": "measure",
+        "context": "1189,202,398,690",
+        "overlays": "1/1/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "3 / 7 Card #card-basic border-top-left-radius Inspection Lens measured — rule not compared yet measured10 px Measured corner, drawn to scale from the recorded value."
+      },
+      {
+        "beatIndex": 3,
+        "kind": "compare",
+        "surface": "Comparison",
+        "lens": "1205,287,366,248",
+        "lensState": "compare",
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "4 / 7 Card #card-basic border-top-left-radius Inspection Lens mismatch −2 px measured10 px expected12 px Illustration derived from the CSS values — not a screenshot of a corrected page."
+      },
+      {
+        "beatIndex": 4,
+        "kind": "diagnose",
+        "surface": "Cause",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "5 / 7 Card #card-basic border-top-left-radius declared · verified border-top-left-radius is 10px because of “border-radius: var(--radius-card);” at /workshop.css:90:5 in layer “base” through --radius-"
+      },
+      {
+        "beatIndex": 5,
+        "kind": "verify",
+        "surface": "Counterfactual",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "6 / 7 Card #card-basic border-top-left-radius 10px → 12px verified by counterfactual The engine replaced the declaration with the confirmed value in an isolated context and re-measured #card-basic at "
+      },
+      {
+        "beatIndex": 6,
+        "kind": "continue",
+        "surface": "Complete",
+        "lens": null,
+        "lensState": null,
+        "context": "1189,202,398,690",
+        "overlays": "1/2/1",
+        "scale": 1,
+        "target": "576,139,375,1956",
+        "text": "7 / 7 Card #card-basic border-top-left-radius 10 px measured 12 px expected −2 px Added to the inspection history. The cause is recorded against this finding, not inferred from the cascade. card · bor"
+      }
+    ]
+  },
+  "ok": true
+}
