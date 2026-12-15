@@ -10,26 +10,26 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 229.7,
+        "luma": 230.2,
         "window": {
-          "left": 637.625,
+          "left": 632.421875,
           "top": 167.5,
-          "right": 964.359375,
-          "bottom": 875,
-          "width": 326.734375,
-          "height": 707.5
+          "right": 969.546875,
+          "bottom": 897.5,
+          "width": 337.125,
+          "height": 730
         },
         "image": {
-          "width": 326.73748779296875,
-          "height": 1704.2628173828125,
+          "width": 337.125,
+          "height": 1758.4439697265625,
           "complete": true,
           "naturalWidth": 375
         }
       },
       "content": {
         "lens": false,
-        "lensState": "measure",
-        "lensText": "Inspection Lens border-top-left-radius measured10 px measured — rule not compared yet Measured corner, drawn to scale.",
+        "lensState": null,
+        "lensText": "",
         "cause": true,
         "proof": true,
         "banner": true
@@ -39,14 +39,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 148.5,
+        "luma": 148.4,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 742.012451171875,
@@ -57,8 +57,8 @@
       },
       "content": {
         "lens": false,
-        "lensState": "measure",
-        "lensText": "Inspection Lens border-top-left-radius measured10 px measured — rule not compared yet Measured corner, drawn to scale.",
+        "lensState": null,
+        "lensText": "",
         "cause": true,
         "proof": true,
         "banner": true
@@ -68,14 +68,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 147.5,
+        "luma": 147.4,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 742.012451171875,
@@ -97,14 +97,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 144.5,
+        "luma": 144.9,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 742.012451171875,
@@ -126,14 +126,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 132.1,
+        "luma": 118,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 512.3250732421875,
@@ -155,14 +155,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 132.3,
+        "luma": 118.1,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 512.3250732421875,
@@ -184,14 +184,14 @@
       "evidence": {
         "ok": true,
         "problems": [],
-        "luma": 140.5,
+        "luma": 140.6,
         "window": {
           "left": 31,
           "top": 167.5,
           "right": 1571,
-          "bottom": 875,
+          "bottom": 897.5,
           "width": 1540,
-          "height": 707.5
+          "height": 730
         },
         "image": {
           "width": 512.3250732421875,
@@ -202,8 +202,8 @@
       },
       "content": {
         "lens": false,
-        "lensState": "verify",
-        "lensText": "Inspection Lens border-top-left-radius before10px after12px verified by counterfactual Recorded counterfactual — one declaration re-measured in an isolated context.",
+        "lensState": null,
+        "lensText": "",
         "cause": true,
         "proof": true,
         "banner": true
@@ -211,25 +211,53 @@
     }
   },
   "negativeControls": {
-    "collapsed-stage": {
-      "ok": false,
-      "problems": [
-        "stage collapsed to 80px"
-      ],
-      "luma": 139,
-      "window": {
-        "left": 31,
-        "top": 167.5,
-        "right": 1571,
-        "bottom": 875,
-        "width": 1540,
-        "height": 707.5
+    "collapsed-stage-recoverable": {
+      "healed": {
+        "ok": true,
+        "problems": [],
+        "luma": 147.4,
+        "window": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 897.5,
+          "width": 1540,
+          "height": 730
+        },
+        "image": {
+          "width": 742.012451171875,
+          "height": 3870.33740234375,
+          "complete": true,
+          "naturalWidth": 375
+        }
       },
-      "image": {
-        "width": 742.012451171875,
-        "height": 3870.33740234375,
-        "complete": true,
-        "naturalWidth": 375
+      "stageHeight": 766
+    },
+    "collapsed-stage-persistent": {
+      "stageHeight": 80,
+      "result": {
+        "ok": false,
+        "problems": [
+          "stage collapsed to 80px",
+          "window collapsed to 44px",
+          "page drawn only 56px wide",
+          "visible evidence region is too dark (luma 20) — page not painted"
+        ],
+        "luma": 19.6,
+        "window": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 211.5,
+          "width": 1540,
+          "height": 44
+        },
+        "image": {
+          "width": 56.0250244140625,
+          "height": 292.22637939453125,
+          "complete": true,
+          "naturalWidth": 375
+        }
       }
     },
     "missing-screenshot": {
@@ -242,9 +270,9 @@
         "left": 31,
         "top": 167.5,
         "right": 1571,
-        "bottom": 875,
+        "bottom": 867.5,
         "width": 1540,
-        "height": 707.5
+        "height": 700
       },
       "image": {
         "width": 742.012451171875,
@@ -258,14 +286,14 @@
       "problems": [
         "image not decoded"
       ],
-      "luma": 154,
+      "luma": 153.8,
       "window": {
         "left": 31,
         "top": 167.5,
         "right": 1571,
-        "bottom": 875,
+        "bottom": 897.5,
         "width": 1540,
-        "height": 707.5
+        "height": 730
       },
       "image": {
         "width": 742.012451171875,
@@ -279,14 +307,14 @@
       "problems": [
         "visible evidence region is too dark (luma 15) — page not painted"
       ],
-      "luma": 14.9,
+      "luma": 15.2,
       "window": {
         "left": 31,
         "top": 167.5,
         "right": 1571,
-        "bottom": 875,
+        "bottom": 897.5,
         "width": 1540,
-        "height": 707.5
+        "height": 730
       },
       "image": {
         "width": 742.012451171875,
@@ -300,14 +328,14 @@
       "problems": [
         "page drawn only 0px wide"
       ],
-      "luma": 154,
+      "luma": 153.8,
       "window": {
         "left": 31,
         "top": 167.5,
         "right": 1571,
-        "bottom": 875,
+        "bottom": 897.5,
         "width": 1540,
-        "height": 707.5
+        "height": 730
       },
       "image": {
         "width": 0,
@@ -326,9 +354,9 @@
         "left": 31,
         "top": 167.5,
         "right": 1571,
-        "bottom": 875,
+        "bottom": 897.5,
         "width": 1540,
-        "height": 707.5
+        "height": 730
       },
       "image": {
         "width": 742.012451171875,
