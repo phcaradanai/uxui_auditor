@@ -1525,7 +1525,9 @@ function renderTicks() {
   const rail = nodes.rail;
   rail.innerHTML = '';
   if (!state.events.length) return;
-  const limit = 900;
+  // A scrubber, not a button grid: enough ticks to show the shape of the run, few enough
+  // that the strip stays readable and every marker is reachable.
+  const limit = 140;
   const stride = Math.max(1, Math.ceil(state.events.length / limit));
   state.events.forEach((event, index) => {
     if (index % stride !== 0 && index !== state.events.length - 1) return;
