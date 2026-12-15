@@ -1,7 +1,7 @@
 # HF02 — checkpoint (task ledger)
 
 **Owner:** autonomous technical lead · **Updated:** 2026-12-15 20:40 +07:00
-**Starting commit:** `b88639d` · **Delivering commit:** the commit that carries this file
+**Starting commit:** `b88639d` · **Implementation commit:** `496e8e7` · **Evidence + docs:** `f8ef3da`
 
 This file is the **single authoritative status** for the HF02 milestone. Every number below was
 produced by a command in this session.

@@ -3,8 +3,7 @@
 **Status: COMPLETE — engineering and evidence gates green; human product acceptance is the product
 owner's.**
 
-**Delivering commit:** `496e8e7` (this evidence package and the two documentation notes that
-follow it are committed on top of it).
+**Implementation commit:** `496e8e7` · **Evidence + docs commit:** `f8ef3da`
 
 Milestone: close the HF02 hotfix, eliminate the known defects, restore every verification gate, and
 deliver a Golden Inspection Journey that holds up under its own acceptance criteria.
