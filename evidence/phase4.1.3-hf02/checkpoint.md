@@ -79,3 +79,51 @@ npm ci && npm run build && npm run studio      # http://127.0.0.1:4400
 node --test tests/hf02-taskA.test.mjs          # 5/5
 npm test                                       # 86/87, only lensOverTarget
 ```
+
+---
+
+## Task B checkpoint (`c22a6c4` + harness update)
+
+**Status: product code verified; HF01 integrity harness currently RED.**
+
+### Product change (verified)
+
+Probe first: the floating lens host is static in the stage, so inspector rebuilds cannot
+remove it, and five repeated `renderAll()` calls keep exactly one lens, one leader and
+identical content — **no mounting-order defect** in the current implementation.
+
+The real defect found: `renderAll()` ran the optional surfaces (readout, lens, banner,
+history) **before** the evidence stage, so any throw inside them aborted the render before the
+stage painted — the HF01 failure class one level up. Reproduced by making the lens throw
+(`lens-boom`) and observing `renderAll` propagate it.
+
+Fix: evidence first, then `safeSurface('lens' | 'readout' | 'banner' | 'history', …)`, which
+records the failure in `state.surfaceErrors` instead of propagating it. A hidden lens also
+clears its DOM so no stale evidence remains behind.
+
+Tests: `tests/hf02-taskB.test.mjs`, 6/6 — measure lens from the record; compare lens with both
+values for the same finding; idempotent repeated renders; inspector open/close keeps the lens;
+an optional-surface failure cannot stop the evidence stage; switching finding drops the
+previous lens.
+
+Full suite: **93 tests, 92 pass**, one failure — the pre-existing `lensOverTarget` (Task D).
+Runtime: Measure and Compare captured at 1600×1000 with the lens in the right state and the
+evidence drawn 742 px wide, no console or page errors.
+
+### Known blocker (new, harness-only)
+
+`node scripts/render-integrity.mjs` is **red**: its `collapsed-stage` negative control no longer
+fails, because the sticky `ensureStageHeight()` guard legitimately re-tallents the stage after
+the fault is injected. The control must defeat both `height` and `min-height` **after** the
+guard runs (or the guard needs a test-only disable hook). Identity binding was already added to
+that harness in this task.
+
+This is a verification-harness gap, not a product regression: the 93-test suite and the runtime
+captures are green apart from Task D.
+
+### Next step (Task C)
+
+Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in both branches
+(the CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
+already exists and is unused), then verify panel and banner rectangles at 1366, 1536, 1600 and
+1920 wide. Before that, restore the HF01 gate: make `collapsed-stage` defeat the guard.

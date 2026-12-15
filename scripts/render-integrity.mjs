@@ -134,6 +134,11 @@ await page.waitForTimeout(1800);
 await page.evaluate((snapshot) => {
   const studio = window.__studio.state;
   studio.activeViewportId = snapshot.viewportId;
+  {
+    const recorded = (studio.model.viewports.get(snapshot.viewportId)?.findings ?? [])
+      .find(entry => entry.selector === snapshot.selector);
+    if (recorded) window.__studio.activateFinding(recorded, snapshot.viewportId);
+  }
   studio.selectedKey = snapshot.selector;
   studio.selectedProperty = snapshot.property;
   studio.focusKey = snapshot.selector;
@@ -183,6 +188,11 @@ async function expectFailure(name, { fault, stage = 'measure' }) {
   await page.evaluate((snapshot) => {
     const studio = window.__studio.state;
     studio.activeViewportId = snapshot.viewportId;
+    {
+      const recorded = (studio.model.viewports.get(snapshot.viewportId)?.findings ?? [])
+        .find(entry => entry.selector === snapshot.selector);
+      if (recorded) window.__studio.activateFinding(recorded, snapshot.viewportId);
+    }
     studio.selectedKey = snapshot.selector;
     studio.selectedProperty = snapshot.property;
     studio.focusKey = snapshot.selector;
@@ -193,7 +203,13 @@ async function expectFailure(name, { fault, stage = 'measure' }) {
 }
 
 await expectFailure('collapsed-stage', {
-  fault: () => { document.querySelector('#stage').style.height = '80px'; },
+  fault: () => {
+    // The sticky stage guard keeps the stage tall, so a real collapse must defeat it too.
+    const stage = document.querySelector('#stage');
+    stage.style.height = '80px';
+    stage.style.minHeight = '80px';
+    window.__studio.layoutDevices();
+  },
 });
 await expectFailure('missing-screenshot', {
   fault: () => { document.querySelector('.device .page-layer img').src = '/api/runs/none/files/none.png'; },
