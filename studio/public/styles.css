@@ -172,7 +172,9 @@ button, select { font: inherit; color: inherit; }
 /* The rail and the inspector float: the stage always owns the full workspace. */
 .rail, .drawer {
   position: absolute;
-  top: calc(12px + var(--head-h));
+  /* Reserve the stage header row plus whatever the beat banner actually occupies. The banner
+     publishes its measured height as --banner-h (0px when hidden), so neither panel can cover it. */
+  top: calc(12px + var(--head-h) + var(--banner-h, 0px));
   bottom: 12px;
   z-index: 20;
   display: flex;

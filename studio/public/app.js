@@ -2281,6 +2281,8 @@ function renderBanner() {
   if (!beat) {
     host.hidden = true;
     host.innerHTML = '';
+    document.body.dataset.banner = 'off';
+    document.body.style.setProperty('--banner-h', '0px');
     return;
   }
   host.hidden = false;
@@ -2290,6 +2292,10 @@ function renderBanner() {
     <span class="banner__kind">${escapeHtml(beat.kind)}</span>
     <span class="banner__title">${escapeHtml(beat.title)}</span>
     <span class="banner__detail">${escapeHtml(beat.detail ?? '')}</span>`;
+  // Publish the real, laid-out height: the panels below reserve exactly this much and no more.
+  // Measured after the content is in the DOM so wrapped text is included.
+  document.body.dataset.banner = 'on';
+  document.body.style.setProperty('--banner-h', `${Math.round(host.getBoundingClientRect().height)}px`);
 }
 
 function renderDetails() {
@@ -2347,6 +2353,13 @@ function safeSurface(name, render) {
     render();
   } catch (error) {
     state.surfaceErrors = { ...(state.surfaceErrors ?? {}), [name]: String(error?.message ?? error) };
+    // A failed surface must not keep presenting stale content as if it were current.
+    const host = { readout: 'stage-readout', lens: 'inspection-lens', banner: 'beat-banner', history: 'journey-history' }[name];
+    const node = host ? document.getElementById(host) : null;
+    if (node) {
+      node.hidden = true;
+      node.innerHTML = '';
+    }
     if (typeof console !== 'undefined') console.error(`[studio] ${name} surface failed`, error);
   }
 }
@@ -2576,6 +2589,8 @@ function wire() {
   });
 
   window.addEventListener('resize', () => {
+    // Wrapped banner text can change height, so re-measure before re-fitting the panels.
+    safeSurface('banner', renderBanner);
     layoutDevices();
   });
 

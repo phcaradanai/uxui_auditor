@@ -368,6 +368,14 @@
     "lens-exception": {
       "before": true,
       "after": true
+    },
+    "lens-required-failure": {
+      "evidenceOk": true,
+      "lensBefore": true,
+      "lensAfter": false,
+      "recorded": "lens-boom",
+      "staleText": 0,
+      "lensRequiredOk": false
     }
   }
 }

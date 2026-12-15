@@ -304,6 +304,73 @@ await expectFailure('occluding-panel', {
   assert.equal(after.ok, true, 'removing the lens must never remove the evidence');
 }
 
+// Required-Lens failure, in its own page so no earlier control can leave session state behind.
+{
+  const fresh = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  const seed = async (beatIndex) => fresh.evaluate((payload) => {
+    const studio = window.__studio;
+    const state = studio.state;
+    state.activeViewportId = payload.viewportId;
+    const recorded = (state.model.viewports.get(payload.viewportId)?.findings ?? [])
+      .find(entry => entry.selector === payload.selector);
+    if (recorded) studio.activateFinding(recorded, payload.viewportId);
+    state.selectedKey = payload.selector;
+    state.selectedProperty = payload.property;
+    state.focusKey = payload.selector;
+    studio.renderAll();
+    studio.startJourney();
+    studio.pause();
+    studio.goToBeat(payload.beat);
+  }, { ...state, beat: beatIndex });
+
+  await fresh.goto(BASE, { waitUntil: 'networkidle' });
+  await fresh.waitForTimeout(1700);
+
+  // A beat that does not require a Lens is valid without one.
+  await seed(0);
+  await fresh.waitForTimeout(1100);
+  const observe = await beatContent(fresh);
+  const observeErrors = await fresh.evaluate(() => Object.keys(window.__studio.state.surfaceErrors ?? {}).length);
+  assert.equal(observe.lens, false, 'observe does not require a lens');
+  assert.equal(observeErrors, 0, 'and nothing has failed');
+  assert.equal((await evidenceVisibility(fresh)).ok, true, 'observe still shows the evidence');
+
+  // Healthy Compare baseline before the fault.
+  await seed(3);
+  await fresh.waitForTimeout(1100);
+  const healthy = await beatContent(fresh);
+  const healthyEvidence = await evidenceVisibility(fresh);
+  assert.equal(healthy.lens, true, 'compare requires the lens');
+  assert.equal(healthyEvidence.ok, true, 'compare shows the evidence');
+  assert.equal(await fresh.evaluate(() => Object.keys(window.__studio.state.surfaceErrors ?? {}).length), 0);
+
+  // Required Lens failure: the stage survives, the beat is rejected, nothing stale remains.
+  await fresh.evaluate(() => {
+    const host = document.querySelector('#inspection-lens');
+    Object.defineProperty(host, 'offsetWidth', { configurable: true, get() { throw new Error('lens-boom'); } });
+    window.__studio.renderAll();
+  });
+  await fresh.waitForTimeout(400);
+  const evidence = await evidenceVisibility(fresh);
+  const failed = await beatContent(fresh);
+  const recorded = await fresh.evaluate(() => window.__studio.state.surfaceErrors?.lens ?? null);
+  const staleText = await fresh.evaluate(() => document.querySelector('#inspection-lens')?.textContent?.trim() ?? '');
+  const lensRequiredOk = failed.lens === true && recorded === null;
+  results.negativeControls['lens-required-failure'] = {
+    evidenceOk: evidence.ok,
+    lensBefore: healthy.lens,
+    lensAfter: failed.lens,
+    recorded,
+    staleText: staleText.length,
+    lensRequiredOk,
+  };
+  assert.equal(evidence.ok, true, 'the primary stage must survive an optional-surface failure');
+  assert.equal(recorded, 'lens-boom', 'the failure is recorded');
+  assert.equal(lensRequiredOk, false, 'a required lens that failed must fail the beat check');
+  assert.equal(staleText, '', 'a failed lens leaves no stale evidence behind');
+  await fresh.close();
+}
+
 writeFileSync(`${OUT}/browser-runtime-validation.json`, `${JSON.stringify({ ...runtime, beats: results.beats, negativeControls: results.negativeControls }, null, 2)}\n`);
 console.log(JSON.stringify({ beats: Object.keys(results.beats), controls: Object.keys(results.negativeControls), runtime }, null, 1).slice(0, 1400));
 assert.deepEqual(runtime.pageErrors, [], 'no page errors during the journey');

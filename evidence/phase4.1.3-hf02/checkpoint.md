@@ -174,3 +174,66 @@ Banner layout region: set `--banner-h` at the **top** of `renderBanner()` in bot
 CSS rule `body[data-banner="on"] .rail, … .drawer { top: calc(12px + var(--head-h) + var(--banner-h)) }`
 already exists and is unused — then measure header / stage toolbar / banner / rail / panel / stage
 / director rectangles at 1366, 1536, 1600 and 1920 wide and assert no intersection with the banner.
+
+---
+
+# Current status (authoritative)
+
+**Commit:** see `git log -1` — this section is committed with the change.
+**Tests:** 97 automated, **96 pass**, 1 fail — `lensOverTarget` only (Task D, permitted).
+**Integrity harness:** `node scripts/render-integrity.mjs` ? **exit 0**.
+
+| Gate | Result |
+| --- | --- |
+| Task A — finding identity | 5 / 5 |
+| Task B — render lifecycle | 6 / 6 |
+| Task C — banner layout | 4 / 4 |
+| HF01 render-integrity (7 beats, 8 controls incl. required-Lens) | **exit 0** |
+| Full suite | 96 / 97 |
+| Remaining failure | `4.1.3: nothing collides, with both panels open` (`lensOverTarget`, Task D) |
+
+## Files changed in this closure
+
+- `studio/public/app.js` — `safeSurface()` clears a failed surface (no stale evidence behind a
+  broken Lens); `renderBanner()` publishes `data-banner` and the measured `--banner-h` in both
+  branches; the resize handler re-measures the banner before re-fitting.
+- `studio/public/styles.css` — panels now start at
+  `calc(12px + var(--head-h) + var(--banner-h, 0px))`, so neither can cover the banner and a
+  hidden banner reserves nothing.
+- `scripts/render-integrity.mjs` — required-Lens failure scenario on a **fresh page**: healthy
+  baseline, then injection, asserting `evidence.ok === true`, `lensRequiredOk === false`,
+  `surfaceErrors.lens` recorded and no stale lens text; plus a no-Lens beat (observe) that
+  stays valid without one.
+- `tests/hf02-taskC.test.mjs` — four banner tests, including a negative control that proves the
+  check detects an intentionally occluded banner.
+- `evidence/phase4.1.3-hf02/taskC-banner-*.png` — runtime captures at all four widths.
+
+## Measured layout (1600×1000, both panels open)
+
+banner 118?149 · rail 149?892 · diagnosis 149?892 · stage 149?915 · `--banner-h: 31px`.
+Zero intersection between the banner and either panel; the stage keeps 766 px.
+
+## Verified defects closed
+
+1. **B.1** — the red control was an ineffective injection (recoverable collapse asserted as a
+   failure). Split into *recoverable* (guard heals, gate accepts) and *persistent* (`!important`
+   defeats the guard, gate rejects). Guard untouched.
+2. **Step 1** — required-Lens failure is now graded separately from primary-stage integrity, on
+   a fresh page that cannot inherit session state.
+3. **Task C** — the banner had no layout region at all (`--banner-h` existed nowhere in code or
+   CSS despite the earlier report); it now publishes its measured height and both panels clear it.
+
+## Remaining blocker
+
+`lensOverTarget` only. The floating Lens overlaps the inspected element when rail **and**
+diagnosis are both open at 1600 px: the free band (~850 px) cannot hold the framed card
+(~470 px) plus the 252 px Lens. Task D docks the Lens into the contextual region.
+
+## Exact next step (Task D)
+
+1. Move `renderLens()` after `renderInspector()` in `renderAll()`.
+2. Render the Lens into `#lens-slot` inside `#inspector`; drop the floating placement and leader.
+3. Remove the floating `#stage-readout` during guided beats (one primary readout per beat).
+4. Adapt the two floating-lens tests to the docked contract **before** running the suite,
+   keeping every semantic protection (recorded property, geometry relationship, actual/expected
+   values, no target occlusion, Measure/Compare distinction, evidence fidelity).
