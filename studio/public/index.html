@@ -141,6 +141,29 @@
   </main>
 
   <footer class="director" role="contentinfo">
+    <div class="journey" id="journey-bar" hidden aria-label="Guided inspection sequence">
+      <div class="journey__scope" role="group" aria-label="Inspection sequence">
+        <button type="button" data-scope="finding" aria-pressed="false" title="Present this finding">Finding</button>
+        <button type="button" data-scope="component" aria-pressed="false" title="Present this component">Component</button>
+        <button type="button" data-scope="cause" aria-pressed="false" title="Present this cause group">Cause</button>
+        <button type="button" data-scope="run" aria-pressed="false" title="Present the whole recorded run">Whole run</button>
+      </div>
+      <div class="journey__identity">
+        <span class="journey__subject" id="journey-subject"></span>
+        <span class="journey__stage" id="journey-stage"></span>
+      </div>
+      <div class="journey__nav">
+        <button type="button" class="icon icon--small" id="btn-subject-prev" title="Previous recorded subject" aria-label="Previous recorded subject">◀</button>
+        <button type="button" class="icon icon--small" id="btn-subject-next" title="Next recorded subject" aria-label="Next recorded subject">▶</button>
+        <button type="button" class="icon icon--small" id="btn-subject-skip" title="Skip this subject" aria-label="Skip this subject">⏭</button>
+        <button type="button" class="icon icon--small" id="btn-subject-replay" title="Replay this subject" aria-label="Replay this subject">↻</button>
+      </div>
+      <div class="journey__meter">
+        <div class="journey__track"><i id="journey-fill"></i></div>
+        <span class="journey__progress" id="journey-progress"></span>
+        <span class="journey__summary" id="journey-summary"></span>
+      </div>
+    </div>
     <div class="director__steps" id="step-rail" aria-label="Inspection steps"></div>
     <div class="director__controls">
       <div class="transport">

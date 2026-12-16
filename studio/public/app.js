@@ -9,7 +9,14 @@
  * screen comes from the run's events or its report.
  */
 import { InspectionCamera } from './lib/camera.js';
-import { buildSteps, buildChapters, stepIndexAt, STEP_KINDS, buildBeats } from './lib/inspection.js';
+import { buildSteps, buildChapters, stepIndexAt, STEP_KINDS } from './lib/inspection.js';
+import {
+  buildBeats, describeCheck, illustrate, valuesFor, verdictFor, DISCLOSURE_GUARD,
+} from './lib/presentation.js';
+import {
+  buildSequence, normalizeRecords, checkpointOf, resolveCheckpoint, progressOf,
+  describeSequence, SCOPE_LABELS, SCOPES,
+} from './lib/sequence.js';
 
 const state = {
   fixtures: [],
@@ -44,6 +51,9 @@ const state = {
   showOverlay: true,
   history: [],
   journeyViewportId: null,
+  /** The ordered recorded subjects the director walks, and where it stands in them. */
+  sequence: null,
+  subjectIndex: 0,
   /** The recorded finding the current guided session is about; a different one ends it. */
   journeyFindingId: null,
   tab: 'run',
@@ -70,6 +80,8 @@ for (const id of [
   'diagnosis', 'inspection-lens', 'beat-banner',
   'context', 'context-step', 'context-subject', 'context-body', 'lens-slot',
   'drawer-surface',
+  'journey-bar', 'journey-subject', 'journey-stage', 'journey-progress', 'journey-fill',
+  'journey-summary', 'btn-subject-prev', 'btn-subject-next', 'btn-subject-skip', 'btn-subject-replay',
 ]) {
   nodes[id] = document.getElementById(id);
 }
@@ -396,7 +408,8 @@ function currentEvent() {
 function seek(index) {
   // A seek invalidates any pending beat: presentation must never outrun the playhead.
   state.token += 1;
-  if (state.beat >= 0) stopJourney();
+  // Moving the playhead leaves the guided session: its sequence was anchored to a playhead.
+  if (state.beat >= 0 || state.sequence) stopJourney({ keepBeats: false });
   state.showOverlay = true;
   const clamped = Math.max(0, Math.min(index, state.events.length - 1));
   state.index = clamped;
@@ -452,8 +465,15 @@ function pause() {
 
 function play() {
   if (state.events.length === 0) return;
-  if (startJourney()) return;
-  // No finding to choreograph: fall back to chronological playback of the recording.
+  // A paused guided journey resumes where it stands; only a finished one starts over.
+  if (state.mode !== 'replay' && state.sequence && state.beats && state.beat >= 0) {
+    resumeJourney();
+    return;
+  }
+  // Chronological replay is not a guided explanation, and never silently becomes one.
+  if (state.mode !== 'replay' && startJourney()) return;
+  if (state.sequence) stopJourney({ keepBeats: false });
+  // No finding to choreograph: chronological playback of the recording.
   if (state.mode === 'live') setMode('recorded');
   if (state.index >= state.events.length - 1) seek(0);
   state.playing = true;
@@ -504,18 +524,136 @@ function activateFinding(finding, viewportId) {
   return true;
 }
 
-/** Build the beats for a finding from recorded evidence only. */
-function beatsFor(finding) {
-  const viewport = activeViewport();
-  if (!viewport || !finding) return null;
-  const element = viewport.elements.get(finding.selector);
-  const cause = causeForSelected();
-  return buildBeats({
-    finding: { ...finding, component: element?.component ?? finding.componentId },
+/**
+ * The recorded cause for one recorded check.
+ *
+ * The event log records the cause against the findings it affects (`cause.attributed.affected`),
+ * not on the finding itself, so the linkage is resolved by the same (viewport, element, property)
+ * identity the engine used. Nothing is inferred from proximity or from another finding.
+ */
+function causeForRecord(viewportId, selector, property) {
+  const element = state.model.viewports.get(viewportId)?.elements.get(selector) ?? null;
+  const elementKey = element?.key ?? null;
+  return (state.report?.causes ?? []).find((cause) => cause.affected?.some((affected) =>
+    affected.viewportId === viewportId
+    && (affected.elementKey === elementKey || affected.selector === selector)
+    && affected.property === property)) ?? null;
+}
+
+/** The recorded cause attached to a finding, by the id the report recorded for it. */
+function causeById(causeId) {
+  if (!causeId) return null;
+  return (state.report?.causes ?? []).find((cause) => cause.id === causeId) ?? null;
+}
+
+/**
+ * Everything the recorded model knows about one inspection subject.
+ *
+ * A subject is (viewport, element, property) — exactly one recorded check. A failing check also
+ * carries the finding and the cause the engine attached to it; a passing or unsupported check
+ * carries neither, and the presentation contract is responsible for saying so.
+ */
+function journeySubject() {
+  const record = state.sequence?.subjects?.[state.subjectIndex] ?? null;
+  if (!record) return null;
+  const viewport = state.model.viewports.get(record.viewportId);
+  if (!viewport) return null;
+  const element = viewport.elements.get(record.selector) ?? null;
+  const check = checkOf(viewport, record.selector, record.property);
+  const finding = record.findingId
+    ? (viewport.findings ?? []).find((entry) => entry.id === record.findingId) ?? null
+    : null;
+  // Chronological availability: before the recorded event, nothing may be claimed.
+  if (finding && typeof finding.eventIndex === 'number' && finding.eventIndex > playhead()) return null;
+  const cause = finding
+    ? (causeById(finding.causeId) ?? causeForRecord(record.viewportId, record.selector, record.property))
+    : null;
+  const descriptor = describeCheck({ check, finding, cause, element });
+  return {
+    record,
+    viewport,
+    viewportId: record.viewportId,
+    viewportLabel: viewport.label ?? record.viewportId,
     element,
+    check,
+    finding,
     cause,
-    viewportLabel: viewport.label ?? viewport.id,
+    descriptor,
+    selector: record.selector,
+    property: record.property,
+    component: element?.component ?? finding?.component ?? record.component ?? 'element',
+  };
+}
+
+/** Every recorded check in the loaded run, normalised for the sequence builder. */
+function buildRecords() {
+  const order = state.model.order;
+  const checksByViewport = new Map();
+  const findingsByViewport = new Map();
+  const eventIndexByKey = new Map();
+  const causeIdByFinding = new Map();
+  for (const cause of state.report?.causes ?? []) {
+    for (const affected of cause.affected ?? []) {
+      if (affected.findingId) causeIdByFinding.set(affected.findingId, cause.id);
+    }
+  }
+  for (const id of order) {
+    const entry = state.model.viewports.get(id);
+    if (!entry) continue;
+    checksByViewport.set(id, [...entry.checks.values()]);
+    findingsByViewport.set(id, new Map((entry.findings ?? [])
+      .map((finding) => [`${finding.selector}\u0000${finding.property}`, finding])));
+    for (const check of entry.checks.values()) {
+      const finding = (entry.findings ?? [])
+        .find((candidate) => candidate.selector === check.selector && candidate.property === check.property);
+      if (typeof finding?.eventIndex === 'number') {
+        eventIndexByKey.set(`${id}\u0000${check.selector}\u0000${check.property}`, finding.eventIndex);
+      }
+    }
+  }
+  return normalizeRecords({ viewports: order, checksByViewport, findingsByViewport, eventIndexByKey, causeIdByFinding });
+}
+
+/** The scope that describes exactly what the reader has selected. */
+function scopeForSelection() {
+  return {
+    scope: 'finding',
+    focus: {
+      viewportId: state.activeViewportId,
+      selector: state.selectedKey,
+      property: state.selectedProperty,
+    },
+  };
+}
+
+/** The scope a component/cause button would use for the current selection. */
+function scopeFor(kind) {
+  if (kind === 'run') return { scope: 'run', focus: {} };
+  if (kind === 'component') {
+    const element = elementOf(activeViewport(), state.selectedKey);
+    return { scope: 'component', focus: { componentId: element?.componentId ?? null, selector: state.selectedKey } };
+  }
+  if (kind === 'cause') {
+    const selected = currentFinding()
+      ?? (activeViewport()?.findings ?? [])
+        .find((entry) => entry.selector === state.selectedKey && entry.property === state.selectedProperty);
+    const cause = selected?.causeId
+      ? causeById(selected.causeId)
+      : causeForRecord(state.activeViewportId, state.selectedKey, state.selectedProperty);
+    return { scope: 'cause', focus: { causeId: cause?.id ?? null } };
+  }
+  return scopeForSelection();
+}
+
+/** Build the beats of one subject from recorded evidence only. */
+function beatsForSubject(subject) {
+  if (!subject) return null;
+  const beats = buildBeats({
+    subject: { descriptor: subject.descriptor, property: subject.property, selector: subject.selector, viewportId: subject.viewportId },
+    viewportLabel: subject.viewportLabel,
+    component: subject.component,
   });
+  return beats && beats.length ? beats : null;
 }
 
 function stopJourney({ keepBeats = true } = {}) {
@@ -523,7 +661,12 @@ function stopJourney({ keepBeats = true } = {}) {
   if (state.timer) { clearTimeout(state.timer); state.timer = null; }
   state.playing = false;
   state.beat = -1;
-  if (!keepBeats) { state.beats = null; state.journeyFindingId = null; }
+  if (!keepBeats) {
+    state.beats = null;
+    state.sequence = null;
+    state.subjectIndex = 0;
+    state.journeyFindingId = null;
+  }
   nodes['btn-play'].classList.remove('is-playing');
   nodes['btn-play'].textContent = '▶';
   nodes['btn-play'].setAttribute('title', 'Play the inspection journey');
@@ -532,32 +675,143 @@ function stopJourney({ keepBeats = true } = {}) {
   // the contextual panel all read from `state.beat`, so they are re-rendered together.
   safeSurface('banner', renderBanner);
   renderStepRail();
+  renderJourneyBar();
   renderInspector();
   renderLens();
 }
 
-/** Start (or restart) the seven-beat journey for the selected finding. */
-function startJourney() {
-  // A guided session is always about a recorded finding; bind one if the selection did not.
-  if (!currentFinding() && state.selectedKey) {
+/**
+ * Enter one recorded subject: bind the viewport, the element and the property the beats describe.
+ *
+ * This is the only place the camera, the selection and the finding binding move together, so a
+ * sequence step can never leave one of them behind. A subject without a finding (a passing or an
+ * unsupported check) clears the binding instead of borrowing the previous one.
+ */
+function enterSubject(index, { beatIndex = -1 } = {}) {
+  const record = state.sequence?.subjects?.[index];
+  if (!record) return false;
+  state.subjectIndex = index;
+  state.activeViewportId = record.viewportId;
+  state.selectedKey = record.selector;
+  state.selectedProperty = record.property;
+  state.focusKey = record.selector;
+  state.stepFocus = false;
+  state.autoFollow = true;
+  const viewport = state.model.viewports.get(record.viewportId);
+  const finding = record.findingId
+    ? (viewport?.findings ?? []).find((entry) => entry.id === record.findingId) ?? null
+    : null;
+  state.activeFinding = finding ? { id: finding.id, viewportId: record.viewportId } : null;
+  state.journeyFindingId = finding?.id ?? null;
+  const subject = journeySubject();
+  const beats = beatsForSubject(subject);
+  if (!beats) return false;
+  state.beats = beats;
+  state.beat = Math.max(-1, Math.min(beatIndex, beats.length - 1));
+  return true;
+}
+
+/** Start a guided journey: one finding by default, or the sequence the caller asks for. */
+function startJourney(options = {}) {
+  const records = buildRecords();
+  if (!records.length) return false;
+
+  // A selection without a finding can still be inspected; bind the recorded finding when there is
+  // one so the existing finding-based surfaces keep working.
+  if (!currentFinding()) {
     const viewport = activeViewport();
-    const candidate = viewport?.findings?.find(entry => entry.selector === state.selectedKey);
+    const candidate = viewport?.findings?.find((entry) => entry.selector === state.selectedKey
+      && entry.property === state.selectedProperty);
     if (candidate) activateFinding(candidate, viewport.id);
   }
-  const finding = currentFinding();
-  if (!finding) return false;
-  const beats = beatsFor(finding);
-  if (!beats || !beats.length) return false;
-  stopJourney();
-  state.beats = beats;
-  state.journeyViewportId = state.activeViewportId;
-  state.journeyFindingId = finding.id;
+
+  const request = options.scope ? { scope: options.scope, focus: options.focus ?? {} } : scopeForSelection();
+  const sequence = buildSequence({
+    records,
+    viewportOrder: state.model.order,
+    scope: request.scope,
+    focus: request.focus,
+  });
+  if (!sequence.total) return false;
+
+  stopJourney({ keepBeats: false });
+  state.sequence = sequence;
+  if (!enterSubject(0)) { stopJourney({ keepBeats: false }); return false; }
   state.playing = true;
-  state.beat = -1;
   nodes['btn-play'].classList.add('is-playing');
   nodes['btn-play'].textContent = '⏸';
   nodes['btn-play'].setAttribute('title', 'Pause the inspection journey');
   renderMode();
+  runBeat();
+  return true;
+}
+
+/** Resume the paused journey where it stands, instead of starting it over. */
+function resumeJourney() {
+  if (!state.beats) return false;
+  state.playing = true;
+  nodes['btn-play'].classList.add('is-playing');
+  nodes['btn-play'].textContent = '⏸';
+  nodes['btn-play'].setAttribute('title', 'Pause the inspection journey');
+  renderMode();
+  runBeat();
+  return true;
+}
+
+/** Move to the next recorded subject, if the sequence has one. */
+function nextSubject({ silent = false } = {}) {
+  const next = (state.sequence?.total ?? 0) > state.subjectIndex + 1 ? state.subjectIndex + 1 : -1;
+  if (next < 0) return false;
+  if (!enterSubject(next)) return false;
+  if (!silent) {
+    const beat = state.beats[0];
+    state.beat = 0;
+    applyBeat(beat);
+    renderJourneyBar();
+  }
+  return true;
+}
+
+/** Move to the previous recorded subject, if there is one. */
+function previousSubject() {
+  const previous = state.subjectIndex - 1;
+  if (previous < 0) return false;
+  if (!enterSubject(previous)) return false;
+  state.beat = 0;
+  applyBeat(state.beats[0]);
+  renderJourneyBar();
+  return true;
+}
+
+/** Jump to a subject by index (used by the sequence chips and by checkpoints). */
+function goToSubject(index, { beatIndex = 0 } = {}) {
+  if (!enterSubject(index, { beatIndex })) return false;
+  state.token += 1;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  state.playing = false;
+  applyBeat(state.beats[state.beat]);
+  renderJourneyBar();
+  return true;
+}
+
+/** Skip the subject being presented and move to the next one. */
+function skipSubject() {
+  const wasPlaying = state.playing;
+  if (!nextSubject()) { finishJourney(); return false; }
+  state.playing = false;
+  if (wasPlaying) resumeJourney();
+  return true;
+}
+
+/** Replay the subject being presented from its first beat. */
+function replaySubject() {
+  if (!state.beats) return false;
+  const index = state.subjectIndex;
+  if (!enterSubject(index)) return false;
+  state.token += 1;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  state.beat = -1;
+  state.playing = false;
   runBeat();
   return true;
 }
@@ -567,7 +821,17 @@ function runBeat() {
   if (!beats) return;
   const token = state.token;
   const next = state.beat + 1;
-  if (next >= beats.length) { finishJourney(); return; }
+  if (next >= beats.length) {
+    // The subject is finished: continue with the next recorded inspection, or end the journey when
+    // the sequence is exhausted. The reader never has to pick the next finding by hand.
+    if (nextSubject({ silent: true })) {
+      state.playing = true;
+      runBeat();
+      return;
+    }
+    finishJourney();
+    return;
+  }
   const beat = beats[next];
   state.beat = next;
   applyBeat(beat);
@@ -651,21 +915,27 @@ function closeDrawer() {
  * presented — not after it has already been narrated.
  */
 function commitToHistory() {
-  const finding = currentFinding();
-  if (!finding) return;
-  if (state.history.some(entry => entry.id === finding.id)) return;
+  // One entry per recorded subject, whether it failed or passed: the `continue` beat says the
+  // inspection was recorded, and a passing check is a recorded result too.
+  const subject = inJourney() ? journeySubject() : null;
+  const finding = subject?.finding ?? currentFinding();
+  const id = finding?.id ?? subject?.record.key ?? null;
+  if (!id) return;
+  if (state.history.some(entry => entry.id === id)) return;
   state.history.push({
-    id: finding.id,
-    component: finding.component ?? finding.componentId,
-    selector: finding.selector,
-    property: finding.property,
-    status: finding.status ?? 'fail',
+    id,
+    component: subject?.component ?? finding?.component ?? finding?.componentId ?? null,
+    selector: subject?.selector ?? finding?.selector ?? null,
+    property: subject?.property ?? finding?.property ?? null,
+    status: subject?.descriptor.status ?? finding?.status ?? 'fail',
   });
 }
 
 function finishJourney() {
   commitToHistory();
-  stopJourney();
+  // The sequence is finished: keep the recorded history, drop the sequence so no stale progress
+  // bar survives the session.
+  stopJourney({ keepBeats: false });
   state.showOverlay = true;
   // A journey started from Replay returns to the recorded state when it ends.
   if (state.mode === 'replay') setMode('recorded');
@@ -686,6 +956,7 @@ function goToBeat(index) {
   nodes['btn-play'].textContent = '▶';
   applyBeat(beats[index]);
   renderStepRail();
+  renderJourneyBar();
 }
 
 
@@ -850,9 +1121,21 @@ function ensureStageHeight() {
   // Sticky: the inspection area is reserved once and never released, so the evidence can never
   // collapse back to a few pixels while the shell still looks healthy (the HF01 regression).
   const head = document.querySelector('.stage-head')?.getBoundingClientRect().height ?? 54;
-  const banner = nodes['beat-banner'] && !nodes['beat-banner'].hidden ? 30 : 0;
-  const fallback = Math.max(320, window.innerHeight - 52 - 96 - head - banner - 32);
-  const target = `${fallback}px`;
+  const banner = nodes['beat-banner'] && !nodes['beat-banner'].hidden
+    ? nodes['beat-banner'].getBoundingClientRect().height
+    : 0;
+  const topbar = document.querySelector('.topbar')?.getBoundingClientRect().height ?? 52;
+  // The director's real height, never a constant: the journey bar changes it, and a stale constant
+  // makes the stage reserve space the footer is already using, so the evidence paints under the
+  // controls. The measured height is published for every surface offset from the window bottom.
+  const director = document.querySelector('.director')?.getBoundingClientRect().height ?? 96;
+  document.body.style.setProperty('--director-h', `${Math.round(director)}px`);
+  const fallback = Math.max(320, window.innerHeight - topbar - director - head - banner - 32);
+  // Never reserve more than the stage row actually has: the guard exists to stop the stage from
+  // collapsing, not to make it overflow its own row and paint under the director.
+  const wrap = document.querySelector('.stage-wrap')?.getBoundingClientRect().height ?? 0;
+  const available = wrap > 0 ? wrap - head - banner : fallback;
+  const target = `${Math.round(Math.max(320, Math.min(fallback, available)))}px`;
   if (nodes.stage.style.minHeight !== target) nodes.stage.style.minHeight = target;
 }
 
@@ -1212,17 +1495,23 @@ function inJourney() {
  */
 function reconcileJourney() {
   if (!state.beats) return;
-  const bound = state.journeyFindingId;
-  const finding = currentFinding();
-  if (!bound) { state.beats = null; state.beat = -1; return; }
-  if (!finding || finding.id !== bound) {
-    state.token += 1;
-    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
-    state.beats = null;
-    state.beat = -1;
-    state.journeyFindingId = null;
-    state.playing = false;
-  }
+  const record = state.sequence?.subjects?.[state.subjectIndex] ?? null;
+  const subject = journeySubject();
+  // The journey is bound to a recorded subject, not to a lens position: switching the inspected
+  // viewport is a view change, and returning to the journey's viewport must restore its surfaces.
+  // Only a different element or property means the session is no longer about this subject.
+  const drifted = !record || !subject
+    || state.selectedKey !== record.selector
+    || state.selectedProperty !== record.property;
+  if (!drifted) return;
+  state.token += 1;
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  state.beats = null;
+  state.sequence = null;
+  state.subjectIndex = 0;
+  state.beat = -1;
+  state.journeyFindingId = null;
+  state.playing = false;
 }
 
 /**
@@ -1244,16 +1533,25 @@ function selectedCheck() {
 
 /** The header of the contextual region: which beat this is, and what it is about. */
 function renderContextHead(beat) {
-  const finding = currentFinding();
-  const element = finding ? activeViewport()?.elements.get(finding.selector) : null;
-  nodes['context-step'].textContent = `${state.beat + 1} / ${state.beats.length}`;
+  const subject = journeySubject();
+  const sequence = state.sequence;
+  const record = sequence?.subjects?.[state.subjectIndex];
+  nodes['context-step'].textContent = record
+    ? `${state.beat + 1} / ${state.beats.length} · subject ${state.subjectIndex + 1} / ${sequence.total}`
+    : `${state.beat + 1} / ${state.beats.length}`;
   nodes.context.dataset.beat = beat.kind;
+  nodes.context.dataset.tone = subject?.descriptor.tone ?? 'neutral';
   nodes['drawer-surface'].textContent = CONTEXT_SURFACE[beat.kind];
-  nodes['context-subject'].innerHTML = finding
-    ? `<b>${escapeHtml(element?.component ?? finding.component ?? finding.componentId ?? 'Element')}</b>
-       <span class="context__selector">${escapeHtml(finding.selector)}</span>
-       <span class="context__property">${escapeHtml(finding.property)}</span>`
-    : '<span class="empty">No recorded finding is bound to this session.</span>';
+  if (!subject) {
+    nodes['context-subject'].innerHTML = '<span class="empty">No recorded subject is bound to this session.</span>';
+    return;
+  }
+  const status = subject.descriptor.status;
+  nodes['context-subject'].innerHTML = `
+    <b>${escapeHtml(subject.component ?? 'Element')}</b>
+    <span class="context__selector">${escapeHtml(subject.selector)}</span>
+    <span class="context__property">${escapeHtml(subject.property)}</span>
+    <span class="context__state" data-tone="${escapeHtml(subject.descriptor.tone)}">${escapeHtml(status)}</span>`;
 }
 
 /** The body of the contextual region — exactly one surface, chosen by the beat. */
@@ -1271,16 +1569,15 @@ function renderContextBody(beat) {
     case 'compare':
       // The Lens is the measurement surface for a property it can illustrate; every other
       // property still gets its numbers, in the same region, with the same status.
-      host.innerHTML = lensApplies(currentFinding()) ? '' : renderReadout(beat.kind);
+      host.innerHTML = lensApplies(journeySubject(), beat.kind) ? '' : renderReadout(beat.kind);
       return;
     case 'diagnose': {
-      const cause = causeForSelected();
       // The proof belongs to the verify beat; showing it here would reveal it early.
-      host.innerHTML = renderCause(cause, selectedCheck(), { proof: false });
+      host.innerHTML = renderDiagnosis(journeySubject());
       return;
     }
     case 'verify': {
-      host.innerHTML = renderVerification(causeForSelected());
+      host.innerHTML = renderVerification(journeySubject());
       return;
     }
     case 'continue':
@@ -1291,11 +1588,10 @@ function renderContextBody(beat) {
   }
 }
 
-/** Whether the recorded property has a geometry the Lens can illustrate. */
-function lensApplies(finding) {
-  if (!finding) return false;
-  const viewport = activeViewport();
-  return String(finding.property).includes('radius') && Boolean(viewport?.elements.get(finding.selector)?.rect);
+/** Whether the presentation contract can draw this subject at this beat. */
+function lensApplies(subject, kind) {
+  if (!subject || !['measure', 'compare'].includes(kind)) return false;
+  return Boolean(illustrate({ subject, kind })?.svg);
 }
 
 /**
@@ -1305,33 +1601,81 @@ function lensApplies(finding) {
  * rendered when there is no Lens — exactly one primary readout per beat either way.
  */
 function renderReadout(kind) {
-  const finding = currentFinding();
-  if (!finding) return '<p class="context__empty">No recorded finding is bound to this session.</p>';
-  const measured = finding.actual?.value ?? finding.actual;
-  const expected = finding.expected?.value ?? finding.expected;
-  const unit = finding.actual?.unit === 'px' ? ' px' : '';
-  const delta = typeof finding.delta === 'number' ? finding.delta : null;
-  const compare = kind === 'compare';
-  const status = compare
-    ? (delta === 0 ? 'matches the rule' : 'mismatch')
-    : 'measured — rule not compared yet';
-  return `<div class="context__readout" data-status="${compare ? (delta === 0 ? 'ok' : 'mismatch') : 'measured'}">
+  const subject = journeySubject();
+  if (!subject) return '<p class="context__empty">No recorded subject is bound to this session.</p>';
+  const rows = valuesFor({ descriptor: subject.descriptor, kind });
+  const verdict = verdictFor({ descriptor: subject.descriptor, kind });
+  const measured = rows[0];
+  const expected = rows[1] ?? null;
+  const delta = kind === 'compare' ? subject.descriptor.delta : null;
+  const unit = subject.descriptor.unit === 'px' ? ' px' : '';
+  return `<div class="context__readout" data-status="${escapeHtml(verdict?.tone ?? 'measured')}">
     <div class="context__verdict">
-      <span class="context__value">${escapeHtml(String(measured))}${escapeHtml(unit)}</span>
+      <span class="context__value" data-tone="${escapeHtml(measured?.tone ?? 'fact')}">${escapeHtml(measured?.value ?? '—')}</span>
       <span class="context__label">measured</span>
-      ${compare ? `<span class="context__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit)}</span>
+      ${expected ? `<span class="context__value" data-tone="expected">${escapeHtml(expected.value)}</span>
         <span class="context__label">expected</span>` : ''}
-      ${compare && delta !== null ? `<span class="context__delta">${delta > 0 ? '+' : '−'}${Math.abs(delta)}${escapeHtml(unit)}</span>` : ''}
+      ${delta === null ? '' : `<span class="context__delta">${escapeHtml(formatDeltaText(delta, unit))}</span>`}
     </div>
-    <span class="lens__status" data-status="${compare ? (delta === 0 ? 'ok' : 'mismatch') : 'measured'}">${escapeHtml(status)}</span>
+    <span class="lens__status" data-status="${escapeHtml(verdict?.tone ?? 'measured')}">${escapeHtml(verdict?.text ?? 'measured — rule not compared yet')}</span>
+    ${subject.descriptor.reason ? `<p class="context__note">${escapeHtml(subject.descriptor.reason)}.</p>` : ''}
   </div>`;
 }
 
-/** verify — the recorded counterfactual and its scope, nothing else. */
-function renderVerification(cause) {
+/** A signed deviation with the unit the record used. */
+function formatDeltaText(delta, unit) {
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : '±';
+  const size = Math.round(Math.abs(delta) * 100) / 100;
+  return `${sign}${size}${unit}`;
+}
+
+/**
+ * diagnose — the recorded attribution, or an honest statement that there is none.
+ *
+ * A passing check has nothing to diagnose; an ambiguous or unsupported one has a reason but no
+ * cause; a failing check without attribution says so rather than borrowing another finding's.
+ */
+function renderDiagnosis(subject) {
+  if (!subject) return '<p class="context__empty">No recorded subject is bound to this session.</p>';
+  const { descriptor } = subject;
+  if (descriptor.isPass) {
+    return `<div class="context__none" data-tone="pass">
+      <p class="context__note"><b>Nothing to diagnose.</b> This check matches its confirmed rule, so
+      the engine recorded no cause for it.</p></div>`;
+  }
+  if (descriptor.isUnsupported || descriptor.isAmbiguous) {
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>No outcome is claimed.</b> ${escapeHtml(descriptor.reason ?? 'The engine did not confirm this check.')}.</p>
+      <p class="context__note">An unsupported or ambiguous check is not a defect, so no cause is attributed to it.</p></div>`;
+  }
+  if (!subject.cause) {
+    return `<div class="cause"><div class="cause__head"><span class="cause__kind">no cause claimed</span></div>
+      <p class="cause__text">The engine did not confirm a CSS cause for this finding in this run.</p></div>`;
+  }
+  return renderCause(subject.cause, subject.check, { proof: false });
+}
+
+/** verify — the recorded counterfactual and its scope, or a truthful unavailable state. */
+function renderVerification(subject) {
+  if (!subject) return '<p class="context__empty">No recorded subject is bound to this session.</p>';
+  const { descriptor } = subject;
+  const cause = subject.cause;
+  if (!descriptor.isFailure) {
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>Nothing to verify.</b> This check is recorded as
+      “${escapeHtml(descriptor.status)}” and no cause was claimed for it, so the engine ran no counterfactual.</p></div>`;
+  }
   const counterfactual = cause?.counterfactual;
   if (!counterfactual?.attempted) {
-    return `<p class="context__empty">No counterfactual was attempted for this cause in this run, so nothing is verified.</p>`;
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>No counterfactual was recorded.</b> The engine attributed a cause to
+      this finding but did not verify it in an isolated context in this run, so the cause stays
+      unconfirmed.</p></div>`;
+  }
+  if (!counterfactual.confirmed) {
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>Verification was inconclusive.</b> Changing the declaration did not
+      move the value to the expectation, so the cause is not confirmed.</p>${renderProof(cause, false)}</div>`;
   }
   const grouped = (cause.affected?.length ?? 0) > 1;
   const declaration = cause.declaration;
@@ -1346,25 +1690,29 @@ function renderVerification(cause) {
 
 /** continue — the completed inspection summary. */
 function renderCompletion() {
-  const finding = currentFinding();
-  if (!finding) return `<p class="context__empty">No recorded finding to summarise.</p>`;
-  const measured = finding.actual?.value ?? finding.actual;
-  const expected = finding.expected?.value ?? finding.expected;
-  const unit = finding.actual?.unit === 'px' ? ' px' : '';
-  const delta = typeof finding.delta === 'number' ? finding.delta : null;
+  const subject = journeySubject();
+  if (!subject) return `<p class="context__empty">No recorded subject to summarise.</p>`;
+  const { descriptor } = subject;
+  const unit = descriptor.unit === 'px' ? ' px' : '';
+  const format = (value) => (descriptor.unit === 'color' ? String(value ?? '—') : `${value ?? '—'}${unit}`);
   const history = state.history.length
     ? `<ul class="context__history">${state.history.map(entry => `
         <li data-status="${escapeHtml(entry.status)}">${escapeHtml(entry.component ?? '')} · ${escapeHtml(entry.property)}</li>`).join('')}</ul>`
     : '';
+  const outcome = descriptor.isPass
+    ? 'This check matches its confirmed rule.'
+    : descriptor.isUnsupported || descriptor.isAmbiguous
+      ? `Recorded as “${descriptor.status}”, not as a defect.`
+      : 'The cause is recorded against this finding, not inferred from the cascade.';
   return `<div class="context__verdict">
-      <span class="context__value">${escapeHtml(String(measured))}${escapeHtml(unit)}</span>
+      <span class="context__value">${escapeHtml(format(descriptor.measured))}</span>
       <span class="context__label">measured</span>
-      <span class="context__value" data-tone="expected">${escapeHtml(String(expected))}${escapeHtml(unit)}</span>
-      <span class="context__label">expected</span>
-      ${delta === null ? '' : `<span class="context__delta">${delta > 0 ? '+' : '−'}${Math.abs(delta)}${escapeHtml(unit)}</span>`}
+      ${descriptor.expected === null ? '' : `<span class="context__value" data-tone="expected">${escapeHtml(format(descriptor.expected))}</span>
+        <span class="context__label">expected</span>`}
+      ${descriptor.delta === null ? '' : `<span class="context__delta">${escapeHtml(formatDeltaText(descriptor.delta, unit))}</span>`}
     </div>
-    <p class="context__note">Added to the inspection history. The cause is recorded against this
-      finding, not inferred from the cascade.</p>
+    <p class="context__note">${escapeHtml(outcome)} Added to the inspection history as a recorded
+      ${descriptor.isFailure ? 'defect' : 'result'}.</p>
     ${history}`;
 }
 
@@ -1384,114 +1732,42 @@ function renderCompletion() {
  *   compare — measured curve vs expected curve at one shared scale, both values, the signed
  *             deviation, and an explicit mismatch/success status.
  */
-const LENS_BOX = 120;            // viewBox edge, square
-const LENS_INSET = 10;          // frame margin so a 2.5px stroke is never clipped
-const LENS_SCALE_MAX = 10;      // ceiling, so a sub-pixel radius is not magnified absurdly
-
-/**
- * Guided beats never magnify the capture beyond 1 screen px per captured CSS px.
- *
- * The evidence is recorded at DPR 1, so drawing it at ~2× (the 4.1.2 behaviour) interpolates
- * pixels and adds softness without adding information. The Lens is the surface allowed to
- * magnify, and it is labelled as a derived illustration.
- */
 const GUIDED_MAX_SCALE = 1;
-
-/**
- * One scale for every curve in this Lens, so two radii are actually comparable.
- *
- * The scale is chosen so the largest curve drawn here just fills the frame: the illustration is
- * centred in its box instead of pinned into a corner of mostly empty space, and the two curves
- * of a comparison keep their true ratio to each other.
- */
-function lensScale(radii) {
-  const largest = Math.max(...radii.map(Number).filter(value => Number.isFinite(value) && value > 0), 0);
-  const room = LENS_BOX - LENS_INSET * 2;
-  if (!(largest > 0)) return LENS_SCALE_MAX;
-  return Math.min(LENS_SCALE_MAX, room / largest);
-}
-
-/** A corner arc, inset from the frame and anchored on the corner point. */
-function cornerArc(radius, scale) {
-  const corner = LENS_BOX - LENS_INSET;
-  const room = corner - LENS_INSET;
-  const r = Math.max(1, Math.min(room, Math.abs(Number(radius) || 0) * scale));
-  return {
-    radius: r,
-    path: `M ${corner} ${corner - r} A ${r} ${r} 0 0 0 ${corner - r} ${corner}`,
-  };
-}
-
-function lensSvg(measuredArc, expectedArc) {
-  const corner = LENS_BOX - LENS_INSET;
-  const axes = `<line class="lens__axis" x1="${LENS_INSET}" y1="${corner}" x2="${LENS_BOX}" y2="${corner}"/>
-    <line class="lens__axis" x1="${corner}" y1="${LENS_INSET}" x2="${corner}" y2="${LENS_BOX}"/>`;
-  const label = expectedArc
-    ? 'Measured and expected corner curves at one shared scale'
-    : 'Measured corner curve, drawn to scale';
-  return `<svg class="lens__art" viewBox="0 0 ${LENS_BOX} ${LENS_BOX}" role="img"
-      aria-label="${label}">
-    ${axes}
-    ${expectedArc ? `<path class="lens__arc lens__arc--expected" d="${expectedArc.path}"/>` : ''}
-    <path class="lens__arc lens__arc--measured" d="${measuredArc.path}"/>
-  </svg>`;
-}
 
 function renderLens() {
   const host = nodes['inspection-lens'];
   if (!host) return;
-  const finding = currentFinding();
-  const beat = contextBeat();
-  const kind = beat?.kind ?? null;
-  const lensKinds = ['measure', 'compare'];
-  if (!finding || !lensKinds.includes(kind) || !lensApplies(finding)) {
+  const hide = () => {
     host.hidden = true;
     // A hidden surface must not keep stale evidence in the DOM.
     host.replaceChildren();
     delete host.dataset.state;
     delete host.dataset.status;
+    delete host.dataset.family;
     if (nodes['lens-slot']) nodes['lens-slot'].hidden = true;
-    return;
-  }
-  const viewport = activeViewport();
-  const element = viewport?.elements.get(finding.selector);
-  if (!element?.rect) {
-    host.hidden = true;
-    host.replaceChildren();
-    delete host.dataset.state;
-    delete host.dataset.status;
-    if (nodes['lens-slot']) nodes['lens-slot'].hidden = true;
-    return;
-  }
-  if (nodes['lens-slot']) nodes['lens-slot'].hidden = false;
+  };
+  const subject = inJourney() ? journeySubject() : null;
+  const kind = contextBeat()?.kind ?? null;
+  if (!subject || !['measure', 'compare'].includes(kind)) { hide(); return; }
+  if (!subject.element?.rect) { hide(); return; }
 
-  const measured = Number(finding.actual?.value);
-  const expected = Number(finding.expected?.value ?? finding.expected);
-  const unit = finding.actual?.unit ?? 'px';
-  const delta = Number.isFinite(measured) && Number.isFinite(expected) ? measured - expected : null;
-  const showCompare = kind === 'compare';
+  // The presentation contract decides whether this property has geometry it can honestly draw.
+  const art = illustrate({ subject, kind });
+  if (!art?.svg) { hide(); return; }
 
-  // Both curves are drawn on the same scale, chosen once for this Lens.
-  const scale = lensScale(showCompare ? [measured, expected] : [measured]);
-  const measuredArc = cornerArc(Number.isFinite(measured) ? measured : 0, scale);
-  const expectedArc = showCompare && Number.isFinite(expected) ? cornerArc(expected, scale) : null;
-
-  const values = `
-    <div class="lens__row"><span>measured</span><b data-tone="measured">${escapeHtml(String(measured))} ${escapeHtml(unit)}</b></div>
-    ${showCompare ? `<div class="lens__row"><span>expected</span><b data-tone="expected">${escapeHtml(String(expected))} ${escapeHtml(unit)}</b></div>` : ''}`;
-
-  const status = showCompare && delta !== null
-    ? `<span class="lens__status" data-status="${delta === 0 ? 'ok' : 'mismatch'}">${
-      delta === 0 ? 'matches the rule' : `mismatch ${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${escapeHtml(unit)}`}</span>`
+  const compare = kind === 'compare';
+  const rows = valuesFor({ descriptor: subject.descriptor, kind });
+  const verdict = verdictFor({ descriptor: subject.descriptor, kind });
+  const values = rows.map((row) => `<div class="lens__row"><span>${escapeHtml(row.label)}</span><b data-tone="${escapeHtml(row.tone)}">${escapeHtml(row.value)}</b></div>`).join('');
+  const status = verdict
+    ? `<span class="lens__status" data-status="${escapeHtml(verdict.tone)}">${escapeHtml(verdict.text)}</span>`
     : `<span class="lens__status" data-status="measured">measured — rule not compared yet</span>`;
 
-  const caption = showCompare
-    ? 'Illustration derived from the CSS values — not a screenshot of a corrected page.'
-    : 'Measured corner, drawn to scale from the recorded value.';
-
+  if (nodes['lens-slot']) nodes['lens-slot'].hidden = false;
   host.hidden = false;
   host.dataset.state = kind;
-  host.dataset.status = delta !== null && delta !== 0 ? 'mismatch' : 'ok';
+  host.dataset.family = art.family;
+  host.dataset.status = verdict?.tone ?? 'measured';
   // The verdict leads, the illustration supports it, the caption says what the drawing is. The
   // measured value is neutral until the rule has actually been compared against it.
   host.innerHTML = `
@@ -1500,10 +1776,10 @@ function renderLens() {
       ${status}
     </div>
     <div class="lens__body">
-      ${lensSvg(measuredArc, expectedArc)}
-      <div class="lens__values" data-state="${showCompare ? 'compared' : 'uncompared'}">${values}</div>
+      <svg class="lens__art" viewBox="${escapeHtml(art.svg.viewBox)}" role="img" aria-label="${escapeHtml(art.svg.aria)}">${art.svg.body}</svg>
+      <div class="lens__values" data-state="${compare ? 'compared' : 'uncompared'}">${values}</div>
     </div>
-    <p class="lens__caption">${escapeHtml(caption)}</p>`;
+    <p class="lens__caption">${escapeHtml(art.caption ?? '')}</p>`;
 }
 
 function renderStage() {
@@ -2163,13 +2439,17 @@ function renderInspector() {
     nodes.inspector.dataset.beat = '';
     try { nodes.inspector.replaceChildren(); } catch { /* nothing to keep */ }
     nodes['drawer-surface'].textContent = 'Inspecting';
-    nodes['context-step'].textContent = `${state.beat + 1} / ${state.beats.length}`;
+    const sequence = state.sequence;
+    nodes['context-step'].textContent = sequence
+      ? `${state.beat + 1} / ${state.beats.length} · subject ${state.subjectIndex + 1} / ${sequence.total}`
+      : `${state.beat + 1} / ${state.beats.length}`;
     delete nodes.context.dataset.beat;
-    const finding = currentFinding();
-    const element = finding ? activeViewport()?.elements.get(finding.selector) : null;
-    nodes['context-subject'].innerHTML = finding
-      ? `<b>${escapeHtml(element?.component ?? finding.component ?? 'Element')}</b>
-         <span class="context__selector">${escapeHtml(finding.selector)}</span>`
+    delete nodes.context.dataset.tone;
+    const subject = journeySubject();
+    nodes['context-subject'].innerHTML = subject
+      ? `<b>${escapeHtml(subject.component)}</b>
+         <span class="context__selector">${escapeHtml(subject.selector)}</span>
+         <span class="context__state" data-tone="${escapeHtml(subject.descriptor.tone)}">${escapeHtml(subject.descriptor.status)}</span>`
       : '';
     nodes['context-body'].replaceChildren();
     return;
@@ -2401,21 +2681,29 @@ function renderEvidence(viewport, element, check) {
 
 function setMode(mode) {
   state.mode = mode;
-  const badge = nodes['mode-badge'];
-  badge.dataset.mode = mode;
-  badge.textContent = mode.toUpperCase();
   nodes['btn-replay'].disabled = !state.events.length || mode === 'live';
   renderRunButton();
+  // The badge is a projection of both the run state and the presentation, so it is rendered by
+  // the one function that knows about guided inspection.
+  renderMode();
 }
 
 function renderMode() {
   const badge = nodes['mode-badge'];
-  if (state.playing && state.mode === 'recorded') {
+  // Five different things must never look like one another: a run in progress, a finished run, a
+  // chronological replay, a guided explanation of a recorded run, and manual browsing.
+  if (inJourney() && (state.mode === 'recorded' || state.mode === 'replay')) {
+    badge.dataset.mode = 'guided';
+    badge.textContent = state.playing ? 'GUIDED ▶' : 'GUIDED ⏸';
+    badge.title = 'Guided inspection of the recorded run — nothing is being re-measured';
+  } else if (state.playing && state.mode === 'recorded') {
     badge.dataset.mode = 'replay';
     badge.textContent = 'REPLAY';
+    badge.title = 'Replaying recorded events in chronological order';
   } else {
     badge.dataset.mode = state.mode;
     badge.textContent = state.mode.toUpperCase();
+    badge.title = state.mode === 'recorded' ? 'Recorded run — browsing' : '';
   }
 }
 
@@ -2535,6 +2823,68 @@ function renderStepRail() {
   });
 }
 
+/**
+ * The journey bar: what the sequence covers, where the reader is in it, and how to steer.
+ *
+ * Progress is stated in the sequence's own units — "subject 4 of 28, beat 3 of 7" — because the
+ * engine's execution progress is a different thing and is reported by the run bar in the header.
+ */
+function renderJourneyBar() {
+  const bar = nodes['journey-bar'];
+  if (!bar) return;
+  const sequence = state.sequence;
+  const record = sequence?.subjects?.[state.subjectIndex] ?? null;
+  const active = Boolean(record);
+  bar.hidden = !active;
+  document.body.dataset.journey = active ? 'on' : 'off';
+  if (!active) {
+    nodes['journey-summary'].textContent = '';
+    nodes['journey-subject'].textContent = '';
+    nodes['journey-progress'].textContent = '';
+    nodes['journey-fill'].style.width = '0%';
+    for (const button of bar.querySelectorAll('[data-scope]')) button.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  const progress = progressOf({
+    sequence,
+    subjectIndex: state.subjectIndex,
+    beatIndex: Math.max(0, state.beat),
+    beatCount: state.beats?.length ?? 1,
+  });
+  const viewport = state.model.viewports.get(record.viewportId);
+  nodes['journey-subject'].textContent = `${record.component ?? record.selector} · ${record.property}`;
+  nodes['journey-stage'].textContent = `${viewport?.label ?? record.viewportId}${record.viewportCount > 1
+    ? ` · viewport ${record.viewportPosition}/${record.viewportCount}` : ''}`;
+  nodes['journey-progress'].textContent = `Subject ${progress.subject} / ${progress.total} · beat ${progress.beat} / ${progress.beats}`;
+  nodes['journey-fill'].style.width = `${Math.round(progress.ratio * 100)}%`;
+  // State plainly what the presentation mode covers, so a review never looks like the whole run.
+  const totals = state.report?.summary;
+  const summarised = sequence.scope === 'finding' ? 0 : Number(totals?.passed ?? 0);
+  nodes['journey-summary'].textContent = summarised > 0
+    ? `${describeSequence(sequence)} · ${summarised} passing check${summarised === 1 ? '' : 's'} summarised, not narrated`
+    : describeSequence(sequence);
+  for (const button of bar.querySelectorAll('[data-scope]')) {
+    button.setAttribute('aria-pressed', String(sequence.scope === button.dataset.scope));
+    button.title = button.dataset.scope === sequence.scope
+      ? `${SCOPE_LABELS[button.dataset.scope]} — this is the sequence being presented`
+      : `Present the ${SCOPE_LABELS[button.dataset.scope].toLowerCase()} sequence`;
+  }
+  nodes['btn-subject-prev'].disabled = state.subjectIndex <= 0;
+  nodes['btn-subject-next'].disabled = state.subjectIndex >= sequence.total - 1;
+  nodes['btn-subject-skip'].disabled = state.subjectIndex >= sequence.total - 1;
+  // A scope that would present nothing is disabled rather than silently doing nothing.
+  const causeAvailable = Boolean(causeForRecord(record.viewportId, record.selector, record.property));
+  const causeButton = bar.querySelector('[data-scope="cause"]');
+  if (causeButton) {
+    causeButton.disabled = !causeAvailable;
+    causeButton.title = causeAvailable
+      ? 'Present the findings this recorded cause explains'
+      : 'No recorded cause is attributed to this check';
+  }
+  // The bar changes the footer's height, which changes the stage's available room.
+  ensureStageHeight();
+}
+
 /** The current beat, named and explained above the stage. */
 function renderBanner() {
   const host = nodes['beat-banner'];
@@ -2596,6 +2946,7 @@ function renderAll() {
   }
   renderInspector();
   renderPlayhead();
+  renderJourneyBar();
   setMode(state.mode);
 
   // Optional surfaces: isolated so a defect here degrades the explanation, never the evidence.
@@ -2764,6 +3115,9 @@ async function startRun() {
 
 async function replayRun() {
   if (!state.events.length) return;
+  // Replay is the chronological recording, not a guided explanation: end any guided session
+  // first, so the transport cannot resume a journey the reader did not ask for.
+  stopJourney({ keepBeats: false });
   setMode('replay');
   seek(0);
   play();
@@ -2779,6 +3133,21 @@ function wire() {
   });
   nodes['btn-prev'].addEventListener('click', () => { pause(); seek(playhead() - 1); });
   nodes['btn-next'].addEventListener('click', () => { pause(); seek(playhead() + 1); });
+
+  // Guided sequence controls. Every scope change starts a journey over the recorded evidence of
+  // that scope; the subject controls steer inside the sequence without leaving it.
+  for (const button of nodes['journey-bar'].querySelectorAll('[data-scope]')) {
+    button.addEventListener('click', () => {
+      const scope = button.dataset.scope;
+      const request = SCOPE_LABELS[scope] ? scopeFor(scope) : scopeForSelection();
+      pause();
+      if (!startJourney(request)) renderJourneyBar();
+    });
+  }
+  nodes['btn-subject-prev'].addEventListener('click', () => { pause(); previousSubject(); });
+  nodes['btn-subject-next'].addEventListener('click', () => { pause(); nextSubject(); });
+  nodes['btn-subject-skip'].addEventListener('click', () => { pause(); skipSubject(); });
+  nodes['btn-subject-replay'].addEventListener('click', () => { pause(); replaySubject(); });
   nodes['btn-chapter-prev'].addEventListener('click', () => {
     const chapters = buildChapters(state.events);
     const current = stepIndexAt(chapters, playhead());
@@ -2946,7 +3315,8 @@ window.__studio = {
   state, nodes, rigs, cameras, layoutDevices, seek, play, pause, focusSelection, renderAll,
   setPresentation, cameraTarget, syncPresentation, startJourney, stopJourney, goToBeat,
   renderStepRail, currentFinding, activateFinding, renderLens, renderInspector, renderOverlays,
-  contextBeat, chromeInsets, GUIDED_MAX_SCALE, LENS_BOX, LENS_SCALE_MAX,
+  contextBeat, chromeInsets, GUIDED_MAX_SCALE, journeySubject, renderJourneyBar,
+  goToSubject, nextSubject, previousSubject, skipSubject, replaySubject, buildRecords, scopeFor,
 };
 
 boot();

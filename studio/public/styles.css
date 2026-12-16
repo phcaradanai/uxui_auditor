@@ -51,7 +51,7 @@
   --radius-lg: 16px;
   --rail-w: 300px;
   --drawer-w: 400px;
-  --director-h: 96px;
+  --director-h: 130px;
   --topbar-h: 52px;
   --head-h: 54px;
 
@@ -71,7 +71,9 @@ html, body { height: 100%; }
 body {
   margin: 0;
   display: grid;
-  grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--director-h);
+  /* The director is measured, not assumed: its row is content-sized and its real height is
+     published as --director-h for everything that is offset from the bottom of the window. */
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto;
   background: var(--ink-950);
   color: var(--text);
   font: 400 var(--fs-body)/1.5 var(--sans);
@@ -130,6 +132,7 @@ button, select { font: inherit; color: inherit; }
 }
 .mode[data-mode="recorded"] { color: var(--signal); border-color: #1c4a44; background: #0b1c1a; }
 .mode[data-mode="replay"] { color: var(--warn); border-color: #5a461a; background: #241c0a; }
+.mode[data-mode="guided"] { color: #c4b5fd; border-color: #3f2d63; background: #1c1430; }
 .mode[data-mode="failed"] { color: var(--fail); border-color: #5d2a2c; background: #220f10; }
 @keyframes pulse { 50% { opacity: 0.25; } }
 
@@ -164,6 +167,9 @@ button, select { font: inherit; color: inherit; }
   position: relative;
   min-height: 0;
   padding: 12px;
+  /* A floating panel that is slid off-canvas must not extend the document's scroll area: without
+     this the closed inspector makes the page 380px wider than the window. */
+  overflow-x: clip;
   /* A definite row: the stage needs a resolved height, not a content-sized one. */
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -649,12 +655,59 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 /* ------------------------------------------------------------------ director */
 
 .director {
-  display: grid; grid-template-rows: auto auto; gap: 8px;
+  display: grid; grid-template-rows: auto auto auto; gap: 7px;
   padding: 10px 16px 12px;
   background: var(--ink-900);
   border-top: 1px solid var(--hairline);
   min-height: 0;
 }
+
+/* ---------------------------------------------------------------- journey bar */
+/*
+ * The sequence the director walks: what it covers, which subject is on screen, and how to steer.
+ * Progress is stated in subjects and beats — the engine's execution progress is the run bar in the
+ * header, and the two are never shown as one number.
+ */
+.journey {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(180px, 0.9fr);
+  align-items: center; gap: 12px;
+  /* One strip: the journey bar must not push the beat rail out of the director. */
+  padding: 3px 6px;
+  min-height: 30px;
+  background: var(--ink-850);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-sm);
+}
+.journey__scope { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--ink-900); }
+.journey__scope button {
+  background: transparent; border: 0; border-radius: 5px; padding: 3px 7px; cursor: pointer;
+  color: var(--text-mute); font-size: 10.5px; font-weight: 600;
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.journey__scope button:hover { color: var(--text); background: var(--ink-700); }
+.journey__scope button[aria-pressed="true"] { background: #10302c; color: var(--signal); }
+.journey__identity { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.journey__subject {
+  font-size: var(--fs-small); font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.journey__stage { font-size: var(--fs-meta); color: var(--text-mute); white-space: nowrap; }
+.journey__nav { display: flex; gap: 3px; }
+.icon--small { min-width: 24px; height: 22px; font-size: 10px; border-radius: 5px; }
+
+/* During a guided journey the banner already names the beat and explains it, so the rail chips
+   drop their second line and keep the full set visible instead of being squeezed out. */
+body[data-journey="on"] .step__detail { display: none; }
+body[data-journey="on"] .step { padding: 6px 10px; }
+.journey__meter { display: grid; gap: 3px; min-width: 0; }
+.journey__track { height: 3px; border-radius: 2px; background: var(--ink-600); overflow: hidden; }
+.journey__track i { display: block; height: 100%; width: 0; background: var(--signal-line); transition: width var(--dur-base) var(--ease-out); }
+.journey__progress {
+  font-size: 10.5px; color: var(--text-dim); font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.journey__summary { font-size: 10px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .director__steps { display: flex; gap: 6px; overflow: hidden; }
 .step {
@@ -792,6 +845,17 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
   padding: 2px 6px; border-radius: 5px; background: var(--ink-800);
   border: 1px solid var(--hairline-soft);
 }
+.context__state {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px;
+  background: var(--ink-700); color: var(--text-mute);
+}
+.context__state[data-tone="fail"] { background: var(--fail-deep); color: #ffd9df; }
+.context__state[data-tone="pass"] { background: var(--pass-deep); color: #ccfbe0; }
+.context__none { display: grid; gap: 8px; padding: 12px 13px; border-radius: var(--radius);
+  border: 1px solid var(--hairline-soft); background: var(--ink-850); }
+.context__none[data-tone="pass"] { border-color: #215a44; }
+.context__none .context__note { color: var(--text-dim); }
 .context__lens[hidden] { display: none; }
 .context__body { display: flex; flex-direction: column; gap: 14px; }
 .context__body:empty { display: none; }
@@ -880,6 +944,14 @@ body[data-drawer="closed"] .drawer { transform: translateX(calc(100% + 20px)); o
 .lens__arc--measured { stroke: var(--fail); }
 .lens__arc--expected { stroke: var(--pass); stroke-dasharray: 5 4; stroke-width: 2; }
 .lens__axis { stroke: #2a3542; stroke-width: 1; }
+/* Family-specific schematic shapes. All of them are derived geometry, never captured pixels. */
+.lens__bar--measured-line { stroke: var(--fail); stroke-width: 2.5; stroke-linecap: round; }
+.lens__bar--expected-line { stroke: var(--pass); stroke-width: 2; stroke-dasharray: 5 4; }
+.lens__box { fill: none; stroke: #2a3542; stroke-width: 1.5; }
+.lens__band--measured { fill: rgba(251, 113, 133, 0.55); stroke: var(--fail); stroke-width: 1; }
+.lens__band--expected { fill: rgba(74, 222, 128, 0.22); stroke: var(--pass); stroke-width: 1; stroke-dasharray: 4 3; }
+.lens__swatch--measured { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
+.lens__swatch--expected { stroke: var(--pass); stroke-width: 2; stroke-dasharray: 4 3; }
 .lens__values { display: grid; gap: 4px; }
 .lens__row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;

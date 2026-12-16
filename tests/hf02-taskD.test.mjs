@@ -329,28 +329,32 @@ test('D4: guided beats never upscale the DPR-1 capture', { timeout: 300_000 }, a
   });
 });
 
-test('D5: a finding the Lens cannot illustrate still gets one readout per beat', { timeout: 300_000 }, async () => {
+test('D5: a check with no drawable geometry still gets one readout per beat', { timeout: 300_000 }, async () => {
   await withStudio(async () => {
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     try {
       await runWorkshop(page);
-      // A height finding: the Lens only illustrates corner radii, so the region must state the
-      // numbers itself instead of going blank.
-      await page.evaluate(() => {
+      // Typography has no recorded geometry the Lens can draw, so the region itself must state the
+      // numbers instead of going blank. This one is a passing check, so it also proves that a pass
+      // is presented as a result and never as a defect.
+      const started = await page.evaluate(() => {
         const state = window.__studio.state;
-        const finding = state.report.findings.find(entry => entry.selector === '#basic-cta');
         window.__studio.seek(state.events.length - 1);
-        window.__studio.activateFinding(finding, finding.viewportId);
-        state.activeViewportId = finding.viewportId;
-        state.selectedKey = finding.selector;
-        state.selectedProperty = finding.property;
-        state.focusKey = finding.selector;
-        state.stepFocus = false;
+        const viewportId = state.model.order.find((id) => [...state.model.viewports.get(id).checks.values()]
+          .some((check) => check.selector === '#hero-note' && check.property === 'font-size'));
+        state.activeViewportId = viewportId;
+        state.selectedKey = '#hero-note';
+        state.selectedProperty = 'font-size';
+        state.focusKey = '#hero-note';
         window.__studio.renderAll();
-        window.__studio.startJourney();
+        const ok = window.__studio.startJourney();
         window.__studio.pause();
+        return { ok, beats: state.beats?.map((beat) => beat.kind), family: window.__studio.journeySubject()?.descriptor.familyId };
       });
+      assert.equal(started.ok, true);
+      assert.equal(started.family, 'text');
+      assert.deepEqual(started.beats, ['observe', 'acquire', 'measure', 'compare', 'continue']);
       await page.waitForTimeout(400);
 
       const read = () => page.evaluate(() => {
@@ -361,7 +365,7 @@ test('D5: a finding the Lens cannot illustrate still gets one readout per beat',
           readout: document.querySelector('.context__readout')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
           lens: Boolean(document.querySelector('#inspection-lens')
             && !document.querySelector('#inspection-lens').hidden),
-          expectedGhost: document.querySelectorAll('.annotations .anno-expected').length,
+          tone: document.querySelector('#context-subject .context__state')?.dataset.tone ?? null,
         };
       });
 
@@ -369,11 +373,11 @@ test('D5: a finding the Lens cannot illustrate still gets one readout per beat',
       await page.waitForTimeout(900);
       const measure = await read();
       assert.equal(measure.kind, 'measure');
-      assert.equal(measure.lens, false, 'there is no Lens for this property');
+      assert.equal(measure.lens, false, 'there is no geometry to draw for this property');
       assert.match(measure.readout, /measured/i, 'the measured value is stated');
       assert.match(measure.readout, /\d+\s*px/);
       assert.equal(/expected/i.test(measure.readout), false, 'the rule is not revealed at measure');
-      assert.equal(measure.expectedGhost, 0, 'nor drawn on the evidence');
+      assert.equal(measure.tone, 'pass', 'a passing check is not presented as a defect');
 
       await page.evaluate(() => window.__studio.goToBeat(3));
       await page.waitForTimeout(900);
@@ -381,14 +385,14 @@ test('D5: a finding the Lens cannot illustrate still gets one readout per beat',
       assert.equal(compare.kind, 'compare');
       assert.match(compare.readout, /measured/i);
       assert.match(compare.readout, /expected/i);
-      assert.match(compare.readout, /mismatch/i);
-      assert.equal(compare.expectedGhost, 1, 'compare draws the expected size on the evidence');
+      assert.match(compare.readout, /matches the rule/i, 'a pass says so instead of inventing a mismatch');
       assert.notEqual(measure.readout, compare.readout, 'the two beats cannot look the same');
     } finally {
       await browser.close();
     }
   });
 });
+
 
 test('D6: the magnification cap survives a panel toggle and a window resize', { timeout: 300_000 }, async () => {
   await withStudio(async () => {
@@ -407,14 +411,14 @@ test('D6: the magnification cap survives a panel toggle and a window resize', { 
       await page.waitForTimeout(1300);
       const toggled = await geometry(page);
       assert.ok(toggled.scale <= 1 + 0.001,
-        `closing the panel must not re-frame above 1×, saw ${toggled.scale}`);
+        `closing the panel must not re-frame above 1ï¿½, saw ${toggled.scale}`);
 
       // So does a real window resize.
       await page.setViewportSize({ width: 1920, height: 1080 });
       await page.waitForTimeout(1500);
       const resized = await geometry(page);
       assert.ok(resized.scale <= 1 + 0.001,
-        `resizing must not re-frame above 1×, saw ${resized.scale}`);
+        `resizing must not re-frame above 1ï¿½, saw ${resized.scale}`);
 
       // Manual framing is still allowed to magnify: the cap is a guided-beat rule, not a limit.
       const manual = await page.evaluate(() => {
@@ -422,7 +426,7 @@ test('D6: the magnification cap survives a panel toggle and a window resize', { 
         window.__studio.focusSelection({ zoom: 1.8 });
         return window.__studio.cameras.get(window.__studio.state.activeViewportId).tz;
       });
-      assert.ok(manual > 1, `manual zoom must still magnify, saw ${manual.toFixed(3)}×`);
+      assert.ok(manual > 1, `manual zoom must still magnify, saw ${manual.toFixed(3)}ï¿½`);
     } finally {
       await browser.close();
     }

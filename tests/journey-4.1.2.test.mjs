@@ -100,8 +100,18 @@ test('4.1.2: the journey is built from recorded evidence', { timeout: 240_000 },
         const beats = state.beats;
         return {
           kinds: beats.map(beat => beat.kind),
-          captions: beats.map(beat => beat.caption),
           titles: beats.map(beat => beat.title),
+          details: beats.map(beat => beat.detail ?? ''),
+          descriptor: (() => {
+            const subject = window.__studio.journeySubject();
+            return subject ? {
+              property: subject.descriptor.property,
+              measured: subject.descriptor.measured,
+              expected: subject.descriptor.expected,
+              delta: subject.descriptor.delta,
+              hasCounterfactual: subject.descriptor.hasCounterfactual,
+            } : null;
+          })(),
           finding: {
             property: finding.property,
             measured: finding.actual.value,
@@ -110,11 +120,18 @@ test('4.1.2: the journey is built from recorded evidence', { timeout: 240_000 },
         };
       });
       assert.deepEqual(built.kinds, ['observe', 'acquire', 'measure', 'compare', 'diagnose', 'verify', 'continue']);
-      // The numbers on the beats are the recorded numbers, not invented ones.
-      assert.ok(built.captions.join(' ').includes(`${built.finding.measured} px`));
-      assert.ok(built.captions.join(' ').includes(`${built.finding.expected} px`));
+      // The journey is built from the recorded check: the numbers come from the record and live
+      // on the subject, never on a beat — that is what keeps disclosure ordered.
+      assert.equal(built.descriptor.property, built.finding.property);
+      assert.equal(built.descriptor.measured, built.finding.measured);
+      assert.equal(built.descriptor.expected, built.finding.expected);
+      assert.equal(built.descriptor.delta, built.finding.measured - built.finding.expected);
+      assert.equal(built.descriptor.hasCounterfactual, true);
       assert.ok(built.titles.join(' ').includes(built.finding.property));
-      assert.match(built.captions[5], /10px → 12px|10 px → 12 px|10px|10 px/);
+      for (const text of [...built.titles, ...built.details]) {
+        assert.equal(/\b\d+(\.\d+)?\s*px\b/.test(text), false,
+          `no beat may carry a measurement: ${text}`);
+      }
       await page.evaluate(() => window.__studio.pause());
     } finally {
       await browser.close();
