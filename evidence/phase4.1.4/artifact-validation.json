@@ -1,0 +1,1253 @@
+{
+  "generatedAt": "2026-12-16T05:51:26.672Z",
+  "runId": "69aa28f3-8024-47e0-a174-19232c3e5f8f",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "timelineEntries": 84,
+  "video": "evidence/phase4.1.4/video/continuous-run.webm",
+  "decode": {
+    "fps": 2,
+    "frameCount": 222,
+    "durationSeconds": 111.0,
+    "videoOffsetSeconds": -1.13,
+    "alignment": {
+      "fromFile": "beats/continuous-run-s01-b1-beat.png",
+      "fromSeconds": 21.63,
+      "matchedFrameSeconds": 20.5,
+      "pixelsAgreeing": 0.9853
+    }
+  },
+  "beats": [
+    {
+      "file": "beats/continuous-run-s01-b1-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 21.63,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 20.5,
+      "offsetSeconds": 0.0,
+      "pixelsAgreeing": 0.9853
+    },
+    {
+      "file": "beats/continuous-run-s01-b2-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 22.73,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 21.5,
+      "offsetSeconds": -0.1,
+      "pixelsAgreeing": 0.9847
+    },
+    {
+      "file": "beats/continuous-run-s01-b3-measure.png",
+      "journey": "continuous-run",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 23.79,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 22.5,
+      "offsetSeconds": -0.16,
+      "pixelsAgreeing": 0.9832
+    },
+    {
+      "file": "beats/continuous-run-s01-b4-compare.png",
+      "journey": "continuous-run",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 24.88,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 23.0,
+      "offsetSeconds": -0.75,
+      "pixelsAgreeing": 0.9829
+    },
+    {
+      "file": "beats/continuous-run-s01-b5-diagnose.png",
+      "journey": "continuous-run",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 25.95,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 24.5,
+      "offsetSeconds": -0.32,
+      "pixelsAgreeing": 0.9834
+    },
+    {
+      "file": "beats/continuous-run-s01-b6-verify.png",
+      "journey": "continuous-run",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 27.02,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 25.5,
+      "offsetSeconds": -0.39,
+      "pixelsAgreeing": 0.9834
+    },
+    {
+      "file": "beats/continuous-run-s01-b7-continue.png",
+      "journey": "continuous-run",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 28.13,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 26.5,
+      "offsetSeconds": -0.5,
+      "pixelsAgreeing": 0.9831
+    },
+    {
+      "file": "beats/continuous-run-s02-b1-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 29.48,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 28.0,
+      "offsetSeconds": -0.35,
+      "pixelsAgreeing": 0.9859
+    },
+    {
+      "file": "beats/continuous-run-s02-b2-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 30.57,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 28.5,
+      "offsetSeconds": -0.94,
+      "pixelsAgreeing": 0.9842
+    },
+    {
+      "file": "beats/continuous-run-s02-b3-measure.png",
+      "journey": "continuous-run",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 31.63,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 29.5,
+      "offsetSeconds": -1.0,
+      "pixelsAgreeing": 0.9837
+    },
+    {
+      "file": "beats/continuous-run-s02-b4-compare.png",
+      "journey": "continuous-run",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 32.72,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 30.5,
+      "offsetSeconds": -1.09,
+      "pixelsAgreeing": 0.9829
+    },
+    {
+      "file": "beats/continuous-run-s02-b5-diagnose.png",
+      "journey": "continuous-run",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 33.81,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 32.0,
+      "offsetSeconds": -0.68,
+      "pixelsAgreeing": 0.9833
+    },
+    {
+      "file": "beats/continuous-run-s02-b6-verify.png",
+      "journey": "continuous-run",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 34.87,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 32.5,
+      "offsetSeconds": -1.24,
+      "pixelsAgreeing": 0.9837
+    },
+    {
+      "file": "beats/continuous-run-s02-b7-continue.png",
+      "journey": "continuous-run",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 35.93,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 34.0,
+      "offsetSeconds": -0.8,
+      "pixelsAgreeing": 0.9836
+    },
+    {
+      "file": "beats/continuous-run-s03-b1-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 37.28,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 35.0,
+      "offsetSeconds": -1.15,
+      "pixelsAgreeing": 0.9848
+    },
+    {
+      "file": "beats/continuous-run-s03-b2-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 38.34,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 36.0,
+      "offsetSeconds": -1.21,
+      "pixelsAgreeing": 0.9806
+    },
+    {
+      "file": "beats/continuous-run-s03-b3-measure.png",
+      "journey": "continuous-run",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 39.41,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 37.5,
+      "offsetSeconds": -0.78,
+      "pixelsAgreeing": 0.9802
+    },
+    {
+      "file": "beats/continuous-run-s03-b4-compare.png",
+      "journey": "continuous-run",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 40.49,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 38.5,
+      "offsetSeconds": -0.86,
+      "pixelsAgreeing": 0.9794
+    },
+    {
+      "file": "beats/continuous-run-s03-b5-diagnose.png",
+      "journey": "continuous-run",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 41.58,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 39.5,
+      "offsetSeconds": -0.95,
+      "pixelsAgreeing": 0.98
+    },
+    {
+      "file": "beats/continuous-run-s03-b6-verify.png",
+      "journey": "continuous-run",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 42.66,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 40.5,
+      "offsetSeconds": -1.03,
+      "pixelsAgreeing": 0.9801
+    },
+    {
+      "file": "beats/continuous-run-s03-b7-continue.png",
+      "journey": "continuous-run",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 43.74,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 42.0,
+      "offsetSeconds": -0.61,
+      "pixelsAgreeing": 0.9795
+    },
+    {
+      "file": "beats/continuous-run-s04-b1-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 45.08,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 43.0,
+      "offsetSeconds": -0.95,
+      "pixelsAgreeing": 0.9852
+    },
+    {
+      "file": "beats/continuous-run-s04-b2-beat.png",
+      "journey": "continuous-run",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 46.17,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 44.0,
+      "offsetSeconds": -1.04,
+      "pixelsAgreeing": 0.985
+    },
+    {
+      "file": "beats/continuous-run-s04-b3-measure.png",
+      "journey": "continuous-run",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 47.23,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 45.0,
+      "offsetSeconds": -1.1,
+      "pixelsAgreeing": 0.9846
+    },
+    {
+      "file": "beats/continuous-run-s04-b4-compare.png",
+      "journey": "continuous-run",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 48.3,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 46.0,
+      "offsetSeconds": -1.17,
+      "pixelsAgreeing": 0.9837
+    },
+    {
+      "file": "beats/continuous-run-s04-b5-diagnose.png",
+      "journey": "continuous-run",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 49.37,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 47.5,
+      "offsetSeconds": -0.74,
+      "pixelsAgreeing": 0.984
+    },
+    {
+      "file": "beats/continuous-run-s04-b6-verify.png",
+      "journey": "continuous-run",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 50.44,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 48.0,
+      "offsetSeconds": -1.31,
+      "pixelsAgreeing": 0.9841
+    },
+    {
+      "file": "beats/continuous-run-s04-b7-continue.png",
+      "journey": "continuous-run",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 51.51,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 49.5,
+      "offsetSeconds": -0.88,
+      "pixelsAgreeing": 0.9841
+    },
+    {
+      "file": "beats/cross-viewport-1-mobile.png",
+      "journey": "cross-viewport",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 52.33,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 50.0,
+      "offsetSeconds": -1.2,
+      "pixelsAgreeing": 0.97
+    },
+    {
+      "file": "beats/cross-viewport-2-tablet.png",
+      "journey": "cross-viewport",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 53.64,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 51.5,
+      "offsetSeconds": -1.01,
+      "pixelsAgreeing": 0.9823
+    },
+    {
+      "file": "beats/cross-viewport-3-desktop.png",
+      "journey": "cross-viewport",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 54.98,
+      "checks": {
+        "screenshotExists": true,
+        "frameMatchesBeat": true,
+        "timelineAligned": true
+      },
+      "matchedFrameSeconds": 53.0,
+      "offsetSeconds": -0.85,
+      "pixelsAgreeing": 0.9757
+    },
+    {
+      "file": "beats/family-radius-s01-b1-beat.png",
+      "journey": "family-radius",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 56.52,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b2-beat.png",
+      "journey": "family-radius",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 57.64,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b3-measure.png",
+      "journey": "family-radius",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 58.7,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b4-compare.png",
+      "journey": "family-radius",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 59.79,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b5-diagnose.png",
+      "journey": "family-radius",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 60.88,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b6-verify.png",
+      "journey": "family-radius",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 61.95,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-radius-s01-b7-continue.png",
+      "journey": "family-radius",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 63.02,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b1-beat.png",
+      "journey": "family-geometry",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 64.53,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b2-beat.png",
+      "journey": "family-geometry",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 65.61,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b3-measure.png",
+      "journey": "family-geometry",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 66.66,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b4-compare.png",
+      "journey": "family-geometry",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 67.73,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b5-diagnose.png",
+      "journey": "family-geometry",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 68.8,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b6-verify.png",
+      "journey": "family-geometry",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 69.87,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-geometry-s01-b7-continue.png",
+      "journey": "family-geometry",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 70.94,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b1-beat.png",
+      "journey": "family-box",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 72.45,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b2-beat.png",
+      "journey": "family-box",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 73.55,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b3-measure.png",
+      "journey": "family-box",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 74.61,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b4-compare.png",
+      "journey": "family-box",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 75.69,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b5-diagnose.png",
+      "journey": "family-box",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 76.75,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b6-verify.png",
+      "journey": "family-box",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 77.83,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-box-s01-b7-continue.png",
+      "journey": "family-box",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 78.9,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b1-beat.png",
+      "journey": "family-colour",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 80.41,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b2-beat.png",
+      "journey": "family-colour",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 81.5,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b3-measure.png",
+      "journey": "family-colour",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 82.56,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b4-compare.png",
+      "journey": "family-colour",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 83.63,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b5-diagnose.png",
+      "journey": "family-colour",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 84.7,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b6-verify.png",
+      "journey": "family-colour",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 85.78,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/family-colour-s01-b7-continue.png",
+      "journey": "family-colour",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 86.85,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/passing-text-s01-b1-beat.png",
+      "journey": "passing-text",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 88.36,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/passing-text-s01-b2-beat.png",
+      "journey": "passing-text",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 89.44,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/passing-text-s01-b3-measure.png",
+      "journey": "passing-text",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 90.5,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/passing-text-s01-b4-compare.png",
+      "journey": "passing-text",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 91.57,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/passing-text-s01-b5-continue.png",
+      "journey": "passing-text",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 92.63,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b1-beat.png",
+      "journey": "unsupported-text",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 94.14,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b2-beat.png",
+      "journey": "unsupported-text",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 95.23,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b3-measure.png",
+      "journey": "unsupported-text",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 96.29,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b4-compare.png",
+      "journey": "unsupported-text",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 97.35,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b5-diagnose.png",
+      "journey": "unsupported-text",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 98.42,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/unsupported-text-s01-b6-continue.png",
+      "journey": "unsupported-text",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 99.48,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b1-beat.png",
+      "journey": "grouped-cause",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 101.05,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b2-beat.png",
+      "journey": "grouped-cause",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 102.14,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b3-measure.png",
+      "journey": "grouped-cause",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 103.2,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b4-compare.png",
+      "journey": "grouped-cause",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 104.28,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b5-diagnose.png",
+      "journey": "grouped-cause",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 105.36,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b6-verify.png",
+      "journey": "grouped-cause",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 106.42,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s01-b7-continue.png",
+      "journey": "grouped-cause",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 107.49,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b1-beat.png",
+      "journey": "grouped-cause",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 108.9,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b2-beat.png",
+      "journey": "grouped-cause",
+      "kind": null,
+      "surface": "Inspecting",
+      "atSeconds": 109.99,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b3-measure.png",
+      "journey": "grouped-cause",
+      "kind": "measure",
+      "surface": "Measurement",
+      "atSeconds": 111.05,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b4-compare.png",
+      "journey": "grouped-cause",
+      "kind": "compare",
+      "surface": "Comparison",
+      "atSeconds": 112.12,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b5-diagnose.png",
+      "journey": "grouped-cause",
+      "kind": "diagnose",
+      "surface": "Cause",
+      "atSeconds": 113.2,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b6-verify.png",
+      "journey": "grouped-cause",
+      "kind": "verify",
+      "surface": "Counterfactual",
+      "atSeconds": 114.28,
+      "checks": {
+        "screenshotExists": true
+      }
+    },
+    {
+      "file": "beats/grouped-cause-s02-b7-continue.png",
+      "journey": "grouped-cause",
+      "kind": "continue",
+      "surface": "Complete",
+      "atSeconds": 115.42,
+      "checks": {
+        "screenshotExists": true
+      }
+    }
+  ],
+  "disclosure": {
+    "evaluated": 27,
+    "passed": 27,
+    "failed": 0,
+    "failures": []
+  },
+  "totals": {
+    "checked": 146,
+    "passed": 146,
+    "failed": 0
+  },
+  "sheets": [
+    "evidence/phase4.1.4/contact-sheet-families.png",
+    "evidence/phase4.1.4/contact-sheet-run.png"
+  ],
+  "limitations": [
+    "No vision model is available; every visual claim here is pixel arithmetic or recorded text.",
+    "A decoded frame proves the composition that was painted, not that a reader understood it.",
+    "Frame matching proves the timeline describes this recording; it does not judge taste."
+  ],
+  "families": {
+    "continuous-run": {
+      "beats": 28,
+      "scope": "run",
+      "status": "fail",
+      "lensFamilies": [
+        "geometry",
+        "radius"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tablet"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue",
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue",
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue",
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    },
+    "cross-viewport": {
+      "beats": 3,
+      "scope": "run",
+      "status": "fail",
+      "lensFamilies": [
+        "radius"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "desktop",
+        "mobile",
+        "tablet"
+      ],
+      "kinds": [
+        "compare",
+        "compare",
+        "compare"
+      ]
+    },
+    "family-radius": {
+      "beats": 7,
+      "scope": "finding",
+      "status": "fail",
+      "lensFamilies": [
+        "radius"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    },
+    "family-geometry": {
+      "beats": 7,
+      "scope": "finding",
+      "status": "fail",
+      "lensFamilies": [
+        "geometry"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    },
+    "family-box": {
+      "beats": 7,
+      "scope": "finding",
+      "status": "fail",
+      "lensFamilies": [
+        "box"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    },
+    "family-colour": {
+      "beats": 7,
+      "scope": "finding",
+      "status": "fail",
+      "lensFamilies": [
+        "color"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    },
+    "passing-text": {
+      "beats": 5,
+      "scope": "finding",
+      "status": "pass",
+      "lensFamilies": [],
+      "lensDrawn": false,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "continue"
+      ]
+    },
+    "unsupported-text": {
+      "beats": 6,
+      "scope": "finding",
+      "status": "unsupported",
+      "lensFamilies": [],
+      "lensDrawn": false,
+      "viewports": [
+        "mobile"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "continue"
+      ]
+    },
+    "grouped-cause": {
+      "beats": 14,
+      "scope": "cause",
+      "status": "fail",
+      "lensFamilies": [
+        "radius"
+      ],
+      "lensDrawn": true,
+      "viewports": [
+        "mobile",
+        "tablet"
+      ],
+      "kinds": [
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue",
+        null,
+        null,
+        "measure",
+        "compare",
+        "diagnose",
+        "verify",
+        "continue"
+      ]
+    }
+  }
+}

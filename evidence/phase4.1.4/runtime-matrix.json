@@ -1,0 +1,1719 @@
+{
+  "generatedAt": "2026-12-16T05:48:12.619Z",
+  "runId": "d738bcbf-097f-4fa0-9f59-5bb40ac74ced",
+  "ok": true,
+  "exitReason": "pass",
+  "checksOk": true,
+  "sessionOk": true,
+  "sessionFailure": null,
+  "sessionFailureDetail": null,
+  "sizes": [
+    {
+      "width": 1366,
+      "height": 768,
+      "journey": {
+        "scope": "run",
+        "total": 28,
+        "beats": 7,
+        "samples": 14,
+        "subjects": [
+          1,
+          2
+        ]
+      },
+      "baseline": {
+        "reserved": "71px",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "journeyState": "off",
+        "director": {
+          "height": 127.5,
+          "clientHeight": 127,
+          "scrollHeight": 127
+        },
+        "journeyBar": null,
+        "stepRail": {
+          "top": 651.5,
+          "bottom": 708,
+          "height": 56.5,
+          "clientHeight": 57,
+          "scrollHeight": 57
+        },
+        "timeline": {
+          "top": 716,
+          "bottom": 748,
+          "height": 32,
+          "clientHeight": 30,
+          "scrollHeight": 30
+        },
+        "step": {
+          "height": 56.5,
+          "clientHeight": 55,
+          "scrollHeight": 55
+        }
+      },
+      "notes": [
+        "the device window also intersects the floating contextual inspector: the inspector is an absolutely positioned overlay over a full-stage device window by design; the camera keeps the *target* clear of it (see check i)",
+        "the docked Lens likewise intersects the device-window rect because the inspector floats over the stage; the Lens is inside its own slot (see check f)"
+      ],
+      "checks": [
+        {
+          "name": "a. journey bar is visible, inside the viewport, clear of the stage head and the banner",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "journeyBar": {
+              "left": 16,
+              "top": 629.8,
+              "right": 1350,
+              "bottom": 677.5,
+              "width": 1334,
+              "height": 47.8
+            },
+            "viewport": "1366x768"
+          }
+        },
+        {
+          "name": "b. director, drawer and rail are fully inside the window, with no horizontal scrollbar",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "director": {
+              "left": 0,
+              "top": 618.8,
+              "right": 1366,
+              "bottom": 768,
+              "width": 1366,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "viewport": "1366x768",
+            "maxTimelineBottom": 755,
+            "maxJourneyBarBottom": 677.5,
+            "scrollWidthMax": 1366,
+            "scrollOverflowSources": [],
+            "canScrollX": false,
+            "scrollClientHeight": 768
+          }
+        },
+        {
+          "name": "c. the stage keeps at least 380px of height",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "minStageHeight": 458,
+            "stageWrap": {
+              "left": 12,
+              "top": 64,
+              "right": 1354,
+              "bottom": 606.8,
+              "width": 1342,
+              "height": 542.8
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1354,
+              "bottom": 606.8,
+              "width": 1342,
+              "height": 458.3
+            },
+            "firstStageHead": {
+              "left": 12,
+              "top": 64,
+              "right": 1354,
+              "bottom": 118,
+              "width": 1342,
+              "height": 54
+            },
+            "firstBanner": {
+              "left": 12,
+              "top": 118,
+              "right": 1354,
+              "bottom": 148.5,
+              "width": 1342,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 618.8,
+              "right": 1366,
+              "bottom": 768,
+              "width": 1366,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            }
+          }
+        },
+        {
+          "name": "d. the active device window stays above the footer and inside the stage",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstDeviceWindow": {
+              "left": 586.5,
+              "top": 167.5,
+              "right": 781.5,
+              "bottom": 589.8,
+              "width": 195,
+              "height": 422.3
+            },
+            "firstJourneyBar": {
+              "left": 16,
+              "top": 629.8,
+              "right": 1350,
+              "bottom": 677.5,
+              "width": 1334,
+              "height": 47.8
+            },
+            "firstStepRail": {
+              "left": 16,
+              "top": 684.5,
+              "right": 1350,
+              "bottom": 715,
+              "width": 1334,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 618.8,
+              "right": 1366,
+              "bottom": 768,
+              "width": 1366,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1354,
+              "bottom": 606.8,
+              "width": 1342,
+              "height": 458.3
+            }
+          }
+        },
+        {
+          "name": "e. exactly one device is active",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "activeDeviceCounts": [
+              1
+            ],
+            "deviceCounts": [
+              1
+            ]
+          }
+        },
+        {
+          "name": "f. the lens sits inside its slot and never covers the framed target",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "lensStates": [
+              "measure",
+              "compare"
+            ],
+            "firstLens": {
+              "left": 1011,
+              "top": 287,
+              "right": 1337,
+              "bottom": 551.3,
+              "width": 326,
+              "height": 264.3
+            },
+            "firstLensSlot": {
+              "left": 1011,
+              "top": 287,
+              "right": 1337,
+              "bottom": 551.3,
+              "width": 326,
+              "height": 264.3
+            },
+            "firstAnnotation": {
+              "left": 484.5,
+              "top": 297.6,
+              "right": 827.5,
+              "bottom": 459.6,
+              "width": 343,
+              "height": 162
+            }
+          }
+        },
+        {
+          "name": "g. measure withholds \"expected\"; compare discloses it",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "measureText": "3 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens measured — rule not compared yet measured10 px Illustration: the recorded corner drawn to scale — not a screenshot.",
+            "compareText": "4 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens mismatch −2 px measured10 pxexpected12 px Illustration of the corner geometry derived from the recorded CSS radius — not a screenshot of"
+          }
+        },
+        {
+          "name": "h. the journey progress states subject and beat position",
+          "passed": true,
+          "detail": {
+            "evaluations": 1,
+            "skipped": 0,
+            "failures": [],
+            "progress": "Subject 1 / 28 · beat 1 / 7",
+            "strict": false,
+            "pattern": "/^Subject \\d+ \\/ \\d+ · beat \\d+ \\/ \\d+$/"
+          }
+        },
+        {
+          "name": "i. the framed target sits inside the camera safe box",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstProjected": {
+              "left": 8.3,
+              "top": 162.8,
+              "right": 186.7,
+              "bottom": 247,
+              "width": 178.4,
+              "height": 84.2
+            },
+            "firstSafeInset": {
+              "left": 0,
+              "right": 0,
+              "windowWidth": 195,
+              "windowHeight": 422.3,
+              "safeBox": {
+                "left": 0,
+                "top": 0,
+                "width": 195,
+                "height": 422.3
+              }
+            },
+            "firstChromeInsets": {
+              "left": 304,
+              "right": 1342
+            },
+            "firstDeviceWindow": {
+              "left": 586.5,
+              "top": 167.5,
+              "right": 781.5,
+              "bottom": 589.8,
+              "width": 195,
+              "height": 422.3
+            }
+          }
+        },
+        {
+          "name": "j. (supplementary) --director-h reserves the journey bar without crushing the step rail",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "baseline": {
+              "journeyBar": null,
+              "stepRail": {
+                "top": 651.5,
+                "bottom": 708,
+                "height": 56.5,
+                "clientHeight": 57,
+                "scrollHeight": 57
+              },
+              "timeline": {
+                "top": 716,
+                "bottom": 748,
+                "height": 32,
+                "clientHeight": 30,
+                "scrollHeight": 30
+              },
+              "step": {
+                "height": 56.5,
+                "clientHeight": 55,
+                "scrollHeight": 55
+              },
+              "director": {
+                "height": 127.5,
+                "clientHeight": 127,
+                "scrollHeight": 127
+              }
+            },
+            "duringJourney": {
+              "journeyBar": {
+                "left": 16,
+                "top": 629.8,
+                "right": 1350,
+                "bottom": 677.5,
+                "width": 1334,
+                "height": 47.8
+              },
+              "stepRail": {
+                "left": 16,
+                "top": 684.5,
+                "right": 1350,
+                "bottom": 715,
+                "width": 1334,
+                "height": 30.5
+              },
+              "stepRailDisplay": "flex",
+              "stepRailStep": {
+                "height": 30.5,
+                "clientHeight": 29,
+                "scrollHeight": 29
+              },
+              "timeline": {
+                "left": 341,
+                "top": 723,
+                "right": 1252,
+                "bottom": 755,
+                "width": 911,
+                "height": 32
+              },
+              "director": {
+                "left": 0,
+                "top": 618.8,
+                "right": 1366,
+                "bottom": 768,
+                "width": 1366,
+                "height": 149.3,
+                "scrollHeight": 148,
+                "clientHeight": 148
+              },
+              "reserved": "149px"
+            },
+            "stepRailHeights": [
+              30.5
+            ]
+          }
+        }
+      ],
+      "passed": true
+    },
+    {
+      "width": 1536,
+      "height": 960,
+      "journey": {
+        "scope": "run",
+        "total": 28,
+        "beats": 7,
+        "samples": 14,
+        "subjects": [
+          1,
+          2
+        ]
+      },
+      "baseline": {
+        "reserved": "128px",
+        "viewport": {
+          "width": 1536,
+          "height": 960
+        },
+        "journeyState": "off",
+        "director": {
+          "height": 127.5,
+          "clientHeight": 127,
+          "scrollHeight": 127
+        },
+        "journeyBar": null,
+        "stepRail": {
+          "top": 843.5,
+          "bottom": 900,
+          "height": 56.5,
+          "clientHeight": 57,
+          "scrollHeight": 57
+        },
+        "timeline": {
+          "top": 908,
+          "bottom": 940,
+          "height": 32,
+          "clientHeight": 30,
+          "scrollHeight": 30
+        },
+        "step": {
+          "height": 56.5,
+          "clientHeight": 55,
+          "scrollHeight": 55
+        }
+      },
+      "notes": [
+        "the device window also intersects the floating contextual inspector: the inspector is an absolutely positioned overlay over a full-stage device window by design; the camera keeps the *target* clear of it (see check i)",
+        "the docked Lens likewise intersects the device-window rect because the inspector floats over the stage; the Lens is inside its own slot (see check f)"
+      ],
+      "checks": [
+        {
+          "name": "a. journey bar is visible, inside the viewport, clear of the stage head and the banner",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "journeyBar": {
+              "left": 16,
+              "top": 821.8,
+              "right": 1520,
+              "bottom": 869.5,
+              "width": 1504,
+              "height": 47.8
+            },
+            "viewport": "1536x960"
+          }
+        },
+        {
+          "name": "b. director, drawer and rail are fully inside the window, with no horizontal scrollbar",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "director": {
+              "left": 0,
+              "top": 810.8,
+              "right": 1536,
+              "bottom": 960,
+              "width": 1536,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "viewport": "1536x960",
+            "maxTimelineBottom": 947,
+            "maxJourneyBarBottom": 869.5,
+            "scrollWidthMax": 1536,
+            "scrollOverflowSources": [],
+            "canScrollX": false,
+            "scrollClientHeight": 960
+          }
+        },
+        {
+          "name": "c. the stage keeps at least 380px of height",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "minStageHeight": 650,
+            "stageWrap": {
+              "left": 12,
+              "top": 64,
+              "right": 1524,
+              "bottom": 798.8,
+              "width": 1512,
+              "height": 734.8
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1524,
+              "bottom": 798.8,
+              "width": 1512,
+              "height": 650.3
+            },
+            "firstStageHead": {
+              "left": 12,
+              "top": 64,
+              "right": 1524,
+              "bottom": 118,
+              "width": 1512,
+              "height": 54
+            },
+            "firstBanner": {
+              "left": 12,
+              "top": 118,
+              "right": 1524,
+              "bottom": 148.5,
+              "width": 1512,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 810.8,
+              "right": 1536,
+              "bottom": 960,
+              "width": 1536,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            }
+          }
+        },
+        {
+          "name": "d. the active device window stays above the footer and inside the stage",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstDeviceWindow": {
+              "left": 627.2,
+              "top": 167.5,
+              "right": 910.8,
+              "bottom": 781.8,
+              "width": 283.7,
+              "height": 614.3
+            },
+            "firstJourneyBar": {
+              "left": 16,
+              "top": 821.8,
+              "right": 1520,
+              "bottom": 869.5,
+              "width": 1504,
+              "height": 47.8
+            },
+            "firstStepRail": {
+              "left": 16,
+              "top": 876.5,
+              "right": 1520,
+              "bottom": 907,
+              "width": 1504,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 810.8,
+              "right": 1536,
+              "bottom": 960,
+              "width": 1536,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1524,
+              "bottom": 798.8,
+              "width": 1512,
+              "height": 650.3
+            }
+          }
+        },
+        {
+          "name": "e. exactly one device is active",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "activeDeviceCounts": [
+              1
+            ],
+            "deviceCounts": [
+              1
+            ]
+          }
+        },
+        {
+          "name": "f. the lens sits inside its slot and never covers the framed target",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "lensStates": [
+              "measure",
+              "compare"
+            ],
+            "firstLens": {
+              "left": 1141,
+              "top": 287,
+              "right": 1507,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstLensSlot": {
+              "left": 1141,
+              "top": 287,
+              "right": 1507,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstAnnotation": {
+              "left": 559.5,
+              "top": 393.6,
+              "right": 902.5,
+              "bottom": 555.6,
+              "width": 343,
+              "height": 162
+            }
+          }
+        },
+        {
+          "name": "g. measure withholds \"expected\"; compare discloses it",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "measureText": "3 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens measured — rule not compared yet measured10 px Illustration: the recorded corner drawn to scale — not a screenshot.",
+            "compareText": "4 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens mismatch −2 px measured10 pxexpected12 px Illustration of the corner geometry derived from the recorded CSS radius — not a screenshot of"
+          }
+        },
+        {
+          "name": "h. the journey progress states subject and beat position",
+          "passed": true,
+          "detail": {
+            "evaluations": 1,
+            "skipped": 0,
+            "failures": [],
+            "progress": "Subject 1 / 28 · beat 1 / 7",
+            "strict": false,
+            "pattern": "/^Subject \\d+ \\/ \\d+ · beat \\d+ \\/ \\d+$/"
+          }
+        },
+        {
+          "name": "i. the framed target sits inside the camera safe box",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstProjected": {
+              "left": 12.1,
+              "top": 236.8,
+              "right": 271.6,
+              "bottom": 359.3,
+              "width": 259.5,
+              "height": 122.5
+            },
+            "firstSafeInset": {
+              "left": 0,
+              "right": 0,
+              "windowWidth": 283.7,
+              "windowHeight": 614.3,
+              "safeBox": {
+                "left": 0,
+                "top": 0,
+                "width": 283.7,
+                "height": 614.3
+              }
+            },
+            "firstChromeInsets": {
+              "left": 324,
+              "right": 1512
+            },
+            "firstDeviceWindow": {
+              "left": 627.2,
+              "top": 167.5,
+              "right": 910.8,
+              "bottom": 781.8,
+              "width": 283.7,
+              "height": 614.3
+            }
+          }
+        },
+        {
+          "name": "j. (supplementary) --director-h reserves the journey bar without crushing the step rail",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "baseline": {
+              "journeyBar": null,
+              "stepRail": {
+                "top": 843.5,
+                "bottom": 900,
+                "height": 56.5,
+                "clientHeight": 57,
+                "scrollHeight": 57
+              },
+              "timeline": {
+                "top": 908,
+                "bottom": 940,
+                "height": 32,
+                "clientHeight": 30,
+                "scrollHeight": 30
+              },
+              "step": {
+                "height": 56.5,
+                "clientHeight": 55,
+                "scrollHeight": 55
+              },
+              "director": {
+                "height": 127.5,
+                "clientHeight": 127,
+                "scrollHeight": 127
+              }
+            },
+            "duringJourney": {
+              "journeyBar": {
+                "left": 16,
+                "top": 821.8,
+                "right": 1520,
+                "bottom": 869.5,
+                "width": 1504,
+                "height": 47.8
+              },
+              "stepRail": {
+                "left": 16,
+                "top": 876.5,
+                "right": 1520,
+                "bottom": 907,
+                "width": 1504,
+                "height": 30.5
+              },
+              "stepRailDisplay": "flex",
+              "stepRailStep": {
+                "height": 30.5,
+                "clientHeight": 29,
+                "scrollHeight": 29
+              },
+              "timeline": {
+                "left": 341,
+                "top": 915,
+                "right": 1422,
+                "bottom": 947,
+                "width": 1081,
+                "height": 32
+              },
+              "director": {
+                "left": 0,
+                "top": 810.8,
+                "right": 1536,
+                "bottom": 960,
+                "width": 1536,
+                "height": 149.3,
+                "scrollHeight": 148,
+                "clientHeight": 148
+              },
+              "reserved": "149px"
+            },
+            "stepRailHeights": [
+              30.5
+            ]
+          }
+        }
+      ],
+      "passed": true
+    },
+    {
+      "width": 1600,
+      "height": 1000,
+      "journey": {
+        "scope": "run",
+        "total": 28,
+        "beats": 7,
+        "samples": 14,
+        "subjects": [
+          1,
+          2
+        ]
+      },
+      "baseline": {
+        "reserved": "128px",
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "journeyState": "off",
+        "director": {
+          "height": 127.5,
+          "clientHeight": 127,
+          "scrollHeight": 127
+        },
+        "journeyBar": null,
+        "stepRail": {
+          "top": 883.5,
+          "bottom": 940,
+          "height": 56.5,
+          "clientHeight": 57,
+          "scrollHeight": 57
+        },
+        "timeline": {
+          "top": 948,
+          "bottom": 980,
+          "height": 32,
+          "clientHeight": 30,
+          "scrollHeight": 30
+        },
+        "step": {
+          "height": 56.5,
+          "clientHeight": 55,
+          "scrollHeight": 55
+        }
+      },
+      "notes": [
+        "the device window also intersects the floating contextual inspector: the inspector is an absolutely positioned overlay over a full-stage device window by design; the camera keeps the *target* clear of it (see check i)",
+        "the docked Lens likewise intersects the device-window rect because the inspector floats over the stage; the Lens is inside its own slot (see check f)"
+      ],
+      "checks": [
+        {
+          "name": "a. journey bar is visible, inside the viewport, clear of the stage head and the banner",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "journeyBar": {
+              "left": 16,
+              "top": 861.8,
+              "right": 1584,
+              "bottom": 909.5,
+              "width": 1568,
+              "height": 47.8
+            },
+            "viewport": "1600x1000"
+          }
+        },
+        {
+          "name": "b. director, drawer and rail are fully inside the window, with no horizontal scrollbar",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "director": {
+              "left": 0,
+              "top": 850.8,
+              "right": 1600,
+              "bottom": 1000,
+              "width": 1600,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "viewport": "1600x1000",
+            "maxTimelineBottom": 987,
+            "maxJourneyBarBottom": 909.5,
+            "scrollWidthMax": 1600,
+            "scrollOverflowSources": [],
+            "canScrollX": false,
+            "scrollClientHeight": 1000
+          }
+        },
+        {
+          "name": "c. the stage keeps at least 380px of height",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "minStageHeight": 690,
+            "stageWrap": {
+              "left": 12,
+              "top": 64,
+              "right": 1588,
+              "bottom": 838.8,
+              "width": 1576,
+              "height": 774.8
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1588,
+              "bottom": 838.8,
+              "width": 1576,
+              "height": 690.3
+            },
+            "firstStageHead": {
+              "left": 12,
+              "top": 64,
+              "right": 1588,
+              "bottom": 118,
+              "width": 1576,
+              "height": 54
+            },
+            "firstBanner": {
+              "left": 12,
+              "top": 118,
+              "right": 1588,
+              "bottom": 148.5,
+              "width": 1576,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 850.8,
+              "right": 1600,
+              "bottom": 1000,
+              "width": 1600,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            }
+          }
+        },
+        {
+          "name": "d. the active device window stays above the footer and inside the stage",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstDeviceWindow": {
+              "left": 649.9,
+              "top": 167.5,
+              "right": 952.1,
+              "bottom": 821.8,
+              "width": 302.1,
+              "height": 654.3
+            },
+            "firstJourneyBar": {
+              "left": 16,
+              "top": 861.8,
+              "right": 1584,
+              "bottom": 909.5,
+              "width": 1568,
+              "height": 47.8
+            },
+            "firstStepRail": {
+              "left": 16,
+              "top": 916.5,
+              "right": 1584,
+              "bottom": 947,
+              "width": 1568,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 850.8,
+              "right": 1600,
+              "bottom": 1000,
+              "width": 1600,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1588,
+              "bottom": 838.8,
+              "width": 1576,
+              "height": 690.3
+            }
+          }
+        },
+        {
+          "name": "e. exactly one device is active",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "activeDeviceCounts": [
+              1
+            ],
+            "deviceCounts": [
+              1
+            ]
+          }
+        },
+        {
+          "name": "f. the lens sits inside its slot and never covers the framed target",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "lensStates": [
+              "measure",
+              "compare"
+            ],
+            "firstLens": {
+              "left": 1205,
+              "top": 287,
+              "right": 1571,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstLensSlot": {
+              "left": 1205,
+              "top": 287,
+              "right": 1571,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstAnnotation": {
+              "left": 591.5,
+              "top": 413.6,
+              "right": 934.5,
+              "bottom": 575.6,
+              "width": 343,
+              "height": 162
+            }
+          }
+        },
+        {
+          "name": "g. measure withholds \"expected\"; compare discloses it",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "measureText": "3 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens measured — rule not compared yet measured10 px Illustration: the recorded corner drawn to scale — not a screenshot.",
+            "compareText": "4 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens mismatch −2 px measured10 pxexpected12 px Illustration of the corner geometry derived from the recorded CSS radius — not a screenshot of"
+          }
+        },
+        {
+          "name": "h. the journey progress states subject and beat position",
+          "passed": true,
+          "detail": {
+            "evaluations": 1,
+            "skipped": 0,
+            "failures": [],
+            "progress": "Subject 1 / 28 · beat 1 / 7",
+            "strict": true,
+            "pattern": "/^Subject \\d+ \\/ 28 · beat \\d+ \\/ 7$/"
+          }
+        },
+        {
+          "name": "i. the framed target sits inside the camera safe box",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstProjected": {
+              "left": 12.9,
+              "top": 252.2,
+              "right": 289.3,
+              "bottom": 382.7,
+              "width": 276.4,
+              "height": 130.5
+            },
+            "firstSafeInset": {
+              "left": 0,
+              "right": 0,
+              "windowWidth": 302.1,
+              "windowHeight": 654.3,
+              "safeBox": {
+                "left": 0,
+                "top": 0,
+                "width": 302.1,
+                "height": 654.3
+              }
+            },
+            "firstChromeInsets": {
+              "left": 324,
+              "right": 1576
+            },
+            "firstDeviceWindow": {
+              "left": 649.9,
+              "top": 167.5,
+              "right": 952.1,
+              "bottom": 821.8,
+              "width": 302.1,
+              "height": 654.3
+            }
+          }
+        },
+        {
+          "name": "j. (supplementary) --director-h reserves the journey bar without crushing the step rail",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "baseline": {
+              "journeyBar": null,
+              "stepRail": {
+                "top": 883.5,
+                "bottom": 940,
+                "height": 56.5,
+                "clientHeight": 57,
+                "scrollHeight": 57
+              },
+              "timeline": {
+                "top": 948,
+                "bottom": 980,
+                "height": 32,
+                "clientHeight": 30,
+                "scrollHeight": 30
+              },
+              "step": {
+                "height": 56.5,
+                "clientHeight": 55,
+                "scrollHeight": 55
+              },
+              "director": {
+                "height": 127.5,
+                "clientHeight": 127,
+                "scrollHeight": 127
+              }
+            },
+            "duringJourney": {
+              "journeyBar": {
+                "left": 16,
+                "top": 861.8,
+                "right": 1584,
+                "bottom": 909.5,
+                "width": 1568,
+                "height": 47.8
+              },
+              "stepRail": {
+                "left": 16,
+                "top": 916.5,
+                "right": 1584,
+                "bottom": 947,
+                "width": 1568,
+                "height": 30.5
+              },
+              "stepRailDisplay": "flex",
+              "stepRailStep": {
+                "height": 30.5,
+                "clientHeight": 29,
+                "scrollHeight": 29
+              },
+              "timeline": {
+                "left": 341,
+                "top": 955,
+                "right": 1486,
+                "bottom": 987,
+                "width": 1145,
+                "height": 32
+              },
+              "director": {
+                "left": 0,
+                "top": 850.8,
+                "right": 1600,
+                "bottom": 1000,
+                "width": 1600,
+                "height": 149.3,
+                "scrollHeight": 148,
+                "clientHeight": 148
+              },
+              "reserved": "149px"
+            },
+            "stepRailHeights": [
+              30.5
+            ]
+          }
+        }
+      ],
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "journey": {
+        "scope": "run",
+        "total": 28,
+        "beats": 7,
+        "samples": 14,
+        "subjects": [
+          1,
+          2
+        ]
+      },
+      "baseline": {
+        "reserved": "128px",
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "journeyState": "off",
+        "director": {
+          "height": 127.5,
+          "clientHeight": 127,
+          "scrollHeight": 127
+        },
+        "journeyBar": null,
+        "stepRail": {
+          "top": 963.5,
+          "bottom": 1020,
+          "height": 56.5,
+          "clientHeight": 57,
+          "scrollHeight": 57
+        },
+        "timeline": {
+          "top": 1028,
+          "bottom": 1060,
+          "height": 32,
+          "clientHeight": 30,
+          "scrollHeight": 30
+        },
+        "step": {
+          "height": 56.5,
+          "clientHeight": 55,
+          "scrollHeight": 55
+        }
+      },
+      "notes": [
+        "the device window also intersects the floating contextual inspector: the inspector is an absolutely positioned overlay over a full-stage device window by design; the camera keeps the *target* clear of it (see check i)",
+        "the docked Lens likewise intersects the device-window rect because the inspector floats over the stage; the Lens is inside its own slot (see check f)"
+      ],
+      "checks": [
+        {
+          "name": "a. journey bar is visible, inside the viewport, clear of the stage head and the banner",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "journeyBar": {
+              "left": 16,
+              "top": 941.8,
+              "right": 1904,
+              "bottom": 989.5,
+              "width": 1888,
+              "height": 47.8
+            },
+            "viewport": "1920x1080"
+          }
+        },
+        {
+          "name": "b. director, drawer and rail are fully inside the window, with no horizontal scrollbar",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "director": {
+              "left": 0,
+              "top": 930.8,
+              "right": 1920,
+              "bottom": 1080,
+              "width": 1920,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "viewport": "1920x1080",
+            "maxTimelineBottom": 1067,
+            "maxJourneyBarBottom": 989.5,
+            "scrollWidthMax": 1920,
+            "scrollOverflowSources": [],
+            "canScrollX": false,
+            "scrollClientHeight": 1080
+          }
+        },
+        {
+          "name": "c. the stage keeps at least 380px of height",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "minStageHeight": 770,
+            "stageWrap": {
+              "left": 12,
+              "top": 64,
+              "right": 1908,
+              "bottom": 918.8,
+              "width": 1896,
+              "height": 854.8
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1908,
+              "bottom": 918.8,
+              "width": 1896,
+              "height": 770.3
+            },
+            "firstStageHead": {
+              "left": 12,
+              "top": 64,
+              "right": 1908,
+              "bottom": 118,
+              "width": 1896,
+              "height": 54
+            },
+            "firstBanner": {
+              "left": 12,
+              "top": 118,
+              "right": 1908,
+              "bottom": 148.5,
+              "width": 1896,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 930.8,
+              "right": 1920,
+              "bottom": 1080,
+              "width": 1920,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            }
+          }
+        },
+        {
+          "name": "d. the active device window stays above the footer and inside the stage",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstDeviceWindow": {
+              "left": 791.5,
+              "top": 167.5,
+              "right": 1130.5,
+              "bottom": 901.8,
+              "width": 339.1,
+              "height": 734.3
+            },
+            "firstJourneyBar": {
+              "left": 16,
+              "top": 941.8,
+              "right": 1904,
+              "bottom": 989.5,
+              "width": 1888,
+              "height": 47.8
+            },
+            "firstStepRail": {
+              "left": 16,
+              "top": 996.5,
+              "right": 1904,
+              "bottom": 1027,
+              "width": 1888,
+              "height": 30.5
+            },
+            "firstDirector": {
+              "left": 0,
+              "top": 930.8,
+              "right": 1920,
+              "bottom": 1080,
+              "width": 1920,
+              "height": 149.3,
+              "scrollHeight": 148,
+              "clientHeight": 148
+            },
+            "firstStage": {
+              "left": 12,
+              "top": 148.5,
+              "right": 1908,
+              "bottom": 918.8,
+              "width": 1896,
+              "height": 770.3
+            }
+          }
+        },
+        {
+          "name": "e. exactly one device is active",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "activeDeviceCounts": [
+              1
+            ],
+            "deviceCounts": [
+              1
+            ]
+          }
+        },
+        {
+          "name": "f. the lens sits inside its slot and never covers the framed target",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "lensStates": [
+              "measure",
+              "compare"
+            ],
+            "firstLens": {
+              "left": 1525,
+              "top": 287,
+              "right": 1891,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstLensSlot": {
+              "left": 1525,
+              "top": 287,
+              "right": 1891,
+              "bottom": 534.8,
+              "width": 366,
+              "height": 247.8
+            },
+            "firstAnnotation": {
+              "left": 751.5,
+              "top": 453.6,
+              "right": 1094.5,
+              "bottom": 615.6,
+              "width": 343,
+              "height": 162
+            }
+          }
+        },
+        {
+          "name": "g. measure withholds \"expected\"; compare discloses it",
+          "passed": true,
+          "detail": {
+            "evaluations": 4,
+            "skipped": 10,
+            "failures": [],
+            "measureText": "3 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens measured — rule not compared yet measured10 px Illustration: the recorded corner drawn to scale — not a screenshot.",
+            "compareText": "4 / 7 · subject 1 / 28 Card #card-basic border-top-left-radius fail Inspection Lens mismatch −2 px measured10 pxexpected12 px Illustration of the corner geometry derived from the recorded CSS radius — not a screenshot of"
+          }
+        },
+        {
+          "name": "h. the journey progress states subject and beat position",
+          "passed": true,
+          "detail": {
+            "evaluations": 1,
+            "skipped": 0,
+            "failures": [],
+            "progress": "Subject 1 / 28 · beat 1 / 7",
+            "strict": false,
+            "pattern": "/^Subject \\d+ \\/ \\d+ · beat \\d+ \\/ \\d+$/"
+          }
+        },
+        {
+          "name": "i. the framed target sits inside the camera safe box",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "firstProjected": {
+              "left": 14.5,
+              "top": 283,
+              "right": 324.6,
+              "bottom": 429.5,
+              "width": 310.2,
+              "height": 146.5
+            },
+            "firstSafeInset": {
+              "left": 0,
+              "right": 0,
+              "windowWidth": 339.1,
+              "windowHeight": 734.3,
+              "safeBox": {
+                "left": 0,
+                "top": 0,
+                "width": 339.1,
+                "height": 734.3
+              }
+            },
+            "firstChromeInsets": {
+              "left": 324,
+              "right": 1896
+            },
+            "firstDeviceWindow": {
+              "left": 791.5,
+              "top": 167.5,
+              "right": 1130.5,
+              "bottom": 901.8,
+              "width": 339.1,
+              "height": 734.3
+            }
+          }
+        },
+        {
+          "name": "j. (supplementary) --director-h reserves the journey bar without crushing the step rail",
+          "passed": true,
+          "detail": {
+            "evaluations": 14,
+            "skipped": 0,
+            "failures": [],
+            "baseline": {
+              "journeyBar": null,
+              "stepRail": {
+                "top": 963.5,
+                "bottom": 1020,
+                "height": 56.5,
+                "clientHeight": 57,
+                "scrollHeight": 57
+              },
+              "timeline": {
+                "top": 1028,
+                "bottom": 1060,
+                "height": 32,
+                "clientHeight": 30,
+                "scrollHeight": 30
+              },
+              "step": {
+                "height": 56.5,
+                "clientHeight": 55,
+                "scrollHeight": 55
+              },
+              "director": {
+                "height": 127.5,
+                "clientHeight": 127,
+                "scrollHeight": 127
+              }
+            },
+            "duringJourney": {
+              "journeyBar": {
+                "left": 16,
+                "top": 941.8,
+                "right": 1904,
+                "bottom": 989.5,
+                "width": 1888,
+                "height": 47.8
+              },
+              "stepRail": {
+                "left": 16,
+                "top": 996.5,
+                "right": 1904,
+                "bottom": 1027,
+                "width": 1888,
+                "height": 30.5
+              },
+              "stepRailDisplay": "flex",
+              "stepRailStep": {
+                "height": 30.5,
+                "clientHeight": 29,
+                "scrollHeight": 29
+              },
+              "timeline": {
+                "left": 341,
+                "top": 1035,
+                "right": 1806,
+                "bottom": 1067,
+                "width": 1465,
+                "height": 32
+              },
+              "director": {
+                "left": 0,
+                "top": 930.8,
+                "right": 1920,
+                "bottom": 1080,
+                "width": 1920,
+                "height": 149.3,
+                "scrollHeight": 148,
+                "clientHeight": 148
+              },
+              "reserved": "149px"
+            },
+            "stepRailHeights": [
+              30.5
+            ]
+          }
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "totals": {
+    "checks": 40,
+    "passed": 40,
+    "failed": 0
+  },
+  "session": {
+    "base": "http://127.0.0.1:4471",
+    "studioPort": 4471,
+    "fixtureOrigin": "http://127.0.0.1:4173",
+    "studioLog": "[studio] fixture server on http://127.0.0.1:4173\n[studio] Living Inspection Studio ready at http://127.0.0.1:4471\n[studio] runs are written to C:\\Users\\phcar\\AppData\\Local\\Temp\\studio-414-matrix-6aptn1\n[studio] run d738bcbf completed exit=1 verified\n",
+    "studioVersion": "0.6.1",
+    "studioExit": {
+      "code": null,
+      "signal": "SIGTERM",
+      "at": "65.4s",
+      "expected": true
+    },
+    "portTakeover": null,
+    "clientSnapshot": [
+      {
+        "path": "app.js",
+        "bytes": 138990,
+        "modifiedAt": "2026-12-16T05:24:37.615Z"
+      },
+      {
+        "path": "index.html",
+        "bytes": 10979,
+        "modifiedAt": "2026-12-16T04:34:34.990Z"
+      },
+      {
+        "path": "lib/camera.js",
+        "bytes": 8962,
+        "modifiedAt": "2026-12-15T12:08:24.621Z"
+      },
+      {
+        "path": "lib/inspection.js",
+        "bytes": 5296,
+        "modifiedAt": "2026-12-16T04:20:35.057Z"
+      },
+      {
+        "path": "lib/presentation.js",
+        "bytes": 24812,
+        "modifiedAt": "2026-12-16T04:32:38.561Z"
+      },
+      {
+        "path": "lib/sequence.js",
+        "bytes": 10056,
+        "modifiedAt": "2026-12-16T03:47:30.856Z"
+      },
+      {
+        "path": "styles.css",
+        "bytes": 53670,
+        "modifiedAt": "2026-12-16T04:36:03.971Z"
+      }
+    ],
+    "auditCompleted": true,
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": [],
+    "run": {
+      "runId": "d738bcbf-097f-4fa0-9f59-5bb40ac74ced",
+      "mode": "recorded",
+      "badge": "RECORDED",
+      "findings": 28,
+      "reportPresent": true,
+      "reportFindings": 28,
+      "events": 1439,
+      "viewports": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "checks": 408,
+      "summary": {
+        "viewports": 3,
+        "components": 9,
+        "checked": 408,
+        "passed": 362,
+        "failed": 28,
+        "skipped": 0,
+        "unsupported": 3,
+        "ambiguous": 15,
+        "excluded": 3,
+        "errors": 0,
+        "causes": {
+          "total": 7,
+          "verified": 7,
+          "partial": 0,
+          "ambiguous": 0,
+          "unsupported": 0,
+          "unattributed": 0,
+          "groupedFindings": 28
+        }
+      },
+      "runState": "completed",
+      "problem": null
+    },
+    "error": null,
+    "pageErrorsDuringRun": [],
+    "failedRequestsDuringRun": [],
+    "consoleErrorsDuringRun": [],
+    "studioExitedEarly": false,
+    "exitCode": null,
+    "exitSignal": "SIGTERM",
+    "exitAt": "65.4s",
+    "killedByScript": true
+  },
+  "base": "http://127.0.0.1:4471",
+  "studioPort": 4471,
+  "subjectsPerSize": 2,
+  "beatsPerSubject": 7
+}

@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-12-16T05:51:26.672Z",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "journeys": [
+    {
+      "name": "continuous-run",
+      "label": "Whole recorded run",
+      "scope": "run",
+      "subjects": 4,
+      "beats": 28,
+      "video": "video/continuous-run.webm"
+    },
+    {
+      "name": "cross-viewport",
+      "label": "One subject across viewports",
+      "scope": "run",
+      "subjects": 3,
+      "beats": 3,
+      "video": "video/continuous-run.webm"
+    },
+    {
+      "name": "family-radius",
+      "label": "#card-basic border-top-left-radius",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 7,
+      "video": "video/family-radius.webm"
+    },
+    {
+      "name": "family-geometry",
+      "label": "#basic-cta height",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 7,
+      "video": "video/family-geometry.webm"
+    },
+    {
+      "name": "family-box",
+      "label": "#card-team padding-left",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 7,
+      "video": "video/family-box.webm"
+    },
+    {
+      "name": "family-colour",
+      "label": "#footer-link color",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 7,
+      "video": "video/family-colour.webm"
+    },
+    {
+      "name": "passing-text",
+      "label": "#hero-note font-size",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 5,
+      "video": "video/passing-text.webm"
+    },
+    {
+      "name": "unsupported-text",
+      "label": "#hero-note line-height",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 6,
+      "video": "video/unsupported-text.webm"
+    },
+    {
+      "name": "grouped-cause",
+      "label": "Cause c_a002d9cc2c59",
+      "scope": "cause",
+      "subjects": 2,
+      "beats": 14,
+      "video": "video/grouped-cause.webm"
+    }
+  ],
+  "beats": 84,
+  "runId": "69aa28f3-8024-47e0-a174-19232c3e5f8f",
+  "groupedCause": {
+    "id": "c_a002d9cc2c59",
+    "affected": 9,
+    "total": 9,
+    "declaration": "border-radius: var(--radius-card);"
+  },
+  "consoleErrors": []
+}
