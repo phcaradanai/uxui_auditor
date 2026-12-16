@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The project uses
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) structure and semantic
 versioning for the tool.
 
+## [4.1.4] — 2026-12-16
+
+### Changed
+
+- **Continuous inspection.** A recorded run is now presented as one sequence — one finding, one
+  component, one recorded cause, or the whole run — and the director walks the recorded subjects in
+  viewport order without a manual selection per finding. Progress is stated as
+  "subject n of m · beat i of k"; the denominator is the selected sequence, never the whole
+  recording.
+- **Property-family presentation.** `studio/public/lib/presentation.js` maps the engine's six
+  property groups onto five renderer families: radius as corner arcs, geometry as measured bars,
+  box as bands on the recorded element box, colour as swatches, and border/typography as text with a
+  stated reason. Compare states draw measured and expected at one shared scale; no geometry is
+  invented where the recording has none.
+- **Status-aware inspector.** A pass has nothing to diagnose; a failure with a cause shows the
+  recorded declaration (and the counterfactual only when one was recorded); a failure without a
+  cause says so; unsupported, skipped and ambiguous checks claim no outcome and run no
+  counterfactual. Only a real comparison failure is coloured as one.
+- **Live, recorded, replay and guided are labelled separately.** `#mode-badge` distinguishes a run
+  in progress (`LIVE`), a finished run (`RECORDED`), chronological playback (`REPLAY`) and a guided
+  sequence (`GUIDED`, "nothing is being re-measured"); chronological replay never silently becomes a
+  guided explanation.
+- **Value-bearing beat captions removed.** The old guided-beat builder in
+  `studio/public/lib/inspection.js` carried recorded values as caption strings; it was removed.
+  Beats now carry titles and prose only, `presentation.js` decides disclosure, and `inspection.js`
+  keeps only the chronological step and chapter directors.
+
+### Added
+
+- `tests/phase414-presentation.test.mjs` (24), `tests/phase414-sequence.test.mjs` (14) and
+  `tests/phase414-journey.test.mjs` (7) cover the presentation contract, the sequence model and the
+  running Studio; `scripts/verify-phase414-runtime.mjs`, `scripts/capture-phase414.mjs` and
+  `scripts/phase414-evidence.py` produce the runtime matrix and the ffmpeg/Pillow-validated evidence
+  package under `evidence/phase4.1.4/`.
+
 ## [Unreleased]
 
 ### Changed

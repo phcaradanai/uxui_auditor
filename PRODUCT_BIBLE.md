@@ -183,3 +183,31 @@ root causes with verified counterfactuals. Later phases may
 add root-cause attribution, correction, more pages and more rule systems — each only after
 the previous one is verified end to end. The historical M2–M9 briefs remain reference
 material, not an obligation.
+
+---
+
+## 8. Continuous inspection (Phase 4.1.4)
+
+A recorded run is inspected as one continuous sequence instead of a list of findings chosen one by
+one. The reader starts at one finding, one component, one recorded cause or the whole run, and the
+Studio walks the recorded subjects — one property of one element in one viewport — in recorded
+order, so the same element and property move mobile → tablet → desktop before the sequence moves on.
+
+1. **A subject is a recorded inspection.** A multi-subject sequence presents the recorded findings;
+   a single selection presents whatever status that check has, including a pass, an unsupported
+   check or an ambiguous identity.
+2. **The explanation is chosen by the recorded property group and labelled.** Radius is a corner
+   arc, spacing a band on the recorded element box, geometry a bar, colour a swatch; border and
+   typography are stated as text because the recording carries no geometry to draw. An illustration
+   is a derived drawing, never a screenshot.
+3. **Disclosure belongs to the contract.** A beat carries no value; the rule is named and drawn only
+   at the comparison beat; a pass has nothing to diagnose; an unsupported or ambiguous check claims
+   no outcome and runs no counterfactual.
+4. **Progress is stated in the sequence's own units** — subject n of m, beat i of k — never as a
+   fabricated percentage; engine execution progress (viewports) stays in the run bar.
+5. **Live, recorded, replay and guided look different.** A guided journey explains a finished
+   recording and says nothing is being re-measured; chronological replay is playback, not an
+   explanation, and never becomes one silently.
+6. **The evidence rules still apply.** The engine remains the only authority; the presentation reads
+   recorded evidence, and visual claims are checked by DOM geometry and decoded pixels, not by a
+   vision model.
