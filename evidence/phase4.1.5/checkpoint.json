@@ -1,16 +1,17 @@
 {
   "phase": "4.1.5",
   "title": "High-fidelity supplemental evidence and the genuine visual counterfactual",
-  "generatedAt": "2026-12-16T10:47:07.783Z",
+  "generatedAt": "2026-12-16T10:47:22.693Z",
   "branch": "main",
   "commits": [
+    "5a0dae0fa2ad36d9ffea396429c8f321adf43ac9 docs(evidence): close phase 4.1.5 with reviews, claims gate and checkpoint",
     "d9349b0c6c1d8871f3ebbcfe9d652c9a406582f9 feat(studio): resolution-aware camera, 2x page layer and visual counterfactuals",
     "21861d0fcf8e9637728077350570218049a6b4d9 feat(engine): supplemental high-resolution evidence and genuine visual counterfactuals",
     "9c993fdf439b2b0190341e5251775085fc99d41b test(preflight): close the 4.1.4 verification gaps before 4.1.5",
     "eb123c0e6d19338236f93f591fbd1cbdf22286c3 docs: record the continuous inspection experience",
-    "3ce17a8dd3245998c4e50ff036aeef95e8463970 chore(evidence): add the 4.1.4 runtime matrix, capture and validation",
-    "d22dfc13f4bdd2a58432e93d9a4285d477333d82 test(studio): cover the 4.1.4 journey end to end in the running studio"
+    "3ce17a8dd3245998c4e50ff036aeef95e8463970 chore(evidence): add the 4.1.4 runtime matrix, capture and validation"
   ],
+  "commitsNote": "the milestone history at generation time, newest first; this checkpoint file is committed in the commit that follows, which cannot list itself",
   "baselineCommit": "eb123c0e6d19338236f93f591fbd1cbdf22286c3",
   "environment": {
     "platform": "win32",

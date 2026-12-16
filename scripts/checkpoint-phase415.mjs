@@ -37,6 +37,7 @@ const checkpoint = {
   generatedAt: new Date().toISOString(),
   branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
   commits: git('log', '--format=%H %s', '-6').split('\n'),
+  commitsNote: 'the milestone history at generation time, newest first; this checkpoint file is committed in the commit that follows, which cannot list itself',
   baselineCommit: preflight.commit,
   environment: benchmark.environment,
   limits: {
