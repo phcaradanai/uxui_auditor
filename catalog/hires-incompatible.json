@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1",
+  "system": "hires-incompatible",
+  "status": "confirmed",
+  "confirmedBy": "qa-negative-control",
+  "confirmedAt": "2026-12-16",
+  "exclusions": [],
+  "components": [
+    {
+      "id": "box",
+      "name": "Resolution-sensitive box",
+      "match": "#box",
+      "description": "A box that changes geometry at DPR 2 via a resolution media query.",
+      "rules": [
+        { "id": "box.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+        { "id": "box.border-top-left-radius", "property": "border-top-left-radius", "expected": 12, "unit": "px", "tolerance": 0 }
+      ]
+    }
+  ]
+}

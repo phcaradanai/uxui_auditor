@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1",
+  "system": "counterfactual-growth",
+  "status": "confirmed",
+  "confirmedBy": "qa-negative-control",
+  "confirmedAt": "2026-12-16",
+  "exclusions": [],
+  "components": [
+    {
+      "id": "grow",
+      "name": "Growing box",
+      "match": "#grow",
+      "description": "A box whose correction changes its geometry beyond the capture margin.",
+      "rules": [
+        { "id": "grow.height", "property": "height", "expected": 200, "unit": "px", "tolerance": 0 }
+      ]
+    }
+  ]
+}

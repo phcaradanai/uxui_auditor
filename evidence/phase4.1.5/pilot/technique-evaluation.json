@@ -1,0 +1,276 @@
+{
+  "generatedAt": "2026-12-16T07:58:10.049Z",
+  "viewport": {
+    "width": 375,
+    "height": 812
+  },
+  "page": "http://127.0.0.1:4173/workshop.html",
+  "chromium": "141.0.7390.37",
+  "candidates": {
+    "dpr2Context": {
+      "captureMs": 271,
+      "raster": {
+        "width": 375,
+        "height": 1956
+      },
+      "bytes": 48998,
+      "sha256": "2ac18e86f5ae173eebb39b23a005e0ec523da2fef69c48d1bfda520cf56cd1f8",
+      "dpr": 2,
+      "stateStableDuringCapture": true,
+      "equivalence": {
+        "equivalent": false,
+        "diffs": [
+          {
+            "key": "devicePixelRatio",
+            "canonical": 1,
+            "candidate": 2
+          },
+          {
+            "key": "media",
+            "canonical": {
+              "resolution: 2dppx": false,
+              "resolution: 1.5dppx": false,
+              "max-width: 900px": true,
+              "prefers-reduced-motion": true
+            },
+            "candidate": {
+              "resolution: 2dppx": true,
+              "resolution: 1.5dppx": true,
+              "max-width: 900px": true,
+              "prefers-reduced-motion": true
+            }
+          }
+        ]
+      },
+      "eligible": false
+    },
+    "cdpScale2": {
+      "captureMs": 384,
+      "raster": {
+        "width": 750,
+        "height": 3912
+      },
+      "bytes": 155390,
+      "sha256": "4274a5e1b40819b2efcada85becbc83b9c8b17832a995445d03c5b5f96d9331e",
+      "dpr": 1,
+      "stateStableDuringCapture": true,
+      "equivalence": {
+        "equivalent": true,
+        "diffs": []
+      },
+      "eligible": true,
+      "detail": {
+        "candidateVsBicubicUpscale": 2.477,
+        "gradientEnergyCandidate": 2.273,
+        "gradientEnergyUpscale": 2.201,
+        "sharpnessCandidate": {
+          "maxGradient": 255.99,
+          "p99Gradient": 154.7
+        },
+        "sharpnessUpscale": {
+          "maxGradient": 128.55,
+          "p99Gradient": 88.12
+        },
+        "sharpnessCanonical": {
+          "maxGradient": 255.99,
+          "p99Gradient": 186.77
+        },
+        "downsampledVsCanonical": 0.933
+      }
+    },
+    "scaleDeviceControl": {
+      "captureMs": 280,
+      "raster": {
+        "width": 375,
+        "height": 1956
+      },
+      "bytes": 48998,
+      "equivalence": {
+        "equivalent": true,
+        "diffs": []
+      },
+      "note": "scale=device at DPR 1 is the same as scale=css: no detail gain."
+    }
+  },
+  "behaviouralProbe": {
+    "purpose": "A page with a (min-resolution: 2dppx) rule, a 2x srcset candidate and a DPR-sized canvas.",
+    "canonical": {
+      "label": "dpr1",
+      "state": {
+        "dpr": 1,
+        "cardRect": [
+          20,
+          20,
+          324,
+          144
+        ],
+        "cardBackground": "rgb(238, 238, 255)",
+        "canvasBacking": [
+          60,
+          30
+        ],
+        "imageCurrentSrc": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='",
+        "imageNatural": [
+          60,
+          30
+        ]
+      }
+    },
+    "dpr2Context": {
+      "label": "dpr2-context",
+      "state": {
+        "dpr": 2,
+        "cardRect": [
+          80,
+          20,
+          264,
+          144
+        ],
+        "cardBackground": "rgb(255, 238, 238)",
+        "canvasBacking": [
+          120,
+          60
+        ],
+        "imageCurrentSrc": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='",
+        "imageNatural": [
+          60,
+          30
+        ]
+      }
+    },
+    "cdpScale2": {
+      "label": "cdp-scale2",
+      "before": {
+        "dpr": 1,
+        "cardRect": [
+          20,
+          20,
+          324,
+          144
+        ],
+        "cardBackground": "rgb(238, 238, 255)",
+        "canvasBacking": [
+          60,
+          30
+        ],
+        "imageCurrentSrc": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='"
+      },
+      "after": {
+        "cardRect": [
+          20,
+          20,
+          324,
+          144
+        ],
+        "cardBackground": "rgb(238, 238, 255)",
+        "canvasBacking": [
+          60,
+          30
+        ],
+        "imageCurrentSrc": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='"
+      },
+      "raster": [
+        800,
+        600
+      ],
+      "stateUnchanged": true
+    },
+    "findings": {
+      "dpr2ChangesState": true,
+      "cdpChangesState": false
+    }
+  },
+  "decision": {
+    "chosen": "cdp-clip-scale",
+    "rationale": [
+      "CDP Page.captureScreenshot with clip.scale=2 captures the same DPR-1 page state at twice the raster density: the state probe (devicePixelRatio, resolution media queries, geometry of every element, 23 computed properties per element, fonts, images, canvas backing stores, scrollbars) is identical to the canonical capture.",
+      "deviceScaleFactor 2 changes window.devicePixelRatio, so resolution media queries, srcset selection and DPR-sized canvases behave differently; the behavioural probe measures this. Such a capture is not interchangeable audit evidence without proving equivalence, and a site can make it impossible.",
+      "The candidate is measurably not an interpolation: on the text crop it differs from a bicubic upscale of the canonical image and carries higher high-frequency energy; box-downsampling it reproduces the canonical capture."
+    ],
+    "numbers": {
+      "cdpEligible": true,
+      "cdpDetail": {
+        "candidateVsBicubicUpscale": 2.477,
+        "gradientEnergyCandidate": 2.273,
+        "gradientEnergyUpscale": 2.201,
+        "sharpnessCandidate": {
+          "maxGradient": 255.99,
+          "p99Gradient": 154.7
+        },
+        "sharpnessUpscale": {
+          "maxGradient": 128.55,
+          "p99Gradient": 88.12
+        },
+        "sharpnessCanonical": {
+          "maxGradient": 255.99,
+          "p99Gradient": 186.77
+        },
+        "downsampledVsCanonical": 0.933
+      },
+      "dpr2Eligible": false,
+      "dpr2EquivalenceDiffs": [
+        "devicePixelRatio",
+        "media"
+      ],
+      "behaviouralProbe": {
+        "dpr2ChangesState": true,
+        "cdpChangesState": false
+      }
+    }
+  },
+  "canonical": {
+    "state": {
+      "devicePixelRatio": 1,
+      "inner": [
+        375,
+        812
+      ],
+      "documentSize": [
+        375,
+        1956
+      ],
+      "clientSize": [
+        375,
+        812
+      ],
+      "scrollbar": 0,
+      "scroll": [
+        0,
+        0
+      ],
+      "media": {
+        "resolution: 2dppx": false,
+        "resolution: 1.5dppx": false,
+        "max-width: 900px": true,
+        "prefers-reduced-motion": true
+      },
+      "fonts": "loaded",
+      "elementCount": 55,
+      "images": [],
+      "canvases": [],
+      "textHash": "14472ccd",
+      "geometryHash": "ca7207f5",
+      "geometrySample": [
+        "ARTICLE|card-basic||16|313|343|162|20px|20px|20px|20px|0px|0px|0px|0px|1px|1px|1px|1px|10px|10px|10px|10px|15px|24px|400|rgb(30, 41, 59)|rgb(255, 255, 255)|343px|162px",
+        "BUTTON|basic-cta|secondary|37|418|301|36|0px|16px|0px|16px|0px|0px|0px|0px|0px|0px|0px|0px|8px|8px|8px|8px|15px|normal|600|rgb(30, 41, 59)|rgb(226, 232, 240)|301px|36px",
+        "INPUT|terms||37|1402|16|18|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|13.3333px|normal|400|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|16px|18px",
+        "A|footer-link||163.69|1880|37.44|20|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|0px|15px|24px|400|rgb(124, 58, 237)|rgba(0, 0, 0, 0)|auto|auto"
+      ]
+    },
+    "stateStableDuringCapture": true,
+    "raster": {
+      "width": 375,
+      "height": 1956
+    },
+    "bytes": 48998,
+    "sha256": "2ac18e86f5ae173eebb39b23a005e0ec523da2fef69c48d1bfda520cf56cd1f8"
+  },
+  "textCrop": {
+    "css": {
+      "x": 37,
+      "y": 418,
+      "width": 301,
+      "height": 36
+    }
+  }
+}

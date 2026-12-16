@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "4",
+  "target": {
+    "url": "http://127.0.0.1:4173/hires-incompatible.html"
+  },
+  "viewports": [
+    { "id": "mobile", "label": "Mobile", "width": 375, "height": 812, "deviceScaleFactor": 1 }
+  ],
+  "catalog": {
+    "path": "catalog/hires-incompatible.json"
+  },
+  "analysis": {
+    "rootCause": true,
+    "counterfactual": true
+  },
+  "evidence": {
+    "highResolution": true,
+    "counterfactualVisuals": true
+  }
+}

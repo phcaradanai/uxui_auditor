@@ -49,6 +49,8 @@ export interface Config {
   catalog?: { path: string; sha256?: string };
   /** Schema 4 adds root-cause analysis on top of a catalog run. */
   analysis?: { rootCause: boolean; counterfactual: boolean };
+  /** Schema 4 optional supplemental evidence (Phase 4.1.5); absent means both off. */
+  evidence?: { highResolution?: boolean; counterfactualVisuals?: boolean };
 }
 
 export interface Rect {

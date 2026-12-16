@@ -25,6 +25,8 @@ export interface AuditOptions {
   /** Loaded, confirmed catalog for schema-3 configurations. */
   catalog?: import('./catalog.js').Catalog;
   catalogSha256?: string;
+  /** Supplemental evidence (Phase 4.1.5); catalog runs only, both flags off by default. */
+  evidence?: { highResolution?: boolean; counterfactualVisuals?: boolean };
 }
 
 /** One observation, before it is serialised into the report shape for its schema version. */
@@ -129,6 +131,7 @@ export async function audit(
       catalogSha256: options.catalogSha256 ?? '',
       events,
       capturePage: options.capturePage,
+      ...(options.evidence ? { evidence: options.evidence } : {}),
       ...(config.analysis ? { analysis: config.analysis } : {}),
     });
   }

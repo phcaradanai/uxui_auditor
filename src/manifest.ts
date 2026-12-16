@@ -5,7 +5,8 @@ import { join } from 'node:path';
 export type RunStatus = 'completed' | 'failed';
 
 export interface ManifestArtifact {
-  role: 'events' | 'report-json' | 'report-html' | 'page-snapshot' | 'screenshot' | 'file';
+  role: 'events' | 'report-json' | 'report-html' | 'page-snapshot' | 'screenshot'
+    | 'supplemental-manifest' | 'supplemental-page' | 'supplemental-counterfactual' | 'file';
   path: string;
   bytes: number;
   sha256: string;
@@ -33,6 +34,9 @@ function roleFor(path: string): ManifestArtifact['role'] {
   if (path === 'report.html') return 'report-html';
   if (path === 'target/page.png') return 'page-snapshot';
   if (path.startsWith('screenshots/') && path.endsWith('.png')) return 'screenshot';
+  if (path === 'supplemental.json') return 'supplemental-manifest';
+  if (path.startsWith('supplemental/pages/') && path.endsWith('.png')) return 'supplemental-page';
+  if (path.startsWith('supplemental/counterfactual/') && path.endsWith('.png')) return 'supplemental-counterfactual';
   return 'file';
 }
 
@@ -193,6 +197,62 @@ export async function verifyRun(outDir: string): Promise<{ manifest: RunManifest
       const errors = report.viewports?.filter((viewport: any) => viewport.status === 'error') ?? [];
       if (!errors.length) problems.push('run is marked incomplete but no viewport reports an error');
     }
+  }
+
+  // Supplemental evidence (Phase 4.1.5): optional. When the sidecar exists it must describe this
+  // run, every artifact it lists must be in the manifest with the same hash, every supplemental
+  // file must be listed by it, and the canonical images it points at must be untouched.
+  if (onDisk.some(artifact => artifact.path === 'supplemental.json')) {
+    let supplemental: Record<string, any> | null = null;
+    try {
+      supplemental = JSON.parse(await readFile(join(outDir, 'supplemental.json'), 'utf8'));
+    } catch {
+      problems.push('supplemental.json is not valid JSON');
+    }
+    if (supplemental) {
+      if (supplemental.schemaVersion !== '1') {
+        problems.push(`unsupported supplemental schemaVersion: ${String(supplemental.schemaVersion)}`);
+      }
+      if (supplemental.kind !== 'supplemental-evidence') {
+        problems.push(`unexpected supplemental kind: ${String(supplemental.kind)}`);
+      }
+      if (supplemental.runId !== manifest.runId) {
+        problems.push(`supplemental.json belongs to run ${String(supplemental.runId)}, not ${manifest.runId}`);
+      }
+      const referenced = new Set<string>();
+      const entries = [
+        ...(Array.isArray(supplemental.pages) ? supplemental.pages : []),
+        ...((Array.isArray(supplemental.counterfactuals) ? supplemental.counterfactuals : [])
+          .flatMap((entry: any) => [entry?.images?.before, entry?.images?.after].filter(Boolean))),
+      ];
+      for (const entry of entries) {
+        if (!entry?.path) continue;
+        referenced.add(entry.path);
+        if (!entry.path.startsWith('supplemental/')) {
+          problems.push(`supplemental artifact outside supplemental/: ${entry.path}`);
+        }
+        const actual = byPath.get(entry.path);
+        if (!actual) problems.push(`supplemental artifact not in manifest: ${entry.path}`);
+        else if (actual.sha256 !== entry.sha256) {
+          problems.push(`supplemental artifact hash mismatch: ${entry.path}`);
+        }
+      }
+      for (const artifact of onDisk) {
+        if (artifact.path.startsWith('supplemental/') && !referenced.has(artifact.path)) {
+          problems.push(`supplemental artifact not referenced by supplemental.json: ${artifact.path}`);
+        }
+      }
+      for (const page of Array.isArray(supplemental.pages) ? supplemental.pages : []) {
+        if (!page?.canonical?.path) continue;
+        const canonical = byPath.get(page.canonical.path);
+        if (!canonical) problems.push(`supplemental canonical artifact missing: ${page.canonical.path}`);
+        else if (canonical.sha256 !== page.canonical.sha256) {
+          problems.push(`supplemental canonical artifact changed: ${page.canonical.path}`);
+        }
+      }
+    }
+  } else if (onDisk.some(artifact => artifact.path.startsWith('supplemental/'))) {
+    problems.push('supplemental artifacts exist without supplemental.json');
   }
 
   return { manifest, problems };

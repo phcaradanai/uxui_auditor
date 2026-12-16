@@ -17,6 +17,9 @@ const assets = new Map([
   ['/responsive.css', 'text/css'],
   ['/workshop.html', 'text/html'],
   ['/workshop.css', 'text/css'],
+  ['/counterfactual-negative.html', 'text/html'],
+  ['/counterfactual-growth.html', 'text/html'],
+  ['/hires-incompatible.html', 'text/html'],
 ]);
 
 export async function startFixtureServer() {

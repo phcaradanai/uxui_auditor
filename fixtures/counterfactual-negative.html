@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Counterfactual negative control</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f1f5f9; font-family: system-ui, sans-serif; }
+
+    /* The box is 36 px tall and its radius is 10 px, against a confirmed 40 px / 12 px.
+       The height is pinned twice: a physical `height` declaration (which attribution finds and
+       reports as the verified cause) and a later logical `block-size` declaration that keeps the
+       box at 36 px even after `height` is replaced with 40px. The experiment therefore does not
+       reach the expectation: a tool that forced every counterfactual into a confirmed
+       before/after would be wrong here. The radius declaration is a normal, fixable defect. */
+    .box {
+      width: 180px;
+      height: 36px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      margin: 12px 0;
+      block-size: 36px;
+    }
+  </style>
+</head>
+<body>
+  <div class="box" id="dup"></div>
+</body>
+</html>

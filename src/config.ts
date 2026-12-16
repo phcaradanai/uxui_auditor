@@ -181,7 +181,7 @@ function parseViewports(value: unknown): ViewportEntry[] {
   });
 }
 
-/** Schema v4 — a catalog run plus root-cause analysis. */
+/** Schema v4 â€” a catalog run plus root-cause analysis. */
 function parseV4(parsed: Record<string, unknown>): Config {
   const base = parseV3(parsed);
   const analysis = object(parsed.analysis, 'analysis', ['rootCause', 'counterfactual']);
@@ -189,6 +189,18 @@ function parseV4(parsed: Record<string, unknown>): Config {
     if (typeof value !== 'boolean') invalid(path, 'a boolean');
     return value;
   };
+  // Optional supplemental-evidence block. Absent means both off, so a v4 config without it
+  // behaves exactly as before and produces byte-identical artifacts.
+  let evidence: { highResolution?: boolean; counterfactualVisuals?: boolean } | undefined;
+  if (parsed.evidence !== undefined) {
+    const block = object(parsed.evidence, 'evidence', ['highResolution', 'counterfactualVisuals']);
+    evidence = {
+      ...(block.highResolution === undefined ? {} : { highResolution: flag(block.highResolution, 'evidence.highResolution') }),
+      ...(block.counterfactualVisuals === undefined
+        ? {}
+        : { counterfactualVisuals: flag(block.counterfactualVisuals, 'evidence.counterfactualVisuals') }),
+    };
+  }
   return {
     ...base,
     schemaVersion: '4',
@@ -198,6 +210,7 @@ function parseV4(parsed: Record<string, unknown>): Config {
         ? true
         : flag(analysis.counterfactual, 'analysis.counterfactual'),
     },
+    ...(evidence ? { evidence } : {}),
   };
 }
 
@@ -245,7 +258,7 @@ export function parseConfig(source: string): Config {
     return parseV3(record);
   }
   if (record.schemaVersion === '4') {
-    object(record, '$', ['schemaVersion', 'target', 'viewports', 'catalog', 'analysis']);
+    object(record, '$', ['schemaVersion', 'target', 'viewports', 'catalog', 'analysis', 'evidence']);
     return parseV4(record);
   }
   invalid('schemaVersion', 'either "1", "2", "3" or "4"');

@@ -40,6 +40,9 @@ async function main(): Promise<number> {
       record: { type: 'boolean' },
       'capture-page': { type: 'boolean' },
       'run-id': { type: 'string' },
+      // Phase 4.1.5 supplemental evidence. Off by default: a standard audit pays nothing for it.
+      'hi-res-capture': { type: 'boolean' },
+      'counterfactual-visuals': { type: 'boolean' },
     },
   });
 
@@ -60,6 +63,21 @@ async function main(): Promise<number> {
 
   const record = Boolean(values.record);
   const runId = values['run-id'] ?? randomUUID();
+
+  // Supplemental evidence: config block or flags, flags win. Only catalog runs (schema 3/4) have
+  // a page snapshot and causes to extend; a legacy v1/v2 config ignores it with a note.
+  const configEvidence = config.evidence;
+  const requestedEvidence = {
+    highResolution: Boolean(values['hi-res-capture'] || configEvidence?.highResolution),
+    counterfactualVisuals: Boolean(values['counterfactual-visuals'] || configEvidence?.counterfactualVisuals),
+  };
+  const catalogRun = config.schemaVersion === '3' || config.schemaVersion === '4';
+  if (!catalogRun && (requestedEvidence.highResolution || requestedEvidence.counterfactualVisuals)) {
+    console.error('supplemental evidence is available for catalog configurations only (schemaVersion 3 or 4); ignored');
+  }
+  const evidence = catalogRun && (requestedEvidence.highResolution || requestedEvidence.counterfactualVisuals)
+    ? requestedEvidence
+    : null;
 
   // Schema 3 rules live in a confirmed catalog file, pinned by hash when the config says so.
   // This runs before any artifact is created: an unconfirmed catalog must produce nothing.
@@ -92,6 +110,7 @@ async function main(): Promise<number> {
       runId,
       events,
       capturePage: Boolean(values['capture-page']),
+      ...(evidence ? { evidence } : {}),
       ...(catalog ? { catalog, catalogSha256 } : {}),
     });
     await writeReport(outDir, report);

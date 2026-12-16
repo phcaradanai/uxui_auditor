@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resolution-sensitive control</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f1f5f9; font-family: system-ui, sans-serif; }
+
+    /* A page that genuinely behaves differently at a higher device pixel ratio. At DPR 1 the box is
+       36 px tall and 10 px rounded (both defects); at DPR 2 a resolution media query changes its
+       geometry. A DPR-2 capture is therefore NOT interchangeable evidence for the DPR-1 audit.
+       The CDP clip capture keeps DPR 1 and the state unchanged. */
+    #box {
+      width: 200px;
+      height: 36px;
+      border-radius: 10px;
+      background: #2563eb;
+    }
+    @media (min-resolution: 2dppx) {
+      #box { width: 260px; height: 52px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="box"></div>
+</body>
+</html>

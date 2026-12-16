@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1",
+  "system": "counterfactual-negative",
+  "status": "confirmed",
+  "confirmedBy": "qa-negative-control",
+  "confirmedAt": "2026-12-16",
+  "exclusions": [],
+  "components": [
+    {
+      "id": "box",
+      "name": "Control box",
+      "match": ".box",
+      "description": "A box whose height declaration is repeated, so one replacement cannot move it.",
+      "rules": [
+        { "id": "box.width", "property": "width", "expected": 180, "unit": "px", "tolerance": 0 },
+        { "id": "box.height", "property": "height", "expected": 40, "unit": "px", "tolerance": 0 },
+        { "id": "box.border-top-left-radius", "property": "border-top-left-radius", "expected": 12, "unit": "px", "tolerance": 0 }
+      ]
+    }
+  ]
+}

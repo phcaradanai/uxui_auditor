@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type {
   CheckStatusV3, CheckV3, ComponentCoverage, CoverageV3, ExcludedElement, FindingV3,
   IdentityInfo, PropertyCoverage, ReportV3, Screenshot, ViewportEntry, ViewportReportV3,
@@ -15,6 +17,11 @@ import { nullEventSink, type EventSink } from './events.js';
 import { CauseInspector, type AttributionResult } from './root-cause.js';
 import type { CauseCounterfactualV4, CauseV4, ReportV4 } from './contracts.js';
 import type { Measurement } from './browser.js';
+import {
+  captureSupplementalPage, pageStateSignature, rasterSizeOfPng, writeSupplementalManifest,
+  DEFAULT_DENSITY, SUPPLEMENTAL_KIND, SUPPLEMENTAL_SCHEMA_VERSION,
+  type SupplementalCounterfactualEntry, type SupplementalManifest, type SupplementalPageArtifact,
+} from './supplemental.js';
 
 const require = createRequire(import.meta.url);
 
@@ -25,6 +32,11 @@ export interface CatalogAuditOptions {
   capturePage?: boolean;
   /** Root-cause analysis. Absent means the run produces a schema-3 report without causes. */
   analysis?: { rootCause: boolean; counterfactual: boolean };
+  /**
+   * Supplemental evidence (Phase 4.1.5). Both default to off: a run without this option produces
+   * exactly the same report, events and canonical images as before.
+   */
+  evidence?: { highResolution?: boolean; counterfactualVisuals?: boolean };
 }
 
 interface PendingCause {
@@ -187,9 +199,23 @@ export async function auditCatalog(
   const excluded: ExcludedElement[] = [];
   const pendingCauses: PendingCause[] = [];
   const analysis = options.analysis?.rootCause ? options.analysis : null;
+  // Supplemental capture is opt-in and additive: with both flags off nothing below runs and the
+  // run is byte-identical to a Phase 4.1.4 run.
+  const evidence = {
+    highResolution: Boolean(options.evidence?.highResolution),
+    counterfactualVisuals: Boolean(options.evidence?.counterfactualVisuals),
+  };
+  const supplemental = evidence.highResolution || evidence.counterfactualVisuals;
+  const supplementalPages: SupplementalPageArtifact[] = [];
+  const supplementalCounterfactuals: SupplementalCounterfactualEntry[] = [];
+  const supplementalProblems: string[] = [];
   let errors = 0;
 
   const counterfactuals = new Map<string, CauseCounterfactualV4>();
+  /** Visual experiment records keyed by cause, collected when counterfactual visuals are on. */
+  const visualRecords = new Map<string, Omit<SupplementalCounterfactualEntry, 'affectedCount'>>();
+  /** The representative finding per cause; also the fallback for causes with no experiment. */
+  const representatives = new Map<string, PendingCause>();
 
   try {
     for (const viewport of config.viewports) await runViewport(viewport);
@@ -204,7 +230,8 @@ export async function auditCatalog(
    * and their evidence are never touched.
    */
   async function runCounterfactuals(): Promise<void> {
-    const representatives = new Map<string, PendingCause>();
+    // pendingCauses is filled while the viewports run, so the representatives are collected here,
+    // after every viewport has been inspected.
     for (const pending of pendingCauses) {
       if (!representatives.has(pending.causeId)) representatives.set(pending.causeId, pending);
     }
@@ -219,14 +246,44 @@ export async function auditCatalog(
         try {
           const inspector = new CauseInspector(await context.newCDPSession(page), page);
           await inspector.start();
-          counterfactuals.set(causeId, await inspector.counterfactual(
-            page, pending.selector, pending.property, pending.result.declaration, pending.expectedCssValue,
-          ));
+          if (evidence.counterfactualVisuals) {
+            const { evidence: numeric, visuals } = await inspector.counterfactualWithVisuals(
+              page, pending.selector, pending.property, pending.result.declaration,
+              pending.expectedCssValue,
+              {
+                outDir,
+                causeId,
+                findingId: pending.findingId,
+                viewportId: pending.viewportId,
+                density: DEFAULT_DENSITY,
+              },
+            );
+            counterfactuals.set(causeId, numeric);
+            visualRecords.set(causeId, visuals);
+            events.emit('cause.counterfactual.visual', 'instant', `op:cause:${causeId}`, {
+              causeId,
+              outcome: visuals.outcome,
+              aligned: visuals.aligned,
+              before: visuals.images.before?.path ?? null,
+              after: visuals.images.after?.path ?? null,
+              representative: pending.selector,
+              viewportId: pending.viewportId,
+            });
+          } else {
+            counterfactuals.set(causeId, await inspector.counterfactual(
+              page, pending.selector, pending.property, pending.result.declaration, pending.expectedCssValue,
+            ));
+          }
         } finally {
           await context.close().catch(() => {});
         }
-      } catch {
+      } catch (error) {
         /* a counterfactual that cannot run is simply absent; the cause stays as attributed */
+        const message = error instanceof Error ? error.message : String(error);
+        supplementalProblems.push(`cause ${causeId}: ${message}`);
+        events.emit('error.raised', 'instant', `op:cause:${causeId}`, {
+          code: 'counterfactual_visual_failed', message, scope: 'analysis', viewportId: pending.viewportId,
+        });
       }
     }
   }
@@ -272,12 +329,58 @@ export async function auditCatalog(
       events.emit('page.ready', 'instant', 'op:page', { url: url.href, waitedMs: Date.now() - navigationStarted }, context);
 
       const documentSize = await pageDocumentSize(page);
-      if (options.capturePage) {
+      // A high-resolution page artifact describes the canonical snapshot, so requesting it also
+      // captures the canonical page snapshot when the standard flag was not passed.
+      if (options.capturePage || evidence.highResolution) {
+        const canonicalState = evidence.highResolution ? await pageStateSignature(page) : null;
         const snapshot = await capturePage(page, outDir, documentSize, `viewports/${viewport.id}/page.png`);
         report.snapshot = { path: snapshot.path, sha256: snapshot.sha256, documentSize: snapshot.documentSize };
         events.emit('page.captured', 'instant', 'op:page', {
           path: snapshot.path, sha256: snapshot.sha256, documentSize: snapshot.documentSize,
         }, context);
+        if (evidence.highResolution && canonicalState) {
+          try {
+            const canonicalBytes = await readFile(join(outDir, snapshot.path));
+            const { artifact, problem } = await captureSupplementalPage(page, {
+              outDir,
+              runId,
+              viewport: { id: viewport.id, width: viewport.width, height: viewport.height },
+              documentSize,
+              canonical: {
+                path: snapshot.path,
+                sha256: snapshot.sha256,
+                raster: rasterSizeOfPng(canonicalBytes),
+              },
+              environment: {
+                devicePixelRatio: canonicalState.devicePixelRatio,
+                chromium: browser.version(),
+                reducedMotion: 'reduce',
+                colorScheme: 'light',
+                locale: 'en-US',
+                timezoneId: 'UTC',
+                viewport: { width: viewport.width, height: viewport.height, deviceScaleFactor: viewport.deviceScaleFactor },
+              },
+              density: DEFAULT_DENSITY,
+              canonicalState,
+            });
+            supplementalPages.push(artifact);
+            if (problem) supplementalProblems.push(`viewport ${viewport.id}: ${problem}`);
+            events.emit('page.highres.captured', 'instant', 'op:page', {
+              viewportId: viewport.id,
+              path: artifact.path,
+              sha256: artifact.sha256,
+              raster: artifact.raster,
+              density: artifact.density,
+              equivalent: artifact.compatibility.equivalent,
+            }, context);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            supplementalProblems.push(`viewport ${viewport.id}: ${message}`);
+            events.emit('error.raised', 'instant', 'op:page', {
+              code: 'highres_unavailable', message, scope: 'evidence', viewportId: viewport.id,
+            }, context);
+          }
+        }
       }
       report.url = url.href;
 
@@ -646,6 +749,62 @@ export async function auditCatalog(
       }
     }
   }
+
+  // ------------------------------------------------------------ supplemental sidecar
+  //
+  // Written only when supplemental evidence was requested. The report, the event log and the
+  // canonical images are unaffected by it; the sidecar indexes the additive artifacts.
+  if (supplemental) {
+    const counterfactualEntries: SupplementalCounterfactualEntry[] = [];
+    if (evidence.counterfactualVisuals && analysis) {
+      for (const cause of causes) {
+        const record = visualRecords.get(cause.id);
+        if (record) {
+          counterfactualEntries.push({ ...record, affectedCount: cause.affected.length });
+          continue;
+        }
+        const representative = representatives.get(cause.id);
+        const reason = !cause.declaration ? 'no-declaration'
+          : representative?.result.declaration ? 'experiment-not-completed' : 'no-declaration';
+        counterfactualEntries.push(unavailableCounterfactual(cause, representative, reason));
+      }
+    }
+    const manifest: SupplementalManifest = {
+      schemaVersion: SUPPLEMENTAL_SCHEMA_VERSION,
+      kind: SUPPLEMENTAL_KIND,
+      runId,
+      createdAt: new Date().toISOString(),
+      generator: {
+        toolVersion: require('../package.json').version,
+        node: process.versions.node,
+        playwright: require('playwright/package.json').version,
+        chromium: browser.version(),
+      },
+      capture: {
+        method: 'cdp-page-capture-screenshot-clip',
+        density: DEFAULT_DENSITY,
+        densityUnit: 'rasterPxPerCssPx',
+        cssToRaster: `rasterPx = (cssPx - originCss) * ${DEFAULT_DENSITY}`,
+        canonicalDensity: 1,
+        canonicalReplaced: false,
+        sidecarOnly: true,
+        highResolution: evidence.highResolution,
+        counterfactualVisuals: evidence.counterfactualVisuals,
+        analysisCounterfactual: Boolean(analysis?.counterfactual),
+      },
+      pages: supplementalPages,
+      counterfactuals: counterfactualEntries,
+    };
+    await writeSupplementalManifest(outDir, manifest);
+    events.emit('supplemental.written', 'completed', 'op:supplemental', {
+      path: 'supplemental.json',
+      pages: supplementalPages.length,
+      counterfactuals: counterfactualEntries.length,
+      equivalentPages: supplementalPages.filter((page) => page.compatibility.equivalent).length,
+      problems: supplementalProblems,
+    });
+  }
+
   events.emit('run.completed', 'completed', 'op:run', {
     summary: {
       viewports: viewportReports.length,
@@ -774,4 +933,52 @@ export async function auditCatalog(
       excluded,
     };
   }
+}
+
+/** Sidecar entry for a cause whose visual experiment could not run: the numeric explanation stays. */
+function unavailableCounterfactual(
+  cause: CauseV4,
+  representative: PendingCause | undefined,
+  reason: string,
+): SupplementalCounterfactualEntry {
+  const expectedValue = representative?.expectedCssValue ?? '';
+  return {
+    causeId: cause.id,
+    findingId: representative?.findingId ?? cause.affected[0]?.findingId ?? '',
+    viewportId: representative?.viewportId ?? cause.affected[0]?.viewportId ?? '',
+    selector: representative?.selector ?? cause.affected[0]?.selector ?? '',
+    property: cause.property,
+    representative: true,
+    affectedCount: cause.affected.length,
+    verificationScope: 'representative-element-only',
+    declaration: cause.declaration ? {
+      file: cause.declaration.file, line: cause.declaration.line, column: cause.declaration.column,
+      selector: cause.declaration.selector, text: cause.declaration.text,
+      value: cause.declaration.value, resolvedValue: cause.declaration.resolvedValue,
+      layer: cause.declaration.layer, inline: cause.declaration.inline,
+    } : null,
+    experimental: representative ? {
+      property: cause.property,
+      value: expectedValue,
+      text: `${cause.property}: ${expectedValue}`,
+    } : null,
+    before: { value: representative ? String(representative.measured) : null, rectCss: null, stable: true },
+    expected: { value: expectedValue, unit: expectedValue.endsWith('px') ? 'px' : '' },
+    after: { value: null, rectCss: null, stable: false },
+    confirmed: false,
+    outcome: 'unavailable',
+    reason,
+    aligned: false,
+    alignment: null,
+    images: { before: null, after: null },
+    environment: {
+      method: 'cdp-page-capture-screenshot-clip',
+      isolated: true,
+      devicePixelRatio: 1,
+      density: DEFAULT_DENSITY,
+      settleMs: 0,
+      waitedMs: 0,
+    },
+    knownDifferences: ['the experiment was not run for this cause; no visual artifact exists'],
+  };
 }

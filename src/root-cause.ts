@@ -10,6 +10,11 @@
  * is `unattributed` — never a guess.
  */
 import type { CDPSession, Page } from 'playwright';
+import type { Rect } from './contracts.js';
+import {
+  captureClipArtifact, classifyCounterfactualOutcome, DEFAULT_DENSITY,
+  type SupplementalCounterfactualEntry, type SupplementalImageArtifact,
+} from './supplemental.js';
 
 export type Attribution = 'verified' | 'partial' | 'ambiguous' | 'unsupported' | 'unattributed';
 export type CauseKind =
@@ -70,6 +75,23 @@ export interface AttributionResult {
   inheritedFrom: { selector: string; depth: number } | null;
   counterfactual: CounterfactualEvidence | null;
 }
+
+/** Options for capturing the experimental before/after pair. */
+export interface CounterfactualVisualOptions {
+  /** Run directory: images are written under `supplemental/counterfactual/`. */
+  outDir: string;
+  causeId: string;
+  findingId: string;
+  viewportId: string;
+  density?: number;
+  /** CSS px of context kept around the element in both captures. */
+  marginCss?: number;
+  /** Extra settle time after applying the declaration, in ms. */
+  settleMs?: number;
+}
+
+/** The sidecar record for one cause, without the group size the audit knows. */
+export type CounterfactualVisualEntry = Omit<SupplementalCounterfactualEntry, 'affectedCount'>;
 
 const SHORTHANDS: Record<string, string[]> = {
   padding: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
@@ -527,17 +549,139 @@ export class CauseInspector {
       return { applied: false, reason: error instanceof Error ? error.message : String(error) };
     }
   }
-  async counterfactual(
+  /** Read the computed value directly from the page (used for stability reads). */
+  private async readComputed(page: Page, selector: string, property: string): Promise<string | null> {
+    return page.evaluate(({ sel, prop }) => {
+      const element = document.querySelector(sel);
+      if (!element) return null;
+      return getComputedStyle(element).getPropertyValue(prop) || null;
+    }, { sel: selector, prop: property });
+  }
+
+  /** Element geometry in CSS document coordinates, plus document/viewport/scroll. */
+  private async readGeometry(page: Page, selector: string): Promise<ElementGeometry | null> {
+    return page.evaluate((sel) => {
+      const element = document.querySelector(sel);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      const root = document.documentElement;
+      const body = document.body;
+      return {
+        rectCss: { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height },
+        scroll: { x: scrollX, y: scrollY },
+        document: {
+          width: Math.max(root.scrollWidth, root.offsetWidth, root.clientWidth, body?.scrollWidth ?? 0, body?.offsetWidth ?? 0),
+          height: Math.max(root.scrollHeight, root.offsetHeight, root.clientHeight, body?.scrollHeight ?? 0, body?.offsetHeight ?? 0),
+        },
+        viewport: { width: innerWidth, height: innerHeight },
+      };
+    }, selector);
+  }
+
+  /** Wait for layout and rendering to settle: two frames, fonts ready, then a short pause. */
+  private async settle(page: Page, settleMs: number): Promise<void> {
+    await page.evaluate(async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const fonts = (document as unknown as { fonts?: { ready?: Promise<unknown> } }).fonts;
+      if (fonts?.ready) await fonts.ready;
+    });
+    await new Promise((resolve) => setTimeout(resolve, settleMs));
+  }
+
+  /**
+   * The shared counterfactual experiment.
+   *
+   * With `visuals` it also captures the before image (before applying anything), then the after
+   * image with the same clip, so the pair is aligned by construction. The numeric evidence keeps
+   * the exact shape `counterfactual()` has always returned.
+   */
+  private async runCounterfactual(
     page: Page,
     selector: string,
     property: string,
     declaration: DeclarationInfo,
     expectedCssValue: string,
-  ): Promise<CounterfactualEvidence> {
+    visuals?: CounterfactualVisualOptions,
+  ): Promise<{ evidence: CounterfactualEvidence; entry: CounterfactualVisualEntry | null }> {
     const evidence: CounterfactualEvidence = {
       attempted: true, applied: false, before: null, after: null,
       expected: expectedCssValue, confirmed: false,
     };
+    const density = visuals?.density ?? DEFAULT_DENSITY;
+    const margin = visuals?.marginCss ?? 24;
+    const settleMs = visuals?.settleMs ?? 80;
+    const started = Date.now();
+
+    let beforeRect: Rect | null = null;
+    let afterRect: Rect | null = null;
+    let clip: Rect | null = null;
+    let beforeStable = true;
+    let afterStable = true;
+    let beforeImage: SupplementalImageArtifact | null = null;
+    let afterImage: SupplementalImageArtifact | null = null;
+    let aligned = false;
+    let alignment: CounterfactualVisualEntry['alignment'] = null;
+    let geometryBefore: ElementGeometry | null = null;
+    let geometryAfter: ElementGeometry | null = null;
+    let dpr: number | null = null;
+    let failure: string | null = null;
+
+    const finalize = (): { evidence: CounterfactualEvidence; entry: CounterfactualVisualEntry | null } => {
+      if (!visuals) return { evidence, entry: null };
+      const hasImages = Boolean(beforeImage && afterImage);
+      if (!beforeStable || !afterStable) {
+        // Never claim a confirmed correction from unstable readings.
+        evidence.confirmed = false;
+        evidence.reason = evidence.reason ?? 'unstable-readings';
+      }
+      const classified = classifyCounterfactualOutcome({
+        attempted: true,
+        applied: evidence.applied,
+        confirmed: evidence.confirmed,
+        beforeStable,
+        afterStable,
+        hasImages,
+        reason: failure ?? evidence.reason ?? null,
+      });
+      const entry: CounterfactualVisualEntry = {
+        causeId: visuals.causeId,
+        findingId: visuals.findingId,
+        viewportId: visuals.viewportId,
+        selector,
+        property,
+        representative: true,
+        verificationScope: 'representative-element-only',
+        declaration: {
+          file: declaration.file, line: declaration.line, column: declaration.column,
+          selector: declaration.selector, text: declaration.text, value: declaration.value,
+          resolvedValue: declaration.resolvedValue, layer: declaration.layer, inline: declaration.inline,
+        },
+        experimental: { property, value: expectedCssValue, text: `${property}: ${expectedCssValue}` },
+        before: { value: evidence.before, rectCss: beforeRect, stable: beforeStable },
+        expected: { value: expectedCssValue, unit: expectedCssValue.endsWith('px') ? 'px' : '' },
+        after: { value: evidence.after, rectCss: afterRect, stable: afterStable },
+        confirmed: evidence.confirmed,
+        outcome: classified.outcome,
+        reason: classified.reason,
+        aligned,
+        alignment,
+        images: { before: beforeImage, after: afterImage },
+        environment: {
+          method: 'cdp-page-capture-screenshot-clip',
+          isolated: true,
+          devicePixelRatio: dpr ?? 1,
+          density,
+          settleMs,
+          waitedMs: Date.now() - started,
+        },
+        knownDifferences: [
+          'captured in an isolated context; the audited page and its canonical evidence were not modified',
+          'the experimental declaration was applied in memory and disposed with the context',
+        ],
+      };
+      return { evidence, entry };
+    };
+
     try {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('DOM.enable');
@@ -546,11 +690,38 @@ export class CauseInspector {
       const { nodeId } = await cdp.send('DOM.querySelector', {
         nodeId: root.nodeId, selector,
       }) as { nodeId: number };
-      if (!nodeId) { evidence.reason = 'node-not-found'; return evidence; }
+      if (!nodeId) { failure = 'node-not-found'; evidence.reason = failure; return finalize(); }
       const computed = await cdp.send('CSS.getComputedStyleForNode', { nodeId }) as {
         computedStyle: { name: string; value: string }[];
       };
       evidence.before = computed.computedStyle.find(entry => entry.name === property)?.value ?? null;
+
+      if (visuals) {
+        dpr = await page.evaluate(() => window.devicePixelRatio);
+        // A dynamic page is detected, not assumed: the original value must read the same twice.
+        const beforeSecond = await this.readComputed(page, selector, property);
+        beforeStable = beforeSecond !== null && beforeSecond === evidence.before;
+        geometryBefore = await this.readGeometry(page, selector);
+        if (geometryBefore) {
+          beforeRect = geometryBefore.rectCss;
+          clip = expandClip(beforeRect, margin, geometryBefore.document);
+          beforeImage = await captureClipArtifact(page, {
+            outDir: visuals.outDir,
+            id: `sup_cf_${visuals.causeId}_before`,
+            role: 'counterfactual-before',
+            path: `supplemental/counterfactual/${visuals.causeId}-before.png`,
+            clipCss: clip,
+            density,
+          });
+          alignment = {
+            basis: 'identical-clip', clipCss: clip, density,
+            viewport: geometryBefore.viewport, scroll: geometryBefore.scroll,
+            document: geometryBefore.document,
+          };
+        } else {
+          failure = 'element-not-measurable';
+        }
+      }
 
       if (declaration.inline) {
         await page.evaluate(({ sel, prop, value }) => {
@@ -574,13 +745,15 @@ export class CauseInspector {
             target = { styleSheetId, styleRange: entry.rule.style.range, declRange: propertyEntry.range };
           }
         }
-        if (!target) { evidence.reason = 'declaration-not-found-on-replay'; return evidence; }
+        if (!target) { failure = 'declaration-not-found-on-replay'; evidence.reason = failure; return finalize(); }
         const replaced = await this.replaceDeclarationText(
           cdp, target.styleSheetId, target.styleRange, target.declRange, property, expectedCssValue,
         );
-        if (!replaced.applied) { evidence.reason = replaced.reason; return evidence; }
+        if (!replaced.applied) { failure = replaced.reason ?? 'not-applied'; evidence.reason = replaced.reason; return finalize(); }
         evidence.applied = true;
       }
+
+      if (visuals) await this.settle(page, settleMs);
 
       const after = await page.evaluate(({ sel, prop }) => {
         const element = document.querySelector(sel);
@@ -591,10 +764,86 @@ export class CauseInspector {
       evidence.confirmed = evidence.after !== null
         && this.sameValue(property, evidence.after, expectedCssValue);
       if (!evidence.confirmed) evidence.reason = 'value-did-not-move-to-expectation';
-      return evidence;
+
+      if (visuals) {
+        const afterSecond = await this.readComputed(page, selector, property);
+        afterStable = afterSecond !== null && afterSecond === evidence.after;
+        geometryAfter = await this.readGeometry(page, selector);
+        afterRect = geometryAfter?.rectCss ?? null;
+        if (geometryAfter && clip && beforeRect && afterRect) {
+          const inside = afterRect.x >= clip.x - 0.5 && afterRect.y >= clip.y - 0.5
+            && afterRect.x + afterRect.width <= clip.x + clip.width + 0.5
+            && afterRect.y + afterRect.height <= clip.y + clip.height + 0.5;
+          const afterClip = inside ? clip : expandClip(afterRect, margin, geometryAfter.document);
+          aligned = inside;
+          if (!inside && alignment) {
+            alignment = {
+              ...alignment,
+              basis: 'separate-clips',
+              clipCss: afterClip,
+              scroll: geometryAfter.scroll,
+              document: geometryAfter.document,
+            };
+          }
+          afterImage = await captureClipArtifact(page, {
+            outDir: visuals.outDir,
+            id: `sup_cf_${visuals.causeId}_after`,
+            role: 'counterfactual-after',
+            path: `supplemental/counterfactual/${visuals.causeId}-after.png`,
+            clipCss: afterClip,
+            density,
+          });
+        }
+      }
+      return finalize();
     } catch (error) {
-      evidence.reason = error instanceof Error ? error.message : String(error);
-      return evidence;
+      failure = error instanceof Error ? error.message : String(error);
+      evidence.reason = failure;
+      return finalize();
     }
   }
+
+  /** Numeric counterfactual (4.1.0–4.1.4 behaviour, unchanged). */
+  async counterfactual(
+    page: Page,
+    selector: string,
+    property: string,
+    declaration: DeclarationInfo,
+    expectedCssValue: string,
+  ): Promise<CounterfactualEvidence> {
+    return (await this.runCounterfactual(page, selector, property, declaration, expectedCssValue)).evidence;
+  }
+
+  /**
+   * The same experiment, plus the genuine before and after captures and the outcome metadata.
+   * The numeric evidence is returned separately so the report keeps its closed v4 shape.
+   */
+  async counterfactualWithVisuals(
+    page: Page,
+    selector: string,
+    property: string,
+    declaration: DeclarationInfo,
+    expectedCssValue: string,
+    visuals: CounterfactualVisualOptions,
+  ): Promise<{ evidence: CounterfactualEvidence; visuals: CounterfactualVisualEntry }> {
+    const result = await this.runCounterfactual(page, selector, property, declaration, expectedCssValue, visuals);
+    if (!result.entry) throw new Error('counterfactualWithVisuals returned no visual entry');
+    return { evidence: result.evidence, visuals: result.entry };
+  }
+}
+
+interface ElementGeometry {
+  rectCss: Rect;
+  scroll: { x: number; y: number };
+  document: { width: number; height: number };
+  viewport: { width: number; height: number };
+}
+
+/** The element plus a margin, clamped to the document — the shared before/after clip. */
+function expandClip(rect: Rect, margin: number, documentSize: { width: number; height: number }): Rect {
+  const x = Math.max(0, Math.floor(rect.x - margin));
+  const y = Math.max(0, Math.floor(rect.y - margin));
+  const right = Math.min(documentSize.width, Math.ceil(rect.x + rect.width + margin));
+  const bottom = Math.min(documentSize.height, Math.ceil(rect.y + rect.height + margin));
+  return { x, y, width: Math.max(1, right - x), height: Math.max(1, bottom - y) };
 }

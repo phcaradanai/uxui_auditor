@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Counterfactual geometry growth control</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f1f5f9; font-family: system-ui, sans-serif; }
+
+    /* A confirmed 200 px height against a 36 px box. The correction moves the box 164 px, far
+       beyond the 24 px capture margin, so the before and after clips cannot be identical. The pair
+       must be reported as separate clips (not pixel-aligned) rather than forced into an aligned
+       divider. */
+    #grow {
+      width: 160px;
+      height: 36px;
+      border-radius: 6px;
+      background: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div id="grow"></div>
+</body>
+</html>
