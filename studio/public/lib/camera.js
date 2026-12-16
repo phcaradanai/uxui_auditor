@@ -47,9 +47,32 @@ export class InspectionCamera {
     this.reducedMotion = reducedMotion;
     this.frame = null;
     this.duration = 520;
+    /**
+     * Resolution-aware magnification (Phase 4.1.5).
+     *
+     * `sourceDensity` is the raster detail of the asset currently painted in the page layer:
+     * 1 for a canonical DPR-1 capture, 2 for supplemental 2x evidence. `displayDpr` is the pixel
+     * ratio of the display the Studio is on. A raster pixel is painted across `z * displayDpr /
+     * sourceDensity` device pixels, so `z = sourceDensity / displayDpr` is the zoom at which one
+     * raster pixel maps to exactly one device pixel. The guided cap is derived from that — never
+     * from taste — and never below the historical 1x cap, so canonical evidence behaves as before.
+     */
+    this.sourceDensity = 1;
+    this.displayDpr = 1;
   }
 
-  setContext({ windowWidth, windowHeight, pageWidth, pageHeight, viewportWidth, viewportHeight, safe, mode }) {
+  setSourceDensity(density) {
+    const value = Number(density);
+    this.sourceDensity = Number.isFinite(value) && value > 0 ? value : 1;
+  }
+
+  /** The highest CSS zoom at which the displayed asset still carries native raster detail. */
+  get usefulMaxScale() {
+    const display = Number.isFinite(this.displayDpr) && this.displayDpr > 0 ? this.displayDpr : 1;
+    return Math.max(1, Math.min(4, this.sourceDensity / display));
+  }
+
+  setContext({ windowWidth, windowHeight, pageWidth, pageHeight, viewportWidth, viewportHeight, safe, mode, sourceDensity, displayDpr }) {
     this.windowWidth = Math.max(1, windowWidth);
     this.windowHeight = Math.max(1, windowHeight);
     if (pageWidth) this.pageWidth = pageWidth;
@@ -58,6 +81,8 @@ export class InspectionCamera {
     if (viewportHeight) this.viewportHeight = viewportHeight;
     if (safe) this.safe = { ...this.safe, ...safe };
     if (mode) this.mode = mode;
+    if (Number.isFinite(sourceDensity) && sourceDensity > 0) this.sourceDensity = sourceDensity;
+    if (Number.isFinite(displayDpr) && displayDpr > 0) this.displayDpr = displayDpr;
   }
 
   get scale() {

@@ -26,6 +26,8 @@ const PUBLIC = join(HERE, 'public');
 const RUNS = process.env.STUDIO_RUNS ? resolve(process.env.STUDIO_RUNS) : join(ROOT, 'runs');
 const CLI = join(ROOT, 'dist', 'cli.js');
 const TEMPLATE_CONFIG = join(ROOT, 'config', 'm1.json');
+/** `canonical` disables the Phase 4.1.5 supplemental capture (standard evidence only). */
+const EVIDENCE = process.env.STUDIO_EVIDENCE === 'canonical' ? 'canonical' : 'supplemental';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -47,6 +49,16 @@ const FIXTURES = [
   { id: 'input-height-compact', file: 'input-height-compact.html', label: 'Compact input', badge: 'subset', note: '32 px input is outside the matcher' },
   { id: 'responsive-checkout', file: 'responsive-checkout.html', label: 'Responsive checkout', badge: 'responsive', note: 'layout and field heights change by width' },
   { id: 'workshop', file: 'workshop.html', label: 'Inspection workshop', badge: '9 components', note: 'multi-component, multi-property catalog', catalog: 'catalog/workshop.json' },
+  {
+    id: 'counterfactual-negative', file: 'counterfactual-negative.html', label: 'Failed experiment',
+    badge: 'not achieved', note: 'a pinned height resists the fix', catalog: 'catalog/counterfactual-negative.json',
+    viewportPresets: [{ id: 'mobile', label: 'Mobile', width: 375, height: 812, on: true }],
+  },
+  {
+    id: 'counterfactual-growth', file: 'counterfactual-growth.html', label: 'Geometry growth',
+    badge: 'unclipped', note: 'the fix outgrows the capture clip', catalog: 'catalog/counterfactual-growth.json',
+    viewportPresets: [{ id: 'mobile', label: 'Mobile', width: 375, height: 812, on: true }],
+  },
 ];
 
 const VIEWPORT_PRESETS = [
@@ -361,6 +373,10 @@ async function startRun(fixtureId, requestedViewports) {
     '--out', dir,
     '--record',
     '--capture-page',
+    // Phase 4.1.5: a Studio run records the supplemental high-resolution page captures and the
+    // visual counterfactual whenever the confirmed catalog has causes. STUDIO_EVIDENCE=canonical
+    // restores the standard capture (canonical evidence only) for cost-sensitive or legacy paths.
+    ...(EVIDENCE === 'canonical' ? [] : ['--hi-res-capture', '--counterfactual-visuals']),
     '--run-id', runId,
   ], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -429,7 +445,7 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && path === '/api/health') {
     const version = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8')).version;
-    return json(res, 200, { ok: true, version, fixtureOrigin, runs: RUNS });
+    return json(res, 200, { ok: true, version, fixtureOrigin, runs: RUNS, evidence: EVIDENCE });
   }
 
   if (req.method === 'GET' && path === '/api/fixtures') {
@@ -517,6 +533,18 @@ async function handle(req, res) {
         return json(res, 200, JSON.parse(await readFile(join(runDir(runId), 'manifest.json'), 'utf8')));
       } catch {
         return fail(res, 404, 'no manifest for this run');
+      }
+    }
+
+    // Phase 4.1.5: the supplemental-evidence sidecar. A run without one (an older recording, or a
+    // canonical-only run) answers 200 with `supplemental: null` so the Studio can distinguish
+    // "optional evidence absent" from a network error without logging a 404 for every old run.
+    if (req.method === 'GET' && rest === 'supplemental') {
+      try {
+        const supplemental = JSON.parse(await readFile(join(runDir(runId), 'supplemental.json'), 'utf8'));
+        return json(res, 200, { runId, supplemental });
+      } catch {
+        return json(res, 200, { runId, supplemental: null });
       }
     }
 

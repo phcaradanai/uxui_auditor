@@ -1,0 +1,1565 @@
+{
+  "phase": "4.1.5",
+  "generatedAt": "2026-12-16T09:08:18.767Z",
+  "durationMs": 61700,
+  "note": "Runtime verification matrix for supplemental evidence, measured in the running Studio at four window sizes; no vision model was used.",
+  "session": {
+    "base": "http://127.0.0.1:4486",
+    "studioPort": 4486,
+    "fixtureOrigin": "http://127.0.0.1:4173",
+    "studioLog": "[studio] fixture server on http://127.0.0.1:4173\n[studio] Living Inspection Studio ready at http://127.0.0.1:4486\n[studio] runs are written to C:\\Users\\phcar\\AppData\\Local\\Temp\\studio-415-runtime-7F7Wri\n[studio] run 436aee99 completed exit=1 verified\n[studio] run e67fa2bb completed exit=1 verified\n",
+    "studioVersion": "0.6.1",
+    "clientSnapshot": [
+      {
+        "path": "app.js",
+        "bytes": 161209,
+        "sha256": "81002a7c1b4d50a46fd82c14ed29cdbd3a5b2771a5b481403ff12025f5640e65"
+      },
+      {
+        "path": "index.html",
+        "bytes": 11043,
+        "sha256": "8db83252a93e967c47990cd23bd069aa7b2aaa2e89dff9a5a545d72f68089d6f"
+      },
+      {
+        "path": "lib/camera.js",
+        "bytes": 10324,
+        "sha256": "e332271389180d7c1327dfa5ef657827fa5749ee5cd0f33fdd83799a79adad63"
+      },
+      {
+        "path": "lib/inspection.js",
+        "bytes": 5296,
+        "sha256": "f3af7d97fea7eb6f7c2f1af2ac9c6bfbd46d9d0c82373f4e625129f55ee938d2"
+      },
+      {
+        "path": "lib/presentation.js",
+        "bytes": 24812,
+        "sha256": "ea77c435c951de085ba44a95b700b933f40da9500a80faeaa72def06a8de78f3"
+      },
+      {
+        "path": "lib/sequence.js",
+        "bytes": 10056,
+        "sha256": "b219978b1a7032faae2616ff664fa6b3c9c37d91f992ba4833ff29fb063c4f6e"
+      },
+      {
+        "path": "styles.css",
+        "bytes": 59619,
+        "sha256": "1941bdf152abc77e796064b06e13738f047b8517c01c288836a62d5cfd8efd3a"
+      }
+    ],
+    "auditCompleted": true,
+    "runId": "436aee99-cdbf-4951-834a-d5abc3448987",
+    "legacyRunId": "1e6ac1d0-4150-4000-8000-000000000002",
+    "failedRunId": "e67fa2bb-a33b-4ea5-9d58-de369391b116",
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "error": null,
+    "studioExit": {
+      "expected": false,
+      "code": null
+    }
+  },
+  "summary": {
+    "checks": 71,
+    "passed": 71,
+    "failed": 0,
+    "failedChecks": [],
+    "checksOk": true,
+    "sessionOk": true
+  },
+  "checks": [
+    {
+      "size": "1600x1000",
+      "name": "audit completed with supplemental evidence",
+      "ok": true,
+      "measured": {
+        "runId": "436aee99-cdbf-4951-834a-d5abc3448987",
+        "findings": 28,
+        "causes": 7,
+        "events": 1450,
+        "supplemental": true,
+        "pages": [
+          "mobile",
+          "tablet",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "2x page layer is active with the Detail badge and native raster size",
+      "ok": true,
+      "measured": {
+        "density": "2",
+        "badge": {
+          "hidden": false,
+          "text": "Detail 2×"
+        },
+        "natural": [
+          750,
+          3912
+        ],
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "switching canonical ↔ 2x evidence moves no annotation, image or layer",
+      "ok": true,
+      "measured": {
+        "canonicalDensity": "1",
+        "annotationDriftPx": 0,
+        "deviceWindowDriftPx": 0
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: verify beat is the verify beat",
+      "ok": true,
+      "measured": {
+        "kind": "verify",
+        "outcome": "confirmed",
+        "aligned": "true",
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: the comparison sits inside the reserved drawer and the window",
+      "ok": true,
+      "measured": {
+        "drawer": {
+          "left": 994,
+          "top": 149,
+          "right": 1354,
+          "bottom": 606.8,
+          "width": 360,
+          "height": 457.8
+        },
+        "cf": {
+          "left": 1011,
+          "top": 287,
+          "right": 1337,
+          "bottom": 787.8,
+          "width": 326,
+          "height": 500.8
+        },
+        "onStage": 0,
+        "inner": [
+          1366,
+          768
+        ]
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: the comparison covers no part of the framed target",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 469.5,
+          "top": 290.6,
+          "right": 842.4,
+          "bottom": 466.7,
+          "width": 372.9,
+          "height": 176.1
+        },
+        "cf": {
+          "left": 1011,
+          "top": 287,
+          "right": 1337,
+          "bottom": 787.8,
+          "width": 326,
+          "height": 500.8
+        },
+        "overlap": null
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: the framed target sits inside the device window and the camera safe box",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 469.5,
+          "top": 290.6,
+          "right": 842.4,
+          "bottom": 466.7,
+          "width": 372.9,
+          "height": 176.1
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1337,
+          "bottom": 589.8,
+          "width": 1306,
+          "height": 422.3
+        },
+        "safeBox": {
+          "left": 286,
+          "top": 0,
+          "width": 678,
+          "height": 422.3
+        }
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: the journey bar and footer are inside the window and clear of the stage head",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 629.8,
+          "right": 1350,
+          "bottom": 677.5,
+          "width": 1334,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 618.8,
+          "right": 1366,
+          "bottom": 768,
+          "width": 1366,
+          "height": 149.3
+        },
+        "stageHead": {
+          "left": 12,
+          "top": 64,
+          "right": 1354,
+          "bottom": 118,
+          "width": 1342,
+          "height": 54
+        },
+        "banner": {
+          "left": 12,
+          "top": 118,
+          "right": 1354,
+          "bottom": 148.5,
+          "width": 1342,
+          "height": 30.5
+        }
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: the device window stays above the footer and the stage keeps its height",
+      "ok": true,
+      "measured": {
+        "deviceBottom": 589.8,
+        "footerTop": 618.8,
+        "stageHeight": 458.3
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: no horizontal overflow and the comparison column fits its drawer",
+      "ok": true,
+      "measured": {
+        "horizontalOverflow": false,
+        "contextScroll": {
+          "scrollWidth": 358,
+          "clientWidth": 358
+        },
+        "bodyScroll": {
+          "scrollHeight": 571,
+          "clientHeight": 571,
+          "scrollWidth": 326,
+          "clientWidth": 326
+        }
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: after image is the isolated experimental artifact and not applied",
+      "ok": true,
+      "measured": {
+        "afterComplete": true,
+        "beforeComplete": true,
+        "experimental": "true",
+        "afterRect": {
+          "left": 1177,
+          "top": 541.3,
+          "right": 1337,
+          "bottom": 631.7,
+          "width": 160,
+          "height": 90.5
+        },
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: grouped cause states its representative scope",
+      "ok": true,
+      "measured": {
+        "scope": "Representative element #card-basic at Mobile · 9 findings share this cause; the other 8 were not independently re-tested."
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "workshop: guided magnification stays inside the recorded raster detail",
+      "ok": true,
+      "measured": {
+        "guidedCap": 2,
+        "cameraScale": 1.0871720116618078
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "no experimental image or counterfactual is revealed before the verify beat",
+      "ok": true,
+      "measured": {
+        "beats": [
+          {
+            "beat": 0,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 1,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 2,
+            "kind": "measure",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 3,
+            "kind": "compare",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 4,
+            "kind": "diagnose",
+            "images": 0,
+            "cf": 0
+          }
+        ]
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "divider mode is available, interactive and fits the drawer",
+      "ok": true,
+      "measured": {
+        "available": true,
+        "mode": "divider",
+        "dividerHidden": false,
+        "before": {
+          "mode": "divider",
+          "clip": "inset(0px 0px 0px 50%)",
+          "sliderValue": "50",
+          "sliderVisible": true
+        },
+        "after": {
+          "split": "30%",
+          "clip": "inset(0px 0px 0px 30%)",
+          "readout": "30% experimental"
+        },
+        "dividerInsideDrawer": true,
+        "sliderInsideDrawer": true,
+        "dividerWidth": 326,
+        "drawerWidth": 360
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "legacy: an old recording loads canonical 1x evidence with no detail badge or supplemental problems",
+      "ok": true,
+      "measured": {
+        "density": "1",
+        "badgeHidden": true,
+        "src": "/api/runs/1e6ac1d0-4150-4000-8000-000000000002/files/viewports/mobile/page.png"
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "legacy: guided cap stays 1x and the verify beat keeps numeric proof instead of inventing images",
+      "ok": true,
+      "measured": {
+        "guidedCap": 1,
+        "cf": 0,
+        "experimental": 0,
+        "proof": 1,
+        "kind": "verify"
+      }
+    },
+    {
+      "size": "1366x768",
+      "name": "legacy: layout invariants still hold without supplemental evidence",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 629.8,
+          "right": 1350,
+          "bottom": 677.5,
+          "width": 1334,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 618.8,
+          "right": 1366,
+          "bottom": 768,
+          "width": 1366,
+          "height": 149.3
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1337,
+          "bottom": 589.8,
+          "width": 1306,
+          "height": 422.3
+        },
+        "annotation": {
+          "left": 484.5,
+          "top": 297.6,
+          "right": 827.5,
+          "bottom": 459.6,
+          "width": 343,
+          "height": 162
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "2x page layer is active with the Detail badge and native raster size",
+      "ok": true,
+      "measured": {
+        "density": "2",
+        "badge": {
+          "hidden": false,
+          "text": "Detail 2×"
+        },
+        "natural": [
+          750,
+          3912
+        ],
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "switching canonical ↔ 2x evidence moves no annotation, image or layer",
+      "ok": true,
+      "measured": {
+        "canonicalDensity": "1",
+        "annotationDriftPx": 0,
+        "deviceWindowDriftPx": 0
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: verify beat is the verify beat",
+      "ok": true,
+      "measured": {
+        "kind": "verify",
+        "outcome": "confirmed",
+        "aligned": "true",
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: the comparison sits inside the reserved drawer and the window",
+      "ok": true,
+      "measured": {
+        "drawer": {
+          "left": 1124,
+          "top": 149,
+          "right": 1524,
+          "bottom": 798.8,
+          "width": 400,
+          "height": 649.8
+        },
+        "cf": {
+          "left": 1141,
+          "top": 287,
+          "right": 1507,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "onStage": 0,
+        "inner": [
+          1536,
+          960
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: the comparison covers no part of the framed target",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 514.3,
+          "top": 372.3,
+          "right": 947.7,
+          "bottom": 577,
+          "width": 433.4,
+          "height": 204.7
+        },
+        "cf": {
+          "left": 1141,
+          "top": 287,
+          "right": 1507,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "overlap": null
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: the framed target sits inside the device window and the camera safe box",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 514.3,
+          "top": 372.3,
+          "right": 947.7,
+          "bottom": 577,
+          "width": 433.4,
+          "height": 204.7
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1507,
+          "bottom": 781.8,
+          "width": 1476,
+          "height": 614.3
+        },
+        "safeBox": {
+          "left": 306,
+          "top": 0,
+          "width": 788,
+          "height": 614.3
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: the journey bar and footer are inside the window and clear of the stage head",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 821.8,
+          "right": 1520,
+          "bottom": 869.5,
+          "width": 1504,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 810.8,
+          "right": 1536,
+          "bottom": 960,
+          "width": 1536,
+          "height": 149.3
+        },
+        "stageHead": {
+          "left": 12,
+          "top": 64,
+          "right": 1524,
+          "bottom": 118,
+          "width": 1512,
+          "height": 54
+        },
+        "banner": {
+          "left": 12,
+          "top": 118,
+          "right": 1524,
+          "bottom": 148.5,
+          "width": 1512,
+          "height": 30.5
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: the device window stays above the footer and the stage keeps its height",
+      "ok": true,
+      "measured": {
+        "deviceBottom": 781.8,
+        "footerTop": 810.8,
+        "stageHeight": 650.3
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: no horizontal overflow and the comparison column fits its drawer",
+      "ok": true,
+      "measured": {
+        "horizontalOverflow": false,
+        "contextScroll": {
+          "scrollWidth": 398,
+          "clientWidth": 398
+        },
+        "bodyScroll": {
+          "scrollHeight": 548,
+          "clientHeight": 548,
+          "scrollWidth": 366,
+          "clientWidth": 366
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: after image is the isolated experimental artifact and not applied",
+      "ok": true,
+      "measured": {
+        "afterComplete": true,
+        "beforeComplete": true,
+        "experimental": "true",
+        "afterRect": {
+          "left": 1327,
+          "top": 506.5,
+          "right": 1507,
+          "bottom": 608.2,
+          "width": 180,
+          "height": 101.7
+        },
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: grouped cause states its representative scope",
+      "ok": true,
+      "measured": {
+        "scope": "Representative element #card-basic at Mobile · 9 findings share this cause; the other 8 were not independently re-tested."
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "workshop: guided magnification stays inside the recorded raster detail",
+      "ok": true,
+      "measured": {
+        "guidedCap": 2,
+        "cameraScale": 1.2635568513119535
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "no experimental image or counterfactual is revealed before the verify beat",
+      "ok": true,
+      "measured": {
+        "beats": [
+          {
+            "beat": 0,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 1,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 2,
+            "kind": "measure",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 3,
+            "kind": "compare",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 4,
+            "kind": "diagnose",
+            "images": 0,
+            "cf": 0
+          }
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "divider mode is available, interactive and fits the drawer",
+      "ok": true,
+      "measured": {
+        "available": true,
+        "mode": "divider",
+        "dividerHidden": false,
+        "before": {
+          "mode": "divider",
+          "clip": "inset(0px 0px 0px 50%)",
+          "sliderValue": "50",
+          "sliderVisible": true
+        },
+        "after": {
+          "split": "30%",
+          "clip": "inset(0px 0px 0px 30%)",
+          "readout": "30% experimental"
+        },
+        "dividerInsideDrawer": true,
+        "sliderInsideDrawer": true,
+        "dividerWidth": 366,
+        "drawerWidth": 400
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "2x page layer is active with the Detail badge and native raster size",
+      "ok": true,
+      "measured": {
+        "density": "2",
+        "badge": {
+          "hidden": false,
+          "text": "Detail 2×"
+        },
+        "natural": [
+          750,
+          3912
+        ],
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "switching canonical ↔ 2x evidence moves no annotation, image or layer",
+      "ok": true,
+      "measured": {
+        "canonicalDensity": "1",
+        "annotationDriftPx": 0,
+        "deviceWindowDriftPx": 0
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: verify beat is the verify beat",
+      "ok": true,
+      "measured": {
+        "kind": "verify",
+        "outcome": "confirmed",
+        "aligned": "true",
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: the comparison sits inside the reserved drawer and the window",
+      "ok": true,
+      "measured": {
+        "drawer": {
+          "left": 1188,
+          "top": 149,
+          "right": 1588,
+          "bottom": 838.8,
+          "width": 400,
+          "height": 689.8
+        },
+        "cf": {
+          "left": 1205,
+          "top": 287,
+          "right": 1571,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "onStage": 0,
+        "inner": [
+          1600,
+          1000
+        ]
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: the comparison covers no part of the framed target",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 528.7,
+          "top": 384,
+          "right": 997.3,
+          "bottom": 605.3,
+          "width": 468.6,
+          "height": 221.3
+        },
+        "cf": {
+          "left": 1205,
+          "top": 287,
+          "right": 1571,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "overlap": null
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: the framed target sits inside the device window and the camera safe box",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 528.7,
+          "top": 384,
+          "right": 997.3,
+          "bottom": 605.3,
+          "width": 468.6,
+          "height": 221.3
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1571,
+          "bottom": 821.8,
+          "width": 1540,
+          "height": 654.3
+        },
+        "safeBox": {
+          "left": 306,
+          "top": 0,
+          "width": 852,
+          "height": 654.3
+        }
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: the journey bar and footer are inside the window and clear of the stage head",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 861.8,
+          "right": 1584,
+          "bottom": 909.5,
+          "width": 1568,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 850.8,
+          "right": 1600,
+          "bottom": 1000,
+          "width": 1600,
+          "height": 149.3
+        },
+        "stageHead": {
+          "left": 12,
+          "top": 64,
+          "right": 1588,
+          "bottom": 118,
+          "width": 1576,
+          "height": 54
+        },
+        "banner": {
+          "left": 12,
+          "top": 118,
+          "right": 1588,
+          "bottom": 148.5,
+          "width": 1576,
+          "height": 30.5
+        }
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: the device window stays above the footer and the stage keeps its height",
+      "ok": true,
+      "measured": {
+        "deviceBottom": 821.8,
+        "footerTop": 850.8,
+        "stageHeight": 690.3
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: no horizontal overflow and the comparison column fits its drawer",
+      "ok": true,
+      "measured": {
+        "horizontalOverflow": false,
+        "contextScroll": {
+          "scrollWidth": 398,
+          "clientWidth": 398
+        },
+        "bodyScroll": {
+          "scrollHeight": 548,
+          "clientHeight": 548,
+          "scrollWidth": 366,
+          "clientWidth": 366
+        }
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: after image is the isolated experimental artifact and not applied",
+      "ok": true,
+      "measured": {
+        "afterComplete": true,
+        "beforeComplete": true,
+        "experimental": "true",
+        "afterRect": {
+          "left": 1391,
+          "top": 506.5,
+          "right": 1571,
+          "bottom": 608.2,
+          "width": 180,
+          "height": 101.7
+        },
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: grouped cause states its representative scope",
+      "ok": true,
+      "measured": {
+        "scope": "Representative element #card-basic at Mobile · 9 findings share this cause; the other 8 were not independently re-tested."
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "workshop: guided magnification stays inside the recorded raster detail",
+      "ok": true,
+      "measured": {
+        "guidedCap": 2,
+        "cameraScale": 1.3661807580174927
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "no experimental image or counterfactual is revealed before the verify beat",
+      "ok": true,
+      "measured": {
+        "beats": [
+          {
+            "beat": 0,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 1,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 2,
+            "kind": "measure",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 3,
+            "kind": "compare",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 4,
+            "kind": "diagnose",
+            "images": 0,
+            "cf": 0
+          }
+        ]
+      }
+    },
+    {
+      "size": "1600x1000",
+      "name": "divider mode is available, interactive and fits the drawer",
+      "ok": true,
+      "measured": {
+        "available": true,
+        "mode": "divider",
+        "dividerHidden": false,
+        "before": {
+          "mode": "divider",
+          "clip": "inset(0px 0px 0px 50%)",
+          "sliderValue": "50",
+          "sliderVisible": true
+        },
+        "after": {
+          "split": "30%",
+          "clip": "inset(0px 0px 0px 30%)",
+          "readout": "30% experimental"
+        },
+        "dividerInsideDrawer": true,
+        "sliderInsideDrawer": true,
+        "dividerWidth": 366,
+        "drawerWidth": 400
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "2x page layer is active with the Detail badge and native raster size",
+      "ok": true,
+      "measured": {
+        "density": "2",
+        "badge": {
+          "hidden": false,
+          "text": "Detail 2×"
+        },
+        "natural": [
+          750,
+          3912
+        ],
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "switching canonical ↔ 2x evidence moves no annotation, image or layer",
+      "ok": true,
+      "measured": {
+        "canonicalDensity": "1",
+        "annotationDriftPx": 0,
+        "deviceWindowDriftPx": 0
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: verify beat is the verify beat",
+      "ok": true,
+      "measured": {
+        "kind": "verify",
+        "outcome": "confirmed",
+        "aligned": "true",
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: the comparison sits inside the reserved drawer and the window",
+      "ok": true,
+      "measured": {
+        "drawer": {
+          "left": 1508,
+          "top": 149,
+          "right": 1908,
+          "bottom": 918.8,
+          "width": 400,
+          "height": 769.8
+        },
+        "cf": {
+          "left": 1525,
+          "top": 287,
+          "right": 1891,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "onStage": 0,
+        "inner": [
+          1920,
+          1080
+        ]
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: the comparison covers no part of the framed target",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 600.7,
+          "top": 382.4,
+          "right": 1245.3,
+          "bottom": 686.8,
+          "width": 644.6,
+          "height": 304.4
+        },
+        "cf": {
+          "left": 1525,
+          "top": 287,
+          "right": 1891,
+          "bottom": 764.3,
+          "width": 366,
+          "height": 477.3
+        },
+        "overlap": null
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: the framed target sits inside the device window and the camera safe box",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 600.7,
+          "top": 382.4,
+          "right": 1245.3,
+          "bottom": 686.8,
+          "width": 644.6,
+          "height": 304.4
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1891,
+          "bottom": 901.8,
+          "width": 1860,
+          "height": 734.3
+        },
+        "safeBox": {
+          "left": 306,
+          "top": 0,
+          "width": 1172,
+          "height": 734.3
+        }
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: the journey bar and footer are inside the window and clear of the stage head",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 941.8,
+          "right": 1904,
+          "bottom": 989.5,
+          "width": 1888,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 930.8,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 149.3
+        },
+        "stageHead": {
+          "left": 12,
+          "top": 64,
+          "right": 1908,
+          "bottom": 118,
+          "width": 1896,
+          "height": 54
+        },
+        "banner": {
+          "left": 12,
+          "top": 118,
+          "right": 1908,
+          "bottom": 148.5,
+          "width": 1896,
+          "height": 30.5
+        }
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: the device window stays above the footer and the stage keeps its height",
+      "ok": true,
+      "measured": {
+        "deviceBottom": 901.8,
+        "footerTop": 930.8,
+        "stageHeight": 770.3
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: no horizontal overflow and the comparison column fits its drawer",
+      "ok": true,
+      "measured": {
+        "horizontalOverflow": false,
+        "contextScroll": {
+          "scrollWidth": 398,
+          "clientWidth": 398
+        },
+        "bodyScroll": {
+          "scrollHeight": 548,
+          "clientHeight": 548,
+          "scrollWidth": 366,
+          "clientWidth": 366
+        }
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: after image is the isolated experimental artifact and not applied",
+      "ok": true,
+      "measured": {
+        "afterComplete": true,
+        "beforeComplete": true,
+        "experimental": "true",
+        "afterRect": {
+          "left": 1711,
+          "top": 506.5,
+          "right": 1891,
+          "bottom": 608.2,
+          "width": 180,
+          "height": 101.7
+        },
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: grouped cause states its representative scope",
+      "ok": true,
+      "measured": {
+        "scope": "Representative element #card-basic at Mobile · 9 findings share this cause; the other 8 were not independently re-tested."
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "workshop: guided magnification stays inside the recorded raster detail",
+      "ok": true,
+      "measured": {
+        "guidedCap": 2,
+        "cameraScale": 1.8793002915451895
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "no experimental image or counterfactual is revealed before the verify beat",
+      "ok": true,
+      "measured": {
+        "beats": [
+          {
+            "beat": 0,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 1,
+            "kind": null,
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 2,
+            "kind": "measure",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 3,
+            "kind": "compare",
+            "images": 0,
+            "cf": 0
+          },
+          {
+            "beat": 4,
+            "kind": "diagnose",
+            "images": 0,
+            "cf": 0
+          }
+        ]
+      }
+    },
+    {
+      "size": "1920x1080",
+      "name": "divider mode is available, interactive and fits the drawer",
+      "ok": true,
+      "measured": {
+        "available": true,
+        "mode": "divider",
+        "dividerHidden": false,
+        "before": {
+          "mode": "divider",
+          "clip": "inset(0px 0px 0px 50%)",
+          "sliderValue": "50",
+          "sliderVisible": true
+        },
+        "after": {
+          "split": "30%",
+          "clip": "inset(0px 0px 0px 30%)",
+          "readout": "30% experimental"
+        },
+        "dividerInsideDrawer": true,
+        "sliderInsideDrawer": true,
+        "dividerWidth": 366,
+        "drawerWidth": 400
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: verify beat is the verify beat",
+      "ok": true,
+      "measured": {
+        "kind": "verify",
+        "outcome": "not-achieved",
+        "aligned": "true",
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: the comparison sits inside the reserved drawer and the window",
+      "ok": true,
+      "measured": {
+        "drawer": {
+          "left": 1124,
+          "top": 149,
+          "right": 1524,
+          "bottom": 798.8,
+          "width": 400,
+          "height": 649.8
+        },
+        "cf": {
+          "left": 1141,
+          "top": 287,
+          "right": 1507,
+          "bottom": 695.2,
+          "width": 366,
+          "height": 408.2
+        },
+        "onStage": 0,
+        "inner": [
+          1536,
+          960
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: the comparison covers no part of the framed target",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 404,
+          "top": 255.5,
+          "right": 764,
+          "bottom": 327.5,
+          "width": 360,
+          "height": 72
+        },
+        "cf": {
+          "left": 1141,
+          "top": 287,
+          "right": 1507,
+          "bottom": 695.2,
+          "width": 366,
+          "height": 408.2
+        },
+        "overlap": null
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: the framed target sits inside the device window and the camera safe box",
+      "ok": true,
+      "measured": {
+        "annotation": {
+          "left": 404,
+          "top": 255.5,
+          "right": 764,
+          "bottom": 327.5,
+          "width": 360,
+          "height": 72
+        },
+        "deviceWindow": {
+          "left": 31,
+          "top": 167.5,
+          "right": 1507,
+          "bottom": 781.8,
+          "width": 1476,
+          "height": 614.3
+        },
+        "safeBox": {
+          "left": 306,
+          "top": 0,
+          "width": 788,
+          "height": 614.3
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: the journey bar and footer are inside the window and clear of the stage head",
+      "ok": true,
+      "measured": {
+        "journeyBar": {
+          "left": 16,
+          "top": 821.8,
+          "right": 1520,
+          "bottom": 869.5,
+          "width": 1504,
+          "height": 47.8
+        },
+        "footer": {
+          "left": 0,
+          "top": 810.8,
+          "right": 1536,
+          "bottom": 960,
+          "width": 1536,
+          "height": 149.3
+        },
+        "stageHead": {
+          "left": 12,
+          "top": 64,
+          "right": 1524,
+          "bottom": 118,
+          "width": 1512,
+          "height": 54
+        },
+        "banner": {
+          "left": 12,
+          "top": 118,
+          "right": 1524,
+          "bottom": 148.5,
+          "width": 1512,
+          "height": 30.5
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: the device window stays above the footer and the stage keeps its height",
+      "ok": true,
+      "measured": {
+        "deviceBottom": 781.8,
+        "footerTop": 810.8,
+        "stageHeight": 650.3
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: no horizontal overflow and the comparison column fits its drawer",
+      "ok": true,
+      "measured": {
+        "horizontalOverflow": false,
+        "contextScroll": {
+          "scrollWidth": 398,
+          "clientWidth": 398
+        },
+        "bodyScroll": {
+          "scrollHeight": 479,
+          "clientHeight": 479,
+          "scrollWidth": 366,
+          "clientWidth": 366
+        }
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: after image is the isolated experimental artifact and not applied",
+      "ok": true,
+      "measured": {
+        "afterComplete": true,
+        "beforeComplete": true,
+        "experimental": "true",
+        "afterRect": {
+          "left": 1327,
+          "top": 488,
+          "right": 1507,
+          "bottom": 555.6,
+          "width": 180,
+          "height": 67.6
+        },
+        "modes": [
+          "before",
+          "after",
+          "side",
+          "divider"
+        ]
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed-experiment: grouped cause states its representative scope",
+      "ok": true,
+      "measured": {
+        "scope": "Representative element #dup at Mobile · tested once."
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed experiment: shown as not-achieved with 36px → 36px against a 40px expectation",
+      "ok": true,
+      "measured": {
+        "outcome": "not-achieved",
+        "aligned": "true",
+        "context": "6 / 7 · subject 1 / 1 Control box #dup height fail Visual counterfactual did not reach the expected value 36pxrecorded → 36pxexperimental result 40pxexpected The experiment was applied, but the value stayed at 36px instead of reaching 40px. The after image is what actually happened. Replaced height:"
+      }
+    },
+    {
+      "size": "1536x960",
+      "name": "failed experiment: before and after pixels are identical (nothing fabricated)",
+      "ok": true,
+      "measured": {
+        "size": [
+          456,
+          168
+        ],
+        "changedPixels": 0
+      }
+    }
+  ]
+}

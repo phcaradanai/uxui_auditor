@@ -296,15 +296,34 @@ test('D3: exactly one primary measurement readout is on screen per beat', { time
   });
 });
 
-test('D4: guided beats never upscale the DPR-1 capture', { timeout: 300_000 }, async () => {
+test('D4: guided beats never upscale beyond the recorded raster detail', { timeout: 300_000 }, async () => {
   await withStudio(async () => {
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     try {
       await runWorkshop(page);
       await openJourney(page);
-      const cap = await page.evaluate(() => window.__studio.GUIDED_MAX_SCALE);
-      assert.equal(cap, 1);
+      // Phase 4.1.5: the Studio's workshop run records supplemental 2x page evidence, so the
+      // derived cap is min(4, sourceDensity / displayDpr) = 2 on a DPR-1 display. The rule is
+      // unchanged: never magnify beyond the raster detail actually recorded.
+      const basis = await page.evaluate(() => {
+        const studio = window.__studio;
+        const viewportId = studio.state.activeViewportId;
+        return {
+          cap: studio.guidedMaxScale(),
+          density: studio.pageDensityFor(viewportId),
+          dpr: window.devicePixelRatio,
+          cameraDensity: studio.cameras.get(viewportId)?.sourceDensity,
+          cameraCap: studio.cameras.get(viewportId)?.usefulMaxScale,
+        };
+      });
+      const expectedCap = Math.max(1, Math.min(4, basis.density / Math.max(basis.dpr, 1)));
+      assert.equal(basis.density, 2, 'the Studio run captured 2x supplemental page evidence');
+      assert.equal(basis.cap, expectedCap);
+      assert.equal(basis.cap, 2);
+      assert.equal(basis.cameraDensity, 2);
+      assert.equal(basis.cameraCap, expectedCap);
+      const cap = basis.cap;
       for (let index = 0; index < 7; index++) {
         await page.evaluate((target) => window.__studio.goToBeat(target), index);
         await page.waitForTimeout(800);
@@ -313,16 +332,40 @@ test('D4: guided beats never upscale the DPR-1 capture', { timeout: 300_000 }, a
           return camera.scale;
         });
         assert.ok(scale <= cap + 0.001,
-          `beat ${index}: a guided beat must not magnify a 1× capture, saw ${scale.toFixed(3)}×`);
+          `beat ${index}: a guided beat must not magnify beyond the 2x raster detail, saw ${scale.toFixed(3)}x`);
       }
+      // Without supplemental evidence the derived cap falls back to the historical 1x rule: an old
+      // recording (or a canonical-only run) behaves exactly as it did in 4.1.2.
+      const fallback = await page.evaluate(async () => {
+        const studio = window.__studio;
+        const state = studio.state;
+        const saved = new Map(state.model.pages2x);
+        const savedEvents = new Map(state.model.hiresAvailability);
+        state.model.pages2x.clear();
+        state.model.hiresAvailability.clear();
+        studio.syncDeviceAssets();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const fallbackCap = studio.guidedMaxScale();
+        studio.goToBeat(3);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        const scale = studio.cameras.get(state.activeViewportId).scale;
+        state.model.pages2x = saved;
+        state.model.hiresAvailability = savedEvents;
+        studio.syncDeviceAssets();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return { cap: fallbackCap, scale };
+      });
+      assert.equal(fallback.cap, 1, 'a recording with canonical 1x evidence keeps the 1x cap');
+      assert.ok(fallback.scale <= 1.001, `canonical framing must stay within 1x, saw ${fallback.scale.toFixed(3)}x`);
+      assert.equal(await page.evaluate(() => window.__studio.guidedMaxScale()), 2, 'restored supplemental evidence regains the 2x cap');
       // An explicit user zoom is still allowed to magnify: the cap is a presentation rule, not a
       // capability limit.
       const manual = await page.evaluate(() => {
         window.__studio.pause();
-        window.__studio.focusSelection({ zoom: 2 });
+        window.__studio.focusSelection({ zoom: 2.6 });
         return window.__studio.cameras.get(window.__studio.state.activeViewportId).tz;
       });
-      assert.ok(manual > cap, `manual zoom must still magnify, saw ${manual.toFixed(3)}×`);
+      assert.ok(manual > cap, `manual zoom must still magnify, saw ${manual.toFixed(3)}x`);
     } finally {
       await browser.close();
     }
@@ -401,32 +444,34 @@ test('D6: the magnification cap survives a panel toggle and a window resize', { 
     try {
       await runWorkshop(page);
       await openJourney(page);
+      const cap = await page.evaluate(() => window.__studio.guidedMaxScale());
+      assert.equal(cap, 2);
       await page.evaluate(() => window.__studio.goToBeat(3));
       await page.waitForTimeout(1100);
       const atBeat = await geometry(page);
-      assert.ok(atBeat.scale <= 1 + 0.001, `the compare beat frames inside the cap, saw ${atBeat.scale}`);
+      assert.ok(atBeat.scale <= cap + 0.001, `the compare beat frames inside the ${cap}x cap, saw ${atBeat.scale}`);
 
       // A panel toggle re-frames through the same contract.
       await page.locator('#btn-drawer').click();
       await page.waitForTimeout(1300);
       const toggled = await geometry(page);
-      assert.ok(toggled.scale <= 1 + 0.001,
-        `closing the panel must not re-frame above 1�, saw ${toggled.scale}`);
+      assert.ok(toggled.scale <= cap + 0.001,
+        `closing the panel must not re-frame above ${cap}x, saw ${toggled.scale}`);
 
       // So does a real window resize.
       await page.setViewportSize({ width: 1920, height: 1080 });
       await page.waitForTimeout(1500);
       const resized = await geometry(page);
-      assert.ok(resized.scale <= 1 + 0.001,
-        `resizing must not re-frame above 1�, saw ${resized.scale}`);
+      assert.ok(resized.scale <= cap + 0.001,
+        `resizing must not re-frame above ${cap}x, saw ${resized.scale}`);
 
       // Manual framing is still allowed to magnify: the cap is a guided-beat rule, not a limit.
       const manual = await page.evaluate(() => {
         window.__studio.stopJourney({ keepBeats: false });
-        window.__studio.focusSelection({ zoom: 1.8 });
+        window.__studio.focusSelection({ zoom: 2.6 });
         return window.__studio.cameras.get(window.__studio.state.activeViewportId).tz;
       });
-      assert.ok(manual > 1, `manual zoom must still magnify, saw ${manual.toFixed(3)}�`);
+      assert.ok(manual > cap, `manual zoom must still magnify, saw ${manual.toFixed(3)}x`);
     } finally {
       await browser.close();
     }

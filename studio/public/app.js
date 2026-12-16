@@ -56,6 +56,9 @@ const state = {
   subjectIndex: 0,
   /** The recorded finding the current guided session is about; a different one ends it. */
   journeyFindingId: null,
+  /** Supplemental evidence sidecar for the loaded run (Phase 4.1.5); null for older recordings. */
+  supplemental: null,
+  supplementalProblems: [],
   tab: 'run',
   detailsOpen: false,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -75,7 +78,7 @@ for (const id of [
   'btn-chapter-prev', 'btn-chapter-next', 'btn-replay', 'btn-details', 'btn-details-close',
   'details-panel', 'details-event', 'details-artifacts', 'mode-badge', 'progress',
   'progress-fill', 'progress-label', 'speed', 'view-focus', 'view-compare',
-  'coverage-statement', 'stage-id', 'stage-sub', 'step-rail', 'btn-fit', 'btn-zoom-in',
+  'coverage-statement', 'stage-id', 'stage-sub', 'stage-detail', 'step-rail', 'btn-fit', 'btn-zoom-in',
   'btn-zoom-out', 'btn-focus-element', 'btn-reset-view', 'btn-drawer', 'left-rail', 'btn-rail',
   'diagnosis', 'inspection-lens', 'beat-banner',
   'context', 'context-step', 'context-subject', 'context-body', 'lens-slot',
@@ -104,7 +107,16 @@ async function api(path, options) {
 // ------------------------------------------------------------------ model
 
 function emptyModel() {
-  return { viewports: new Map(), order: [] };
+  return {
+    viewports: new Map(),
+    order: [],
+    // Supplemental evidence is a projection of the sidecar, never a replacement for the model.
+    pages2x: new Map(),
+    counterfactuals: new Map(),
+    hiresAvailability: new Map(),
+    cfAvailability: new Map(),
+    supplementalRequested: false,
+  };
 }
 
 function ensureViewport(model, viewportId, patch = {}) {
@@ -294,6 +306,7 @@ function rebuildModel() {
   const model = emptyModel();
   for (const event of state.events) ingest(event, model);
   annotateFindingIndices(model);
+  applySupplemental(model);
   state.model = model;
   state.steps = buildSteps(state.events);
   const active = state.activeViewportId;
@@ -301,6 +314,104 @@ function rebuildModel() {
     const firstDone = model.order.find(id => model.viewports.get(id).screenshots.size);
     state.activeViewportId = firstDone ?? model.order[0] ?? null;
   }
+}
+
+// ------------------------------------------------------------------ supplemental evidence
+
+/**
+ * Whether a supplemental page artifact may be used for this recording.
+ *
+ * The sidecar is untrusted input as far as the client is concerned: it must belong to this run,
+ * describe the canonical snapshot that is actually loaded, be marked equivalent to the canonical
+ * page state, and map its raster to the recorded CSS document at the recorded density. Anything
+ * else is rejected — the canonical evidence is shown instead, and the reason is recorded.
+ */
+function validateSupplementalPage(page, runId) {
+  if (!page || typeof page !== 'object') return { ok: false, reason: 'missing' };
+  if (page.runId !== runId) return { ok: false, reason: 'belongs to another run' };
+  if (page.compatibility?.equivalent !== true) return { ok: false, reason: 'page state not established as equivalent' };
+  if (!String(page.path ?? '').startsWith('supplemental/pages/')) return { ok: false, reason: 'path outside supplemental/pages' };
+  const documentSize = page.css?.document;
+  const raster = page.raster;
+  const density = Number(page.density);
+  if (!documentSize || !raster || !Number.isFinite(density) || density <= 0) return { ok: false, reason: 'incomplete geometry metadata' };
+  if (raster.width !== Math.round(documentSize.width * density)
+    || raster.height !== Math.round(documentSize.height * density)) {
+    return { ok: false, reason: 'raster does not equal CSS × density' };
+  }
+  const canonicalSnapshot = state.report?.viewports?.find((viewport) => viewport.id === page.viewportId)?.snapshot
+    ?? null;
+  if (page.canonical?.path && canonicalSnapshot?.path && page.canonical.path !== canonicalSnapshot.path) {
+    return { ok: false, reason: 'describes a different canonical snapshot' };
+  }
+  if (page.canonical?.sha256 && canonicalSnapshot?.sha256 && page.canonical.sha256 !== canonicalSnapshot.sha256) {
+    return { ok: false, reason: 'canonical snapshot hash differs' };
+  }
+  return { ok: true };
+}
+
+/** Project the sidecar onto the model: validated 2x pages, counterfactual records, availability. */
+function applySupplemental(model) {
+  model.pages2x = new Map();
+  model.counterfactuals = new Map();
+  model.hiresAvailability = new Map();
+  model.cfAvailability = new Map();
+  model.supplementalRequested = false;
+  if (!state.supplemental) return;
+  const sidecar = state.supplemental;
+  if (sidecar.runId !== state.runId) {
+    state.supplementalProblems = [`sidecar belongs to run ${sidecar.runId}, not ${state.runId}`];
+    return;
+  }
+  model.supplementalRequested = true;
+  for (const entry of sidecar.counterfactuals ?? []) {
+    if (!entry?.causeId) continue;
+    if (!state.report?.causes?.some((cause) => cause.id === entry.causeId)) continue;
+    model.counterfactuals.set(entry.causeId, entry);
+  }
+  for (const page of sidecar.pages ?? []) {
+    const verdict = validateSupplementalPage(page, state.runId);
+    if (!verdict.ok) {
+      state.supplementalProblems.push(`viewport ${page.viewportId}: ${verdict.reason}`);
+      continue;
+    }
+    model.pages2x.set(page.viewportId, page);
+  }
+  state.events.forEach((event, index) => {
+    const payload = event.payload ?? {};
+    if (event.type === 'page.highres.captured' && payload.viewportId) {
+      model.hiresAvailability.set(payload.viewportId, index);
+    }
+    if (event.type === 'cause.counterfactual.visual' && payload.causeId) {
+      model.cfAvailability.set(payload.causeId, index);
+    }
+  });
+}
+
+/** The supplemental page artifact usable at the current playhead, or null for canonical. */
+function pageArtifactFor(viewportId) {
+  const page = state.model?.pages2x?.get(viewportId) ?? null;
+  if (!page) return null;
+  // Chronological availability: a supplemental artifact recorded later in the run must not be
+  // shown at a playhead that precedes its capture event.
+  const at = state.model.hiresAvailability?.get(viewportId);
+  if (typeof at === 'number' && at > playhead()) return null;
+  return page;
+}
+
+/** Raster density of the page asset that should be on screen for this viewport (1 = canonical). */
+function pageDensityFor(viewportId) {
+  const page = pageArtifactFor(viewportId);
+  return page ? (Number(page.density) || 1) : 1;
+}
+
+/** The recorded visual counterfactual for a cause and whether it is available at this playhead. */
+function counterfactualVisualState(causeId) {
+  const entry = state.model?.counterfactuals?.get(causeId) ?? null;
+  if (!entry) return { entry: null, status: 'none' };
+  const at = state.model.cfAvailability?.get(causeId);
+  if (typeof at === 'number' && at > playhead()) return { entry, status: 'pending' };
+  return { entry, status: 'available' };
 }
 
 // ------------------------------------------------------------------ helpers
@@ -868,7 +979,7 @@ function applyBeat(beat) {
       syncPresentation();
       closeDrawer();
       layoutDevices();
-      focusSelection({ maxScale: GUIDED_MAX_SCALE });
+      focusSelection();
       break;
     }
     case 'measure':
@@ -880,7 +991,7 @@ function applyBeat(beat) {
       syncPresentation();
       openDrawer();
       layoutDevices();
-      focusSelection({ maxScale: GUIDED_MAX_SCALE });
+      focusSelection();
       break;
     }
     case 'diagnose':
@@ -891,7 +1002,7 @@ function applyBeat(beat) {
       syncPresentation();
       openDrawer();
       layoutDevices();
-      focusSelection({ maxScale: GUIDED_MAX_SCALE });
+      focusSelection();
       break;
     }
     default:
@@ -1078,6 +1189,10 @@ function layoutDevices() {
     camera.setContext({
       windowWidth, windowHeight, pageWidth, pageHeight,
       viewportWidth, viewportHeight, safe, mode,
+      // Resolution-aware magnification: the usable raster detail comes from the artifact that is
+      // actually shown for this viewport, and from the display the Studio is running on.
+      sourceDensity: pageDensityFor(entry.id),
+      displayDpr: window.devicePixelRatio || 1,
     });
 
     const signature = `${mode}|${Math.round(windowWidth)}x${Math.round(windowHeight)}|${safe.left}|${safe.right}`;
@@ -1302,8 +1417,13 @@ function buildDevices() {
       image: device.querySelector('img.shot'),
       annotations: device.querySelector('.annotations'),
       cameraReady: false,
+      // Asset bookkeeping for the canonical/supplemental image swap.
+      currentUrl: screenshotUrl(entry.screenshots.get('viewport')),
+      currentDensity: 1,
+      assetToken: null,
     };
     rig.image.src = screenshotUrl(entry.screenshots.get('viewport'));
+    rig.image.dataset.density = '1';
     rig.image.addEventListener('click', (event) => onDeviceClick(entry.id, event));
     rig.window.addEventListener('wheel', (event) => {
       if (!event.ctrlKey && !event.metaKey && event.deltaMode !== 0) return;
@@ -1514,17 +1634,6 @@ function reconcileJourney() {
   state.playing = false;
 }
 
-/**
- * The magnification ceiling for whatever framing happens right now.
- *
- * Every path that re-frames during a journey — a beat, a panel toggle, a window resize, a fresh
- * camera snapshot — goes through here, so the "guided beats never upscale a DPR-1 capture" rule
- * cannot be bypassed by a re-layout.
- */
-function guidedMaxScale() {
-  return inJourney() ? GUIDED_MAX_SCALE : null;
-}
-
 function selectedCheck() {
   const viewport = activeViewport();
   if (!viewport || !state.selectedKey || !state.selectedProperty) return null;
@@ -1666,26 +1775,187 @@ function renderVerification(subject) {
       “${escapeHtml(descriptor.status)}” and no cause was claimed for it, so the engine ran no counterfactual.</p></div>`;
   }
   const counterfactual = cause?.counterfactual;
-  if (!counterfactual?.attempted) {
-    return `<div class="context__none" data-tone="neutral">
-      <p class="context__note"><b>No counterfactual was recorded.</b> The engine attributed a cause to
-      this finding but did not verify it in an isolated context in this run, so the cause stays
-      unconfirmed.</p></div>`;
-  }
-  if (!counterfactual.confirmed) {
-    return `<div class="context__none" data-tone="neutral">
-      <p class="context__note"><b>Verification was inconclusive.</b> Changing the declaration did not
-      move the value to the expectation, so the cause is not confirmed.</p>${renderProof(cause, false)}</div>`;
-  }
-  const grouped = (cause.affected?.length ?? 0) > 1;
-  const declaration = cause.declaration;
+  const grouped = (cause?.affected?.length ?? 0) > 1;
+  const declaration = cause?.declaration;
   const where = declaration
     ? (declaration.line === null
       ? `${escapeHtml(declaration.file)} · inline style`
       : `${escapeHtml(declaration.file)}:${declaration.line}:${declaration.column}`)
     : '';
-  return `${renderProof(cause, grouped)}
-    ${declaration ? `<p class="context__decl"><code>${escapeHtml(declaration.text)}</code><span>${where}${declaration.selector ? ` · ${escapeHtml(declaration.selector)}` : ''}</span></p>` : ''}`;
+  const declarationBlock = declaration
+    ? `<p class="context__decl"><code>${escapeHtml(declaration.text)}</code><span>${where}${declaration.selector ? ` · ${escapeHtml(declaration.selector)}` : ''}</span></p>`
+    : '';
+
+  // The visual counterfactual: only when the sidecar recorded images for this cause AND the
+  // playhead has passed the recorded capture event. An old recording has no sidecar at all and
+  // keeps the numeric proof it has always shown.
+  const visual = cause ? counterfactualVisualState(cause.id) : { entry: null, status: 'none' };
+  const visualBlock = visual.entry && visual.status === 'available'
+    ? renderCounterfactualVisual(visual.entry, cause, { grouped })
+    : '';
+  const pendingNote = visual.status === 'pending'
+    ? '<p class="context__note">The visual counterfactual was captured later in this run; the current playhead is before that event, so the experimental images are not shown yet.</p>'
+    : '';
+  const missingNote = visual.status === 'none' && state.model.supplementalRequested && counterfactual?.confirmed
+    ? '<p class="context__note">No visual counterfactual was recorded for this cause; the numeric verification is shown.</p>'
+    : '';
+
+  if (!counterfactual?.attempted) {
+    if (visualBlock) return `${visualBlock}${declarationBlock}`;
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>No counterfactual was recorded.</b> The engine attributed a cause to
+      this finding but did not verify it in an isolated context in this run, so the cause stays
+      unconfirmed.</p>${pendingNote}</div>`;
+  }
+  if (!counterfactual.confirmed) {
+    if (visualBlock) return `${visualBlock}${declarationBlock}`;
+    return `<div class="context__none" data-tone="neutral">
+      <p class="context__note"><b>Verification was inconclusive.</b> Changing the declaration did not
+      move the value to the expectation, so the cause is not confirmed.</p>${pendingNote}${renderProof(cause, false)}</div>`;
+  }
+  if (visualBlock) return `${visualBlock}${declarationBlock}`;
+  return `${renderProof(cause, grouped)}${pendingNote}${missingNote}${declarationBlock}`;
+}
+
+const COUNTERFACTUAL_OUTCOME_LABELS = {
+  confirmed: ['verified · numeric + visual', 'ok'],
+  'not-achieved': ['did not reach the expected value', 'warn'],
+  inconclusive: ['inconclusive', 'neutral'],
+  'numeric-only': ['numeric verification only', 'neutral'],
+  unavailable: ['no visual counterfactual', 'neutral'],
+};
+
+/**
+ * verify — the genuine before/after record of the isolated experiment.
+ *
+ * The after state is an *experimental result*: captured in an isolated context, never applied to
+ * the audited page or its source. The UI says so on the image, in the caption and in the note.
+ * Modes: original, experimental result, side by side, and an interactive divider — the divider is
+ * offered only when the pair shares one clip (pixel-aligned by construction).
+ */
+function renderCounterfactualVisual(entry, cause) {
+  const [label, tone] = COUNTERFACTUAL_OUTCOME_LABELS[entry.outcome] ?? [entry.outcome, 'neutral'];
+  const before = entry.images?.before ?? null;
+  const after = entry.images?.after ?? null;
+  const hasImages = Boolean(before && after);
+  const aligned = entry.aligned === true && hasImages
+    && before.raster.width === after.raster.width && before.raster.height === after.raster.height;
+  const viewportLabel = state.model.viewports.get(entry.viewportId)?.label ?? entry.viewportId;
+  const affected = Number(entry.affectedCount ?? 0);
+  const scope = affected > 1
+    ? `Representative element <b>${escapeHtml(entry.selector)}</b> at ${escapeHtml(viewportLabel)} · ${affected} findings share this cause; the other ${affected - 1} were not independently re-tested.`
+    : `Representative element <b>${escapeHtml(entry.selector)}</b> at ${escapeHtml(viewportLabel)} · tested once.`;
+  const value = (raw) => escapeHtml(String(raw ?? '—'));
+  const outcomeNote = {
+    confirmed: 'The experiment moved the measured value to the confirmed expectation.',
+    'not-achieved': `The experiment was applied, but the value stayed at ${value(entry.after.value)} instead of reaching ${value(entry.expected.value)}. The after image is what actually happened.`,
+    inconclusive: 'The readings were not stable across two reads, so no outcome is claimed.',
+    'numeric-only': 'The numeric experiment confirmed the cause; no visual artifact was available for this cause.',
+    unavailable: `No visual counterfactual could be run for this cause${entry.reason ? ` (${escapeHtml(entry.reason)})` : ''}.`,
+  }[entry.outcome] ?? '';
+  const alignmentNote = hasImages && !aligned
+    ? '<p class="cf__note" data-alignment="separate">The experimental geometry changed beyond the capture margin, so before and after were captured with separate clips. They are shown separately and are not pixel-aligned.</p>'
+    : '';
+  const imageUrl = (path) => screenshotUrl(path);
+  const declarationText = entry.declaration?.text ?? cause?.declaration?.text ?? '';
+  const experimentalText = entry.experimental?.text ?? '';
+  const experimentLine = declarationText && experimentalText
+    ? `Replaced <code>${escapeHtml(declarationText)}</code> with <code>${escapeHtml(experimentalText)}</code> in an isolated context.`
+    : 'The declaration was changed in an isolated context.';
+  const note = '<p class="cf__note">The audited page and its source files were <b>not modified</b>; this correction was <b>not applied</b>. The after image is the result of the isolated experiment only.</p>';
+  const density = entry.alignment?.density ?? entry.environment?.density ?? 2;
+
+  const stage = hasImages && entry.outcome !== 'unavailable'
+    ? `<div class="cf__modes" role="group" aria-label="Counterfactual view">
+        <button type="button" data-cf-mode="before" aria-pressed="false">Original evidence</button>
+        <button type="button" data-cf-mode="after" aria-pressed="false">Experimental result</button>
+        <button type="button" data-cf-mode="side" aria-pressed="true">Side by side</button>
+        ${aligned ? '<button type="button" data-cf-mode="divider" aria-pressed="false">Divider</button>' : ''}
+      </div>
+      <div class="cf__stage" data-mode="side" data-aligned="${String(aligned)}" style="--cf-split: 50%">
+        <figure class="cf__panel" data-role="before">
+          <img src="${escapeHtml(imageUrl(before.path))}" alt="Original recorded state of ${escapeHtml(entry.selector)} before the experiment" data-role="before" data-density="${escapeHtml(String(density))}">
+          <figcaption><b>Original evidence</b> · recorded state · ${value(entry.before.value)}</figcaption>
+        </figure>
+        <figure class="cf__panel" data-role="after" data-experimental="true">
+          <img src="${escapeHtml(imageUrl(after.path))}" alt="Isolated experimental result for ${escapeHtml(entry.selector)} — not applied to the site" data-role="after" data-experimental="true" data-density="${escapeHtml(String(density))}">
+          <figcaption><b>Experimental result</b> · isolated context, not applied · ${value(entry.after.value)}</figcaption>
+          <span class="cf__stamp">experiment · not applied</span>
+        </figure>
+        ${aligned ? `<div class="cf__divider" hidden>
+          <img src="${escapeHtml(imageUrl(before.path))}" alt="Original recorded state" data-role="before">
+          <img class="cf__after" src="${escapeHtml(imageUrl(after.path))}" alt="Isolated experimental result" data-role="after" data-experimental="true">
+          <span class="cf__seam" aria-hidden="true"></span>
+          <span class="cf__tag cf__tag--before">original</span>
+          <span class="cf__tag cf__tag--after">experiment</span>
+        </div>
+        <label class="cf__slider">
+          <span>Reveal the experimental result</span>
+          <input type="range" id="cf-divider" min="0" max="100" value="50" step="1" aria-label="Reveal the experimental result">
+          <output class="cf__split-value">50% experimental</output>
+        </label>` : ''}
+      </div>`
+    : '';
+
+  const numericOnly = !hasImages
+    ? '<p class="cf__note" data-alignment="numeric-only">Numeric verification only: the engine recorded no usable before/after image pair for this cause.</p>'
+    : '';
+
+  return `<div class="cf" data-outcome="${escapeHtml(entry.outcome)}" data-aligned="${String(aligned)}">
+    <div class="cf__head">
+      <span class="cf__title">Visual counterfactual</span>
+      <span class="cf__outcome" data-tone="${escapeHtml(tone)}">${escapeHtml(label)}</span>
+    </div>
+    <div class="cf__values">
+      <span class="cf__value" data-tone="before">${value(entry.before.value)}</span><span class="cf__label">recorded</span>
+      <span class="cf__arrow" aria-hidden="true">→</span>
+      <span class="cf__value" data-tone="after">${value(entry.after.value)}</span><span class="cf__label">experimental result</span>
+      <span class="cf__value" data-tone="expected">${value(entry.expected.value)}</span><span class="cf__label">expected</span>
+    </div>
+    <p class="cf__outcome-note" data-outcome="${escapeHtml(entry.outcome)}">${escapeHtml(outcomeNote)}</p>
+    <p class="cf__method">${experimentLine}</p>
+    ${stage}
+    ${numericOnly}
+    ${alignmentNote}
+    <p class="cf__scope">${scope}</p>
+    ${note}
+  </div>`;
+}
+
+/**
+ * Counterfactual view controls: mode buttons and the before/after divider.
+ *
+ * Delegated on the contextual body so a re-render never leaves a stale listener behind.
+ */
+function wireCounterfactualControls() {
+  const host = nodes.diagnosis;
+  if (!host) return;
+  host.addEventListener('click', (event) => {
+    const button = event.target.closest?.('[data-cf-mode]');
+    if (!button) return;
+    const host = button.closest('.cf');
+    if (!host) return;
+    const mode = button.dataset.cfMode;
+    for (const candidate of host.querySelectorAll('[data-cf-mode]')) {
+      candidate.setAttribute('aria-pressed', String(candidate === button));
+    }
+    const stage = host.querySelector('.cf__stage');
+    if (stage) stage.dataset.mode = mode;
+    const divider = host.querySelector('.cf__divider');
+    if (divider) divider.hidden = mode !== 'divider';
+    const slider = host.querySelector('.cf__slider');
+    if (slider) slider.hidden = mode !== 'divider';
+  });
+  host.addEventListener('input', (event) => {
+    const input = event.target.closest?.('#cf-divider');
+    if (!input) return;
+    const host = input.closest('.cf');
+    if (!host) return;
+    const stage = host.querySelector('.cf__stage');
+    if (stage) stage.style.setProperty('--cf-split', `${input.value}%`);
+    const readout = host.querySelector('.cf__split-value');
+    if (readout) readout.textContent = `${input.value}% experimental`;
+  });
 }
 
 /** continue — the completed inspection summary. */
@@ -1733,6 +2003,27 @@ function renderCompletion() {
  *             deviation, and an explicit mismatch/success status.
  */
 const GUIDED_MAX_SCALE = 1;
+const MAX_USEFUL_SCALE = 4;
+
+/**
+ * The magnification ceiling for guided presentation, derived from the recorded raster detail.
+ *
+ * `GUIDED_MAX_SCALE` (1x) was the canonical DPR-1 rule from 4.1.2: never magnify beyond one
+ * capture pixel per CSS pixel. With supplemental evidence the usable detail is higher: a 2x
+ * capture carries 2 raster px per CSS px, so a guided beat may magnify 2x on a DPR-1 display
+ * without inventing detail. The cap is computed from the asset that is actually on screen for the
+ * active viewport (1x canonical, 2x supplemental) and from the display's devicePixelRatio; it is
+ * never below the historical 1x cap, so recordings without supplemental evidence behave exactly
+ * as before. Manual zoom is not bounded by this rule.
+ */
+function guidedMaxScale() {
+  if (!inJourney()) return null;
+  const entry = activeViewport();
+  if (!entry) return GUIDED_MAX_SCALE;
+  const density = pageDensityFor(entry.id);
+  const display = window.devicePixelRatio || 1;
+  return Math.max(GUIDED_MAX_SCALE, Math.min(MAX_USEFUL_SCALE, density / Math.max(display, 1)));
+}
 
 function renderLens() {
   const host = nodes['inspection-lens'];
@@ -1785,11 +2076,97 @@ function renderLens() {
 function renderStage() {
   buildDevices();
   layoutDevices();
+  // Swap in supplemental bitmaps when the recording carries them; the canonical image stays on
+  // screen until the sharper one has decoded, so a switch never flashes or shows stale content.
+  syncDeviceAssets();
   const hasPage = [...state.model.viewports.values()].some(entry => entry.screenshots.has('viewport'));
   nodes['stage-empty'].hidden = hasPage;
   renderStageHead();
+  renderDetailBadge();
   renderCaption();
   renderNote();
+}
+
+/**
+ * Whether the page layer of each viewport is painted from canonical 1x or supplemental 2x evidence.
+ *
+ * The CSS coordinate space is identical either way: the page layer is laid out at the recorded CSS
+ * document size and the camera scales it once. Only the bitmap behind those CSS pixels changes.
+ */
+function syncDeviceAssets() {
+  for (const [id, rig] of rigs) {
+    const entry = state.model.viewports.get(id);
+    if (!entry) continue;
+    const canonicalPath = entry.screenshots.get('viewport');
+    const page = pageArtifactFor(id);
+    const desiredPath = page ? page.path : canonicalPath;
+    const desiredDensity = page ? (Number(page.density) || 1) : 1;
+    const desiredUrl = desiredPath ? screenshotUrl(desiredPath) : null;
+    const camera = cameraFor(id);
+    rig.device.dataset.detail = page ? `${desiredDensity}x` : '1x';
+    if (!desiredUrl || desiredUrl === rig.currentUrl) {
+      if (!desiredUrl) {
+        rig.currentUrl = null;
+        rig.currentDensity = 1;
+        rig.image.dataset.density = '1';
+        camera.setSourceDensity(1);
+      }
+      continue;
+    }
+    if (!page) {
+      // Back to canonical evidence (e.g. seeking before the high-resolution capture event).
+      rig.assetToken = null;
+      rig.currentUrl = desiredUrl;
+      rig.currentDensity = 1;
+      rig.image.src = desiredUrl;
+      rig.image.dataset.density = '1';
+      camera.setSourceDensity(1);
+      continue;
+    }
+    // Preload, then swap. A late decode from an earlier request is ignored.
+    const token = `${state.runId}|${id}|${desiredUrl}`;
+    rig.assetToken = token;
+    const loader = new Image();
+    loader.decoding = 'async';
+    loader.onload = () => {
+      if (rig.assetToken !== token) return;
+      rig.currentUrl = desiredUrl;
+      rig.currentDensity = desiredDensity;
+      rig.image.src = desiredUrl;
+      rig.image.dataset.density = String(desiredDensity);
+      camera.setSourceDensity(desiredDensity);
+      renderDetailBadge();
+    };
+    loader.onerror = () => {
+      if (rig.assetToken !== token) return;
+      // A supplemental bitmap that cannot be decoded must not leave a stale claim of detail.
+      state.model.pages2x?.delete(id);
+      state.supplementalProblems.push(`viewport ${id}: supplemental bitmap failed to load`);
+      rig.image.dataset.density = '1';
+      camera.setSourceDensity(1);
+      renderDetailBadge();
+    };
+    loader.src = desiredUrl;
+  }
+}
+
+/** A small, honest badge stating which raster the stage is currently showing. */
+function renderDetailBadge() {
+  const badge = nodes['stage-detail'];
+  if (!badge) return;
+  const entry = activeViewport();
+  const page = entry ? pageArtifactFor(entry.id) : null;
+  const rig = entry ? rigs.get(entry.id) : null;
+  const activeDensity = Number(rig?.image?.dataset?.density ?? 1);
+  if (!page || activeDensity <= 1) {
+    badge.hidden = true;
+    badge.textContent = '';
+    return;
+  }
+  badge.hidden = false;
+  badge.dataset.density = String(activeDensity);
+  badge.textContent = `Detail ${activeDensity}×`;
+  badge.title = 'Supplemental high-resolution evidence; the canonical 1× capture remains the record';
 }
 
 function renderStageHead() {
@@ -2496,6 +2873,13 @@ function renderInspector() {
 
   nodes.inspector.dataset.step = step?.kind ?? '';
   nodes.inspector.dataset.beat = state.beats?.[state.beat]?.kind ?? '';
+  // Manual inspection shows the same genuine before/after record as the guided verify beat, when
+  // the recording carries one and the playhead has passed its capture event.
+  const manualVisual = (() => {
+    if (!showCause || !cause) return '';
+    const visual = counterfactualVisualState(cause.id);
+    return visual.entry && visual.status === 'available' ? renderCounterfactualVisual(visual.entry, cause) : '';
+  })();
   nodes.inspector.innerHTML = `
     <div class="insp-head">
       <div>
@@ -2512,6 +2896,7 @@ function renderInspector() {
     ${showMeasure ? propertiesTable : ''}
     ${showCompare ? renderCrossViewport(element, selected) : ''}
     ${showCause ? renderCause(cause, selected) : ''}
+    ${manualVisual}
     ${showEvidence ? renderEvidence(viewport, element, selected) : ''}
     ${step ? `<details class="insp-more"><summary>Full report for this element</summary>
       <div class="insp-more__body">
@@ -2989,6 +3374,8 @@ async function loadRun(runId, { recorded = false, openFindings = false } = {}) {
   state.events = [];
   state.report = null;
   state.manifest = null;
+  state.supplemental = null;
+  state.supplementalProblems = [];
   state.index = 0;
   state.selectedKey = null;
   state.selectedProperty = null;
@@ -2999,14 +3386,16 @@ async function loadRun(runId, { recorded = false, openFindings = false } = {}) {
   for (const [id, rig] of rigs) { rig.device.remove(); rigs.delete(id); cameras.delete(id); }
   rebuildModel();
 
-  const [events, report, manifest] = await Promise.all([
+  const [events, report, manifest, supplemental] = await Promise.all([
     api(`/api/runs/${runId}/events`).catch(() => ({ events: [] })),
     api(`/api/runs/${runId}/report`).catch(() => null),
     api(`/api/runs/${runId}/manifest`).catch(() => null),
+    fetchSupplemental(runId),
   ]);
   state.events = events.events ?? [];
   state.report = report;
   state.manifest = manifest;
+  state.supplemental = supplemental;
   state.runState = manifest?.status === 'completed' ? 'completed' : manifest?.status === 'failed' ? 'failed' : 'running';
   rebuildModel();
   state.index = Math.max(0, state.events.length - 1);
@@ -3037,6 +3426,18 @@ function attachStream(runId) {
       state.index = state.events.length - 1;
       applyPlayheadEvent();
     }
+    // The sidecar is written before the run completes: pick it up as soon as it is announced so
+    // the supplemental evidence is available in the live view too.
+    if (event.type === 'supplemental.written') {
+      fetchSupplemental(runId)
+        .then((sidecar) => {
+          if (state.runId !== runId) return;
+          state.supplemental = sidecar;
+          rebuildModel();
+          renderAll();
+        })
+        .catch(() => { /* the sidecar is optional evidence; the canonical run continues */ });
+    }
     renderAll();
   };
   stream.addEventListener('end', async (message) => {
@@ -3064,15 +3465,42 @@ function attachStream(runId) {
 }
 
 async function refreshReport(runId) {
-  const [report, manifest] = await Promise.all([
+  const [report, manifest, supplemental] = await Promise.all([
     api(`/api/runs/${runId}/report`).catch(() => null),
     api(`/api/runs/${runId}/manifest`).catch(() => null),
+    fetchSupplemental(runId),
   ]);
   state.report = report;
   state.manifest = manifest;
+  state.supplemental = supplemental;
   if (manifest?.status) state.runState = manifest.status;
   rebuildModel();
   renderAll();
+}
+
+/**
+ * A sidecar is accepted only when it is the supplemental-evidence manifest of this run.
+ * Anything else — an old recording with no sidecar, a malformed file, another run's sidecar — is
+ * treated as "no supplemental evidence", never as an error: the canonical recording still works.
+ */
+function validSidecar(sidecar, runId) {
+  if (!sidecar || typeof sidecar !== 'object') return null;
+  if (sidecar.schemaVersion !== '1' || sidecar.kind !== 'supplemental-evidence') return null;
+  if (sidecar.runId !== runId) return null;
+  return sidecar;
+}
+
+/**
+ * Fetch the optional sidecar for a run. The server answers 200 with `supplemental: null` when the
+ * run has none, so an old recording costs one quiet request and never a console error.
+ */
+async function fetchSupplemental(runId) {
+  try {
+    const payload = await api(`/api/runs/${runId}/supplemental`);
+    return validSidecar(payload?.supplemental, runId);
+  } catch {
+    return null;
+  }
 }
 
 async function startRun() {
@@ -3098,6 +3526,8 @@ async function startRun() {
     state.events = [];
     state.report = null;
     state.manifest = null;
+    state.supplemental = null;
+    state.supplementalProblems = [];
     state.index = 0;
     state.selectedKey = null;
     state.selectedProperty = null;
@@ -3267,6 +3697,10 @@ function wire() {
     state.reducedMotion = event.matches;
     for (const camera of cameras.values()) camera.reducedMotion = event.matches;
   });
+
+  // Counterfactual mode buttons and the before/after divider live inside the contextual body,
+  // which is re-rendered per beat; the handlers are delegated once here.
+  wireCounterfactualControls();
 }
 
 // ------------------------------------------------------------------ boot
@@ -3317,6 +3751,10 @@ window.__studio = {
   renderStepRail, currentFinding, activateFinding, renderLens, renderInspector, renderOverlays,
   contextBeat, chromeInsets, GUIDED_MAX_SCALE, journeySubject, renderJourneyBar,
   goToSubject, nextSubject, previousSubject, skipSubject, replaySubject, buildRecords, scopeFor,
+  // Phase 4.1.5: resolution-aware camera, supplemental assets and the visual counterfactual.
+  guidedMaxScale, pageDensityFor, pageArtifactFor, counterfactualVisualState,
+  syncDeviceAssets, renderDetailBadge, renderVerification,
+  applySupplemental, validSidecar, fetchSupplemental,
 };
 
 boot();

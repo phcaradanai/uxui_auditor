@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-16T09:02:20.572Z",
+  "fixture": "/hires-incompatible.html",
+  "dpr1": {
+    "measured": {
+      "height": "36px",
+      "width": "200px",
+      "radius": "10px"
+    },
+    "dpr": 1,
+    "media2dppx": false,
+    "geometryHash": "e071f453",
+    "document": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "dpr2": {
+    "measured": {
+      "height": "52px",
+      "width": "260px",
+      "radius": "18px"
+    },
+    "dpr": 2,
+    "media2dppx": true,
+    "geometryHash": "e1711557",
+    "document": {
+      "width": 375,
+      "height": 812
+    }
+  },
+  "stateComparison": {
+    "equivalent": false,
+    "diffs": [
+      {
+        "key": "devicePixelRatio",
+        "a": 1,
+        "b": 2
+      },
+      {
+        "key": "media",
+        "a": {
+          "resolution: 2dppx": false,
+          "resolution: 1.5dppx": false,
+          "max-width: 900px": true,
+          "prefers-reduced-motion": true
+        },
+        "b": {
+          "resolution: 2dppx": true,
+          "resolution: 1.5dppx": true,
+          "max-width: 900px": true,
+          "prefers-reduced-motion": true
+        }
+      },
+      {
+        "key": "geometryHash",
+        "a": "e071f453",
+        "b": "e1711557"
+      }
+    ]
+  },
+  "cdpCaptureInDpr1": {
+    "equivalent": true,
+    "evidenceUse": "interchangeable-geometry",
+    "density": 2,
+    "raster": {
+      "width": 750,
+      "height": 1624
+    },
+    "measuredInCaptureContext": {
+      "height": "36px",
+      "width": "200px",
+      "radius": "10px"
+    },
+    "note": "The CDP clip capture keeps DPR 1 and the page state unchanged, so it is interchangeable with the DPR-1 audit."
+  },
+  "dpr2CaptureAgainstDpr1Audit": {
+    "equivalent": false,
+    "evidenceUse": "detail-only",
+    "diffs": [
+      "devicePixelRatio",
+      "media",
+      "geometryHash"
+    ],
+    "note": "A capture whose canonical state was DPR 2 is marked detail-only and is never used as interchangeable geometry."
+  },
+  "images": {
+    "dpr2ContextScreenshot": "incompatible-dpr2-context.png",
+    "equivalentCdpCapture": "equivalent-cdp-2x.png"
+  }
+}

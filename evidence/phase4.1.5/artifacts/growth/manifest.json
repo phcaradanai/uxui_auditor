@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1",
+  "runId": "36930a62-1421-4186-a0cf-358a53e93ea6",
+  "createdAt": "2026-12-16T09:31:24.729Z",
+  "status": "completed",
+  "exitCode": 1,
+  "toolchain": {
+    "node": "26.12.1",
+    "playwright": "1.56.1"
+  },
+  "configSha256": "f6c21fb7efdf9f6112131c63738934f1518511c042b45d7f77e0dc67ee2d9eef",
+  "target": {
+    "url": "http://127.0.0.1:4173/counterfactual-growth.html",
+    "viewports": [
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "width": 375,
+        "height": 812,
+        "deviceScaleFactor": 1
+      }
+    ]
+  },
+  "eventCount": 20,
+  "lastSeq": 20,
+  "artifacts": [
+    {
+      "role": "file",
+      "path": "config.json",
+      "bytes": 399,
+      "sha256": "f6c21fb7efdf9f6112131c63738934f1518511c042b45d7f77e0dc67ee2d9eef"
+    },
+    {
+      "role": "events",
+      "path": "events.jsonl",
+      "bytes": 9344,
+      "sha256": "e6e44c8e9e72e744ce5874f76be9afb95bac87fc7619e54842c66bd654e979bc"
+    },
+    {
+      "role": "report-html",
+      "path": "report.html",
+      "bytes": 7727,
+      "sha256": "f42aaf6eecd24c944d7ae0864d9566a890bdec516026629ae0ea8f42e124623e"
+    },
+    {
+      "role": "report-json",
+      "path": "report.json",
+      "bytes": 9173,
+      "sha256": "d8bbf33fbfdf7c3b18aded5bb639470edcbd751d85ee7322b7e57db23cf6180e"
+    },
+    {
+      "role": "supplemental-counterfactual",
+      "path": "supplemental/counterfactual/c_665dff92dce9-after.png",
+      "bytes": 2267,
+      "sha256": "15411a053fab1402066bd35a585d3a1c2c01714583e87e39818b9416fa6eecce"
+    },
+    {
+      "role": "supplemental-counterfactual",
+      "path": "supplemental/counterfactual/c_665dff92dce9-before.png",
+      "bytes": 1189,
+      "sha256": "fec45e1d48372020378a802664f4f4a3779305cb9950fbec636b3d68ca15f6fa"
+    },
+    {
+      "role": "supplemental-page",
+      "path": "supplemental/pages/mobile@2x.png",
+      "bytes": 7768,
+      "sha256": "dc47486ba04be67d3156045f9c9b1d845236add2d265716283e289883ba1079e"
+    },
+    {
+      "role": "supplemental-manifest",
+      "path": "supplemental.json",
+      "bytes": 6480,
+      "sha256": "377307f6cbbf6b50e100a301a909d2d28137e65a96b7718c76c0c7ce9ab5f31c"
+    },
+    {
+      "role": "file",
+      "path": "viewports/mobile/page.png",
+      "bytes": 2911,
+      "sha256": "043c972fb14215952d62bf63c8b5c8f6dccbff77d1e3b5ed26c833eef24c4ec5"
+    },
+    {
+      "role": "file",
+      "path": "viewports/mobile/screenshots/f_bc7ccc67ce44.png",
+      "bytes": 363,
+      "sha256": "3cf867917781c270c668b968f8c84523f05550bc5a03ffd6dcc6d140ece7b854"
+    }
+  ]
+}

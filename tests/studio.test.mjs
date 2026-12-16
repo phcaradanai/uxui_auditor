@@ -69,7 +69,7 @@ test('studio: a real multi-viewport audit can be followed, compared and replayed
 
     try {
       await page.goto(BASE, { waitUntil: 'networkidle' });
-      assert.equal(await page.locator('.fixture').count(), 8);
+      assert.equal(await page.locator('.fixture').count(), 10);
       assert.equal(await page.locator('.viewport-row').count(), 3, 'viewports are configurable');
       assert.equal(await page.locator('#mode-badge').textContent(), 'IDLE');
 

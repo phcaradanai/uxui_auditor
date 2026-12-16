@@ -1,0 +1,362 @@
+{
+  "schemaVersion": "4",
+  "run": {
+    "id": "36930a62-1421-4186-a0cf-358a53e93ea6",
+    "startedAt": "2026-12-16T09:31:23.295Z",
+    "durationMs": 1426,
+    "complete": true,
+    "toolVersion": "0.6.1",
+    "nodeVersion": "26.12.1",
+    "playwrightVersion": "1.56.1",
+    "chromiumVersion": "141.0.7390.37",
+    "configSha256": "f6c21fb7efdf9f6112131c63738934f1518511c042b45d7f77e0dc67ee2d9eef",
+    "catalog": {
+      "system": "counterfactual-growth",
+      "sha256": "b8a2b922c254b611052bb14fb65fa3345921fda5bcb8c51ecb89e7501279b83b",
+      "confirmedBy": "qa-negative-control",
+      "confirmedAt": "2026-12-16",
+      "version": "1"
+    },
+    "analysis": {
+      "rootCause": true,
+      "counterfactual": true,
+      "durationMs": 1797413484721
+    }
+  },
+  "summary": {
+    "viewports": 1,
+    "components": 1,
+    "checked": 1,
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "unsupported": 0,
+    "ambiguous": 0,
+    "excluded": 0,
+    "errors": 0,
+    "causes": {
+      "total": 1,
+      "verified": 1,
+      "partial": 0,
+      "ambiguous": 0,
+      "unsupported": 0,
+      "unattributed": 0,
+      "groupedFindings": 1
+    }
+  },
+  "viewports": [
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "width": 375,
+      "height": 812,
+      "deviceScaleFactor": 1,
+      "status": "ok",
+      "url": "http://127.0.0.1:4173/counterfactual-growth.html",
+      "matched": 1,
+      "excluded": 0,
+      "checks": [
+        {
+          "viewportId": "mobile",
+          "componentId": "grow",
+          "component": "Growing box",
+          "variant": "default",
+          "size": "regular",
+          "elementKey": "id:grow",
+          "identity": {
+            "kind": "id",
+            "stable": true,
+            "ambiguous": false
+          },
+          "selector": "#grow",
+          "selectorMatchCount": 1,
+          "url": "http://127.0.0.1:4173/counterfactual-growth.html",
+          "ruleId": "grow.height",
+          "property": "height",
+          "unit": "px",
+          "source": "rendered",
+          "expected": {
+            "value": 200,
+            "unit": "px",
+            "tolerance": 0,
+            "source": "user-confirmed"
+          },
+          "actual": {
+            "value": 36,
+            "unit": "px"
+          },
+          "delta": -164,
+          "status": "fail",
+          "elementRect": {
+            "x": 24,
+            "y": 24,
+            "width": 160,
+            "height": 36
+          },
+          "id": "f_bc7ccc67ce44",
+          "causeId": "c_665dff92dce9",
+          "screenshot": {
+            "path": "viewports/mobile/screenshots/f_bc7ccc67ce44.png",
+            "highlightRect": {
+              "x": 24,
+              "y": 24,
+              "width": 160,
+              "height": 36
+            },
+            "sha256": "3cf867917781c270c668b968f8c84523f05550bc5a03ffd6dcc6d140ece7b854"
+          }
+        }
+      ],
+      "snapshot": {
+        "path": "viewports/mobile/page.png",
+        "sha256": "043c972fb14215952d62bf63c8b5c8f6dccbff77d1e3b5ed26c833eef24c4ec5",
+        "documentSize": {
+          "width": 375,
+          "height": 812
+        }
+      }
+    }
+  ],
+  "coverage": {
+    "statement": "1 viewport of one page. 1 components matched against 1 confirmed rules. 1 element inspected. 22 supported properties have no confirmed rule and were NOT inspected.",
+    "totals": {
+      "elementsMatched": 1,
+      "elementsInspected": 1,
+      "checks": 1,
+      "failed": 1,
+      "excluded": 0,
+      "unruledProperties": 22
+    },
+    "components": [
+      {
+        "id": "grow",
+        "name": "Growing box",
+        "matched": 1,
+        "excluded": 0,
+        "properties": [
+          {
+            "property": "height",
+            "ruleId": "grow.height",
+            "inspected": 1,
+            "passed": 0,
+            "failed": 1,
+            "skipped": 0,
+            "unsupported": 0,
+            "ambiguous": 0
+          }
+        ],
+        "unruled": [
+          "width",
+          "padding-top",
+          "padding-right",
+          "padding-bottom",
+          "padding-left",
+          "margin-top",
+          "margin-right",
+          "margin-bottom",
+          "margin-left",
+          "border-top-width",
+          "border-right-width",
+          "border-bottom-width",
+          "border-left-width",
+          "border-top-left-radius",
+          "border-top-right-radius",
+          "border-bottom-right-radius",
+          "border-bottom-left-radius",
+          "font-size",
+          "line-height",
+          "font-weight",
+          "color",
+          "background-color"
+        ]
+      }
+    ],
+    "excluded": []
+  },
+  "checks": [
+    {
+      "viewportId": "mobile",
+      "componentId": "grow",
+      "component": "Growing box",
+      "variant": "default",
+      "size": "regular",
+      "elementKey": "id:grow",
+      "identity": {
+        "kind": "id",
+        "stable": true,
+        "ambiguous": false
+      },
+      "selector": "#grow",
+      "selectorMatchCount": 1,
+      "url": "http://127.0.0.1:4173/counterfactual-growth.html",
+      "ruleId": "grow.height",
+      "property": "height",
+      "unit": "px",
+      "source": "rendered",
+      "expected": {
+        "value": 200,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "actual": {
+        "value": 36,
+        "unit": "px"
+      },
+      "delta": -164,
+      "status": "fail",
+      "elementRect": {
+        "x": 24,
+        "y": 24,
+        "width": 160,
+        "height": 36
+      },
+      "id": "f_bc7ccc67ce44",
+      "causeId": "c_665dff92dce9",
+      "screenshot": {
+        "path": "viewports/mobile/screenshots/f_bc7ccc67ce44.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 160,
+          "height": 36
+        },
+        "sha256": "3cf867917781c270c668b968f8c84523f05550bc5a03ffd6dcc6d140ece7b854"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "viewportId": "mobile",
+      "componentId": "grow",
+      "component": "Growing box",
+      "variant": "default",
+      "size": "regular",
+      "elementKey": "id:grow",
+      "identity": {
+        "kind": "id",
+        "stable": true,
+        "ambiguous": false
+      },
+      "selector": "#grow",
+      "selectorMatchCount": 1,
+      "url": "http://127.0.0.1:4173/counterfactual-growth.html",
+      "ruleId": "grow.height",
+      "property": "height",
+      "unit": "px",
+      "source": "rendered",
+      "expected": {
+        "value": 200,
+        "unit": "px",
+        "tolerance": 0,
+        "source": "user-confirmed"
+      },
+      "actual": {
+        "value": 36,
+        "unit": "px"
+      },
+      "delta": -164,
+      "status": "fail",
+      "elementRect": {
+        "x": 24,
+        "y": 24,
+        "width": 160,
+        "height": 36
+      },
+      "id": "f_bc7ccc67ce44",
+      "causeId": "c_665dff92dce9",
+      "screenshot": {
+        "path": "viewports/mobile/screenshots/f_bc7ccc67ce44.png",
+        "highlightRect": {
+          "x": 24,
+          "y": 24,
+          "width": 160,
+          "height": 36
+        },
+        "sha256": "3cf867917781c270c668b968f8c84523f05550bc5a03ffd6dcc6d140ece7b854"
+      }
+    }
+  ],
+  "causes": [
+    {
+      "id": "c_665dff92dce9",
+      "kind": "embedded-stylesheet",
+      "attribution": "verified",
+      "property": "height",
+      "explanation": "height is 36px because of “height: 36px;” at /counterfactual-growth.html:16:7.",
+      "declaration": {
+        "text": "height: 36px;",
+        "property": "height",
+        "value": "36px",
+        "resolvedValue": "36px",
+        "important": false,
+        "origin": "author",
+        "layer": null,
+        "media": [],
+        "selector": "#grow",
+        "specificity": [
+          1,
+          0,
+          0
+        ],
+        "file": "/counterfactual-growth.html",
+        "line": 16,
+        "column": 7,
+        "rangeKnown": true,
+        "inline": false,
+        "embedded": true,
+        "varChain": []
+      },
+      "competing": [
+        {
+          "text": "height: 36px;",
+          "property": "height",
+          "value": "36px",
+          "resolvedValue": "36px",
+          "important": false,
+          "origin": "author",
+          "layer": null,
+          "media": [],
+          "selector": "#grow",
+          "specificity": [
+            1,
+            0,
+            0
+          ],
+          "file": "/counterfactual-growth.html",
+          "line": 16,
+          "column": 7,
+          "rangeKnown": true,
+          "inline": false,
+          "embedded": true,
+          "varChain": [],
+          "matches": true
+        }
+      ],
+      "inheritedFrom": null,
+      "counterfactual": {
+        "attempted": true,
+        "applied": true,
+        "before": "36px",
+        "after": "200px",
+        "expected": "200px",
+        "confirmed": true
+      },
+      "affected": [
+        {
+          "viewportId": "mobile",
+          "findingId": "f_bc7ccc67ce44",
+          "elementKey": "id:grow",
+          "selector": "#grow",
+          "property": "height",
+          "measured": 36,
+          "expected": 200
+        }
+      ],
+      "viewports": [
+        "mobile"
+      ],
+      "media": []
+    }
+  ]
+}

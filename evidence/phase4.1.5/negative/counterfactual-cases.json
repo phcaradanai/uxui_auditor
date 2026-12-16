@@ -1,0 +1,270 @@
+{
+  "generatedAt": "2026-12-16T09:02:19.800Z",
+  "note": "The radial/colour/padding images are the recorded experimental artifacts themselves; every number is measured from those pixels.",
+  "success": [
+    {
+      "causeId": "c_a002d9cc2c59",
+      "selector": "#card-basic",
+      "property": "border-top-left-radius",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "10px",
+      "after": "12px",
+      "expected": "12px",
+      "raster": [
+        750,
+        420
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 0.03,
+        "changedShare": 0.00238,
+        "changedPixels": 750,
+        "max": 67
+      },
+      "measuredBorderBoxRadiusCss": {
+        "before": 10.13,
+        "after": 12.13,
+        "declared": {
+          "before": "10px",
+          "after": "12px"
+        }
+      }
+    },
+    {
+      "causeId": "c_ee5b5df89acf",
+      "selector": "#basic-cta",
+      "property": "height",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "36px",
+      "after": "40px",
+      "expected": "40px",
+      "raster": [
+        698,
+        168
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 3.792,
+        "changedShare": 0.10702,
+        "changedPixels": 12550,
+        "max": 568
+      }
+    },
+    {
+      "causeId": "c_66bc1304593d",
+      "selector": "#card-team",
+      "property": "padding-left",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "16px",
+      "after": "20px",
+      "expected": "20px",
+      "raster": [
+        750,
+        444
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 3.615,
+        "changedShare": 0.03284,
+        "changedPixels": 10937,
+        "max": 635
+      }
+    },
+    {
+      "causeId": "c_00c9c74a6331",
+      "selector": "#country",
+      "property": "height",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "38px",
+      "after": "40px",
+      "expected": "40px",
+      "raster": [
+        698,
+        172
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 1.812,
+        "changedShare": 0.02841,
+        "changedPixels": 3411,
+        "max": 635
+      }
+    },
+    {
+      "causeId": "c_be8461ad88f5",
+      "selector": "#terms",
+      "property": "width",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "16px",
+      "after": "18px",
+      "expected": "18px",
+      "raster": [
+        128,
+        132
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 5.123,
+        "changedShare": 0.04469,
+        "changedPixels": 755,
+        "max": 504
+      }
+    },
+    {
+      "causeId": "c_4d9368968480",
+      "selector": "#footer-link",
+      "property": "color",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "rgb(124, 58, 237)",
+      "after": "rgb(37, 99, 235)",
+      "expected": "#2563eb",
+      "raster": [
+        174,
+        136
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 0.669,
+        "changedShare": 0.02126,
+        "changedPixels": 503,
+        "max": 130
+      },
+      "purplePixels": {
+        "before": 231,
+        "after": 0
+      },
+      "bluePixels": {
+        "before": 0,
+        "after": 231
+      }
+    },
+    {
+      "causeId": "c_cd91737040ca",
+      "selector": "#email",
+      "property": "border-top-left-radius",
+      "outcome": "confirmed",
+      "aligned": true,
+      "before": "6px",
+      "after": "8px",
+      "expected": "8px",
+      "raster": [
+        1070,
+        176
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 0.009,
+        "changedShare": 0.00039,
+        "changedPixels": 73,
+        "max": 124
+      }
+    }
+  ],
+  "failed": [
+    {
+      "causeId": "c_9aafe30e538f",
+      "selector": "#dup",
+      "property": "height",
+      "outcome": "not-achieved",
+      "confirmed": false,
+      "reason": "value-did-not-move-to-expectation",
+      "aligned": true,
+      "before": "36px",
+      "after": "36px",
+      "expected": "40px",
+      "raster": [
+        456,
+        168
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 0,
+        "changedShare": 0,
+        "changedPixels": 0,
+        "max": 0
+      }
+    },
+    {
+      "causeId": "c_72d2950d2fe4",
+      "selector": "#dup",
+      "property": "border-top-left-radius",
+      "outcome": "confirmed",
+      "confirmed": true,
+      "reason": null,
+      "aligned": true,
+      "before": "10px",
+      "after": "12px",
+      "expected": "12px",
+      "raster": [
+        456,
+        168
+      ],
+      "diff": {
+        "sameSize": true,
+        "meanAbs": 0.048,
+        "changedShare": 0.00439,
+        "changedPixels": 336,
+        "max": 37
+      }
+    }
+  ],
+  "nonAligned": [
+    {
+      "causeId": "c_665dff92dce9",
+      "selector": "#grow",
+      "property": "height",
+      "outcome": "confirmed",
+      "aligned": false,
+      "alignmentBasis": "separate-clips",
+      "before": "36px",
+      "after": "200px",
+      "expected": "200px",
+      "raster": {
+        "before": [
+          416,
+          168
+        ],
+        "after": [
+          416,
+          496
+        ]
+      },
+      "diff": {
+        "sameSize": false,
+        "sizeA": [
+          416,
+          168
+        ],
+        "sizeB": [
+          416,
+          496
+        ]
+      }
+    }
+  ],
+  "reportConsistency": {
+    "failedHeight": {
+      "attempted": true,
+      "applied": true,
+      "before": "36px",
+      "after": "36px",
+      "expected": "40px",
+      "confirmed": false,
+      "reason": "value-did-not-move-to-expectation"
+    },
+    "growthHeight": {
+      "attempted": true,
+      "applied": true,
+      "before": "36px",
+      "after": "200px",
+      "expected": "200px",
+      "confirmed": true
+    }
+  }
+}

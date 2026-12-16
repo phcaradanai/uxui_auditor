@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI inspection report</title>
+  <style>
+    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    body { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 0 0 20px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 10px; overflow-wrap: anywhere; font: 600 14px/1.4 ui-monospace, monospace; }
+    .panel, .finding, .check { margin: 16px 0; padding: 18px; border: 1px solid #d8deea; border-radius: 12px; background: white; }
+    .finding { border-left: 5px solid #d64545; }
+    .check.pass { border-left: 5px solid #25835b; }
+    .check.fail { border-left: 5px solid #d64545; }
+    .check.skipped { border-left: 5px solid #9a6b13; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; margin: 0; }
+    .field { min-width: 0; }
+    dt { color: #667085; font-size: 12px; }
+    dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+    figure { margin: 0 0 18px; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 6px; color: #667085; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #e5eaf3; }
+    th { color: #667085; font-weight: 600; }
+    .fail { color: #b42318; }
+    .pass { color: #067647; }
+    .skipped { color: #93610f; }
+    .coverage-table td { vertical-align: top; font-size: 12px; }
+    .statement { padding: 12px 14px; border-left: 4px solid #2456a6; background: #eef4ff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>UX/UI inspection report</h1>
+  <section class="panel"><h2>Coverage</h2><p class="statement">1 viewport of one page. 1 components matched against 1 confirmed rules. 1 element inspected. 22 supported properties have no confirmed rule and were NOT inspected.</p>
+    <table class="coverage-table"><thead><tr><th>Component</th><th>height</th></tr></thead>
+    <tbody><tr><td>Growing box<br><span class="field">1 element(s) · 0 excluded</span></td><td><strong>height</strong><br><span class="fail">1 fail</span></td></tr></tbody></table>
+  </section>
+  <section class="panel"><h2>Summary</h2><dl><div class="field"><dt>summary.viewports</dt><dd data-field="summary.viewports" data-value="1">1</dd></div>
+<div class="field"><dt>summary.components</dt><dd data-field="summary.components" data-value="1">1</dd></div>
+<div class="field"><dt>summary.checked</dt><dd data-field="summary.checked" data-value="1">1</dd></div>
+<div class="field"><dt>summary.passed</dt><dd data-field="summary.passed" data-value="0">0</dd></div>
+<div class="field"><dt>summary.failed</dt><dd data-field="summary.failed" data-value="1">1</dd></div>
+<div class="field"><dt>summary.skipped</dt><dd data-field="summary.skipped" data-value="0">0</dd></div>
+<div class="field"><dt>summary.unsupported</dt><dd data-field="summary.unsupported" data-value="0">0</dd></div>
+<div class="field"><dt>summary.ambiguous</dt><dd data-field="summary.ambiguous" data-value="0">0</dd></div>
+<div class="field"><dt>summary.excluded</dt><dd data-field="summary.excluded" data-value="0">0</dd></div>
+<div class="field"><dt>summary.errors</dt><dd data-field="summary.errors" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.total</dt><dd data-field="summary.causes.total" data-value="1">1</dd></div>
+<div class="field"><dt>summary.causes.verified</dt><dd data-field="summary.causes.verified" data-value="1">1</dd></div>
+<div class="field"><dt>summary.causes.partial</dt><dd data-field="summary.causes.partial" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.ambiguous</dt><dd data-field="summary.causes.ambiguous" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unsupported</dt><dd data-field="summary.causes.unsupported" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unattributed</dt><dd data-field="summary.causes.unattributed" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.groupedFindings</dt><dd data-field="summary.causes.groupedFindings" data-value="1">1</dd></div></dl></section>
+  <section class="panel"><h2>Findings (1)</h2>
+    <article class="finding" data-finding-id="f_bc7ccc67ce44">
+      <h2>Growing box · height · #grow</h2>
+      <p class="fail">measured 36 px
+        · expected 200 px
+        · delta -164</p>
+      <figure><img src="viewports/mobile/screenshots/f_bc7ccc67ce44.png" alt="Evidence for #grow"><figcaption>viewports/mobile/screenshots/f_bc7ccc67ce44.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>grow.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:grow</dd></div></dl>
+    </article></section>
+  <details class="panel"><summary>Run details</summary><dl><div class="field"><dt>run.id</dt><dd data-field="run.id" data-value="&quot;36930a62-1421-4186-a0cf-358a53e93ea6&quot;">36930a62-1421-4186-a0cf-358a53e93ea6</dd></div>
+<div class="field"><dt>run.startedAt</dt><dd data-field="run.startedAt" data-value="&quot;2026-12-16T09:31:23.295Z&quot;">2026-12-16T09:31:23.295Z</dd></div>
+<div class="field"><dt>run.durationMs</dt><dd data-field="run.durationMs" data-value="1426">1426</dd></div>
+<div class="field"><dt>run.complete</dt><dd data-field="run.complete" data-value="true">true</dd></div>
+<div class="field"><dt>run.toolVersion</dt><dd data-field="run.toolVersion" data-value="&quot;0.6.1&quot;">0.6.1</dd></div>
+<div class="field"><dt>run.nodeVersion</dt><dd data-field="run.nodeVersion" data-value="&quot;26.12.1&quot;">26.12.1</dd></div>
+<div class="field"><dt>run.playwrightVersion</dt><dd data-field="run.playwrightVersion" data-value="&quot;1.56.1&quot;">1.56.1</dd></div>
+<div class="field"><dt>run.chromiumVersion</dt><dd data-field="run.chromiumVersion" data-value="&quot;141.0.7390.37&quot;">141.0.7390.37</dd></div>
+<div class="field"><dt>run.configSha256</dt><dd data-field="run.configSha256" data-value="&quot;f6c21fb7efdf9f6112131c63738934f1518511c042b45d7f77e0dc67ee2d9eef&quot;">f6c21fb7efdf9f6112131c63738934f1518511c042b45d7f77e0dc67ee2d9eef</dd></div>
+<div class="field"><dt>run.catalog.system</dt><dd data-field="run.catalog.system" data-value="&quot;counterfactual-growth&quot;">counterfactual-growth</dd></div>
+<div class="field"><dt>run.catalog.sha256</dt><dd data-field="run.catalog.sha256" data-value="&quot;b8a2b922c254b611052bb14fb65fa3345921fda5bcb8c51ecb89e7501279b83b&quot;">b8a2b922c254b611052bb14fb65fa3345921fda5bcb8c51ecb89e7501279b83b</dd></div>
+<div class="field"><dt>run.catalog.confirmedBy</dt><dd data-field="run.catalog.confirmedBy" data-value="&quot;qa-negative-control&quot;">qa-negative-control</dd></div>
+<div class="field"><dt>run.catalog.confirmedAt</dt><dd data-field="run.catalog.confirmedAt" data-value="&quot;2026-12-16&quot;">2026-12-16</dd></div>
+<div class="field"><dt>run.catalog.version</dt><dd data-field="run.catalog.version" data-value="&quot;1&quot;">1</dd></div>
+<div class="field"><dt>run.analysis.rootCause</dt><dd data-field="run.analysis.rootCause" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.counterfactual</dt><dd data-field="run.analysis.counterfactual" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.durationMs</dt><dd data-field="run.analysis.durationMs" data-value="1797413484721">1797413484721</dd></div></dl></details>
+</body>
+</html>

@@ -1,0 +1,1172 @@
+{
+  "schemaVersion": "1",
+  "kind": "supplemental-evidence",
+  "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+  "createdAt": "2026-12-16T09:29:46.458Z",
+  "generator": {
+    "toolVersion": "0.6.1",
+    "node": "26.12.1",
+    "playwright": "1.56.1",
+    "chromium": "141.0.7390.37"
+  },
+  "capture": {
+    "method": "cdp-page-capture-screenshot-clip",
+    "density": 2,
+    "densityUnit": "rasterPxPerCssPx",
+    "cssToRaster": "rasterPx = (cssPx - originCss) * 2",
+    "canonicalDensity": 1,
+    "canonicalReplaced": false,
+    "sidecarOnly": true,
+    "highResolution": true,
+    "counterfactualVisuals": true,
+    "analysisCounterfactual": true
+  },
+  "pages": [
+    {
+      "id": "sup_page_mobile",
+      "role": "page-snapshot-2x",
+      "path": "supplemental/pages/mobile@2x.png",
+      "sha256": "4274a5e1b40819b2efcada85becbc83b9c8b17832a995445d03c5b5f96d9331e",
+      "bytes": 155390,
+      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "viewportId": "mobile",
+      "css": {
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "raster": {
+        "width": 750,
+        "height": 3912
+      },
+      "density": 2,
+      "capture": {
+        "mode": "full-page",
+        "boundsCss": {
+          "x": 0,
+          "y": 0,
+          "width": 375,
+          "height": 1956
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "originCss": {
+          "x": 0,
+          "y": 0
+        },
+        "mapping": {
+          "scaleX": 2,
+          "scaleY": 2,
+          "rasterToCss": "css = raster / 2"
+        }
+      },
+      "environment": {
+        "devicePixelRatio": 1,
+        "chromium": "141.0.7390.37",
+        "reducedMotion": "reduce",
+        "colorScheme": "light",
+        "locale": "en-US",
+        "timezoneId": "UTC",
+        "viewport": {
+          "width": 375,
+          "height": 812,
+          "deviceScaleFactor": 1
+        }
+      },
+      "state": {
+        "devicePixelRatio": 1,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        },
+        "client": {
+          "width": 375,
+          "height": 812
+        },
+        "scrollbar": 0,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "media": {
+          "resolution: 2dppx": false,
+          "resolution: 1.5dppx": false,
+          "max-width: 900px": true,
+          "prefers-reduced-motion": true
+        },
+        "fonts": "loaded",
+        "elementCount": 55,
+        "textHash": "14472ccd",
+        "geometryHash": "a8896e9c",
+        "images": [],
+        "canvases": []
+      },
+      "canonical": {
+        "path": "viewports/mobile/page.png",
+        "sha256": "2ac18e86f5ae173eebb39b23a005e0ec523da2fef69c48d1bfda520cf56cd1f8",
+        "raster": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "compatibility": {
+        "equivalent": true,
+        "basis": "same-page-state-probe",
+        "evidenceUse": "interchangeable-geometry",
+        "checks": [
+          "devicePixelRatio",
+          "viewport",
+          "document",
+          "client",
+          "scrollbar",
+          "scroll",
+          "media",
+          "fonts",
+          "elementCount",
+          "textHash",
+          "geometryHash",
+          "images",
+          "canvases"
+        ],
+        "diffs": []
+      }
+    },
+    {
+      "id": "sup_page_tablet",
+      "role": "page-snapshot-2x",
+      "path": "supplemental/pages/tablet@2x.png",
+      "sha256": "4871ca28a97844fe03e38c74b4a39cbeb53177c8ed79fcc496dba521fa6663e2",
+      "bytes": 160318,
+      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "viewportId": "tablet",
+      "css": {
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "document": {
+          "width": 768,
+          "height": 1920
+        }
+      },
+      "raster": {
+        "width": 1536,
+        "height": 3840
+      },
+      "density": 2,
+      "capture": {
+        "mode": "full-page",
+        "boundsCss": {
+          "x": 0,
+          "y": 0,
+          "width": 768,
+          "height": 1920
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "originCss": {
+          "x": 0,
+          "y": 0
+        },
+        "mapping": {
+          "scaleX": 2,
+          "scaleY": 2,
+          "rasterToCss": "css = raster / 2"
+        }
+      },
+      "environment": {
+        "devicePixelRatio": 1,
+        "chromium": "141.0.7390.37",
+        "reducedMotion": "reduce",
+        "colorScheme": "light",
+        "locale": "en-US",
+        "timezoneId": "UTC",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "deviceScaleFactor": 1
+        }
+      },
+      "state": {
+        "devicePixelRatio": 1,
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "document": {
+          "width": 768,
+          "height": 1920
+        },
+        "client": {
+          "width": 768,
+          "height": 1024
+        },
+        "scrollbar": 0,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "media": {
+          "resolution: 2dppx": false,
+          "resolution: 1.5dppx": false,
+          "max-width: 900px": true,
+          "prefers-reduced-motion": true
+        },
+        "fonts": "loaded",
+        "elementCount": 55,
+        "textHash": "14472ccd",
+        "geometryHash": "9f25a79a",
+        "images": [],
+        "canvases": []
+      },
+      "canonical": {
+        "path": "viewports/tablet/page.png",
+        "sha256": "c1fb1533e1d81fc563f99b6a5d64ec04c48cf24c0228e6e50d5d911f878c3e22",
+        "raster": {
+          "width": 768,
+          "height": 1920
+        }
+      },
+      "compatibility": {
+        "equivalent": true,
+        "basis": "same-page-state-probe",
+        "evidenceUse": "interchangeable-geometry",
+        "checks": [
+          "devicePixelRatio",
+          "viewport",
+          "document",
+          "client",
+          "scrollbar",
+          "scroll",
+          "media",
+          "fonts",
+          "elementCount",
+          "textHash",
+          "geometryHash",
+          "images",
+          "canvases"
+        ],
+        "diffs": []
+      }
+    },
+    {
+      "id": "sup_page_desktop",
+      "role": "page-snapshot-2x",
+      "path": "supplemental/pages/desktop@2x.png",
+      "sha256": "2009b77b11777f28403f2e1d40dfc42449a89e4fbf81f81bba5946a5825c226b",
+      "bytes": 148227,
+      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "viewportId": "desktop",
+      "css": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "document": {
+          "width": 1280,
+          "height": 1160
+        }
+      },
+      "raster": {
+        "width": 2560,
+        "height": 2320
+      },
+      "density": 2,
+      "capture": {
+        "mode": "full-page",
+        "boundsCss": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 1160
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "originCss": {
+          "x": 0,
+          "y": 0
+        },
+        "mapping": {
+          "scaleX": 2,
+          "scaleY": 2,
+          "rasterToCss": "css = raster / 2"
+        }
+      },
+      "environment": {
+        "devicePixelRatio": 1,
+        "chromium": "141.0.7390.37",
+        "reducedMotion": "reduce",
+        "colorScheme": "light",
+        "locale": "en-US",
+        "timezoneId": "UTC",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "deviceScaleFactor": 1
+        }
+      },
+      "state": {
+        "devicePixelRatio": 1,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "document": {
+          "width": 1280,
+          "height": 1160
+        },
+        "client": {
+          "width": 1280,
+          "height": 800
+        },
+        "scrollbar": 0,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "media": {
+          "resolution: 2dppx": false,
+          "resolution: 1.5dppx": false,
+          "max-width: 900px": false,
+          "prefers-reduced-motion": true
+        },
+        "fonts": "loaded",
+        "elementCount": 55,
+        "textHash": "14472ccd",
+        "geometryHash": "a918ec14",
+        "images": [],
+        "canvases": []
+      },
+      "canonical": {
+        "path": "viewports/desktop/page.png",
+        "sha256": "260744016ff4194eee6aaaf55cc12f3eee1b8b545e11a7b888a53c385f359fee",
+        "raster": {
+          "width": 1280,
+          "height": 1160
+        }
+      },
+      "compatibility": {
+        "equivalent": true,
+        "basis": "same-page-state-probe",
+        "evidenceUse": "interchangeable-geometry",
+        "checks": [
+          "devicePixelRatio",
+          "viewport",
+          "document",
+          "client",
+          "scrollbar",
+          "scroll",
+          "media",
+          "fonts",
+          "elementCount",
+          "textHash",
+          "geometryHash",
+          "images",
+          "canvases"
+        ],
+        "diffs": []
+      }
+    }
+  ],
+  "counterfactuals": [
+    {
+      "causeId": "c_a002d9cc2c59",
+      "findingId": "f_fa44e7da8d73",
+      "viewportId": "mobile",
+      "selector": "#card-basic",
+      "property": "border-top-left-radius",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.css",
+        "line": 90,
+        "column": 5,
+        "selector": ".card",
+        "text": "border-radius: var(--radius-card);",
+        "value": "var(--radius-card)",
+        "resolvedValue": "10px",
+        "layer": "base",
+        "inline": false
+      },
+      "experimental": {
+        "property": "border-top-left-radius",
+        "value": "12px",
+        "text": "border-top-left-radius: 12px"
+      },
+      "before": {
+        "value": "10px",
+        "rectCss": {
+          "x": 16,
+          "y": 313,
+          "width": 343,
+          "height": 162
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "12px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "12px",
+        "rectCss": {
+          "x": 16,
+          "y": 313,
+          "width": 343,
+          "height": 162
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 0,
+          "y": 289,
+          "width": 375,
+          "height": 210
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_a002d9cc2c59_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_a002d9cc2c59-before.png",
+          "sha256": "c2fe18f1aaff20ce930d29b3353f1056a2704a31ca8349c691dbc3c86f26c9b2",
+          "bytes": 14670,
+          "raster": {
+            "width": 750,
+            "height": 420
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_a002d9cc2c59_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_a002d9cc2c59-after.png",
+          "sha256": "eaf4f907c3948011783ab21b1e561f9d64aff5a00f03b127b98ee8ff8a73da2a",
+          "bytes": 13708,
+          "raster": {
+            "width": 750,
+            "height": 420
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 312
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 9
+    },
+    {
+      "causeId": "c_ee5b5df89acf",
+      "findingId": "f_dc530cb69313",
+      "viewportId": "mobile",
+      "selector": "#basic-cta",
+      "property": "height",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.css",
+        "line": 159,
+        "column": 20,
+        "selector": ".btn-secondary",
+        "text": "height: 36px;",
+        "value": "36px",
+        "resolvedValue": "36px",
+        "layer": "components",
+        "inline": false
+      },
+      "experimental": {
+        "property": "height",
+        "value": "40px",
+        "text": "height: 40px"
+      },
+      "before": {
+        "value": "36px",
+        "rectCss": {
+          "x": 37,
+          "y": 418,
+          "width": 301,
+          "height": 36
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "40px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "40px",
+        "rectCss": {
+          "x": 37,
+          "y": 418,
+          "width": 301,
+          "height": 40
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 13,
+          "y": 394,
+          "width": 349,
+          "height": 84
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_ee5b5df89acf_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_ee5b5df89acf-before.png",
+          "sha256": "e200f378be2b9daf60307903bd7f48fb187360e18f22e98cc2ba38816555d9ca",
+          "bytes": 5316,
+          "raster": {
+            "width": 698,
+            "height": 168
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_ee5b5df89acf_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_ee5b5df89acf-after.png",
+          "sha256": "a5da45b484a62861b1140af61283e570058046c2b544f125709e6498a2104565",
+          "bytes": 5234,
+          "raster": {
+            "width": 698,
+            "height": 168
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 290
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 6
+    },
+    {
+      "causeId": "c_66bc1304593d",
+      "findingId": "f_d0cc72bcb6d0",
+      "viewportId": "mobile",
+      "selector": "#card-team",
+      "property": "padding-left",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.css",
+        "line": 165,
+        "column": 16,
+        "selector": "#card-team",
+        "text": "padding-left: 16px;",
+        "value": "16px",
+        "resolvedValue": "16px",
+        "layer": "components",
+        "inline": false
+      },
+      "experimental": {
+        "property": "padding-left",
+        "value": "20px",
+        "text": "padding-left: 20px"
+      },
+      "before": {
+        "value": "16px",
+        "rectCss": {
+          "x": 16,
+          "y": 677,
+          "width": 343,
+          "height": 174
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "20px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "20px",
+        "rectCss": {
+          "x": 16,
+          "y": 677,
+          "width": 343,
+          "height": 174
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 0,
+          "y": 653,
+          "width": 375,
+          "height": 222
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_66bc1304593d_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_66bc1304593d-before.png",
+          "sha256": "721efe0c76201d140c9991ae52a4ac3f96691356ba6fc23f70b5a0a81d4ca98d",
+          "bytes": 16098,
+          "raster": {
+            "width": 750,
+            "height": 444
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_66bc1304593d_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_66bc1304593d-after.png",
+          "sha256": "04cc9c5364a6752369cb7075a9e94692c40217ffe4d2bef5e56f99e99c5e72a9",
+          "bytes": 16094,
+          "raster": {
+            "width": 750,
+            "height": 444
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 290
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 3
+    },
+    {
+      "causeId": "c_00c9c74a6331",
+      "findingId": "f_4ee2792b29b8",
+      "viewportId": "mobile",
+      "selector": "#country",
+      "property": "height",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "http://127.0.0.1:4173/workshop.html",
+        "line": null,
+        "column": null,
+        "selector": "(inline style)",
+        "text": "height: 38px",
+        "value": "38px",
+        "resolvedValue": "38px",
+        "layer": null,
+        "inline": true
+      },
+      "experimental": {
+        "property": "height",
+        "value": "40px",
+        "text": "height: 40px"
+      },
+      "before": {
+        "value": "38px",
+        "rectCss": {
+          "x": 37,
+          "y": 1172,
+          "width": 301,
+          "height": 38
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "40px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "40px",
+        "rectCss": {
+          "x": 37,
+          "y": 1172,
+          "width": 301,
+          "height": 40
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 13,
+          "y": 1148,
+          "width": 349,
+          "height": 86
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_00c9c74a6331_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_00c9c74a6331-before.png",
+          "sha256": "6afbf1aaefce8cefab84eeecb7b250950300490d53594456febc3fc2002da528",
+          "bytes": 3945,
+          "raster": {
+            "width": 698,
+            "height": 172
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_00c9c74a6331_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_00c9c74a6331-after.png",
+          "sha256": "b09452fec04c0cef43f4ce93ddab9a4d6efb516a40672fe76016c7a6d625caba",
+          "bytes": 3873,
+          "raster": {
+            "width": 698,
+            "height": 172
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 287
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 3
+    },
+    {
+      "causeId": "c_be8461ad88f5",
+      "findingId": "f_f793e80ee94f",
+      "viewportId": "mobile",
+      "selector": "#terms",
+      "property": "width",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.html",
+        "line": 10,
+        "column": 14,
+        "selector": "#terms",
+        "text": "width: 16px;",
+        "value": "16px",
+        "resolvedValue": "16px",
+        "layer": null,
+        "inline": false
+      },
+      "experimental": {
+        "property": "width",
+        "value": "18px",
+        "text": "width: 18px"
+      },
+      "before": {
+        "value": "16px",
+        "rectCss": {
+          "x": 37,
+          "y": 1402,
+          "width": 16,
+          "height": 18
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "18px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "18px",
+        "rectCss": {
+          "x": 37,
+          "y": 1402,
+          "width": 18,
+          "height": 18
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 13,
+          "y": 1378,
+          "width": 64,
+          "height": 66
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_be8461ad88f5_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_be8461ad88f5-before.png",
+          "sha256": "939b1fdcb948ff3a763c035400a10e43954daf21ed90c3102fdeeeb507b71f41",
+          "bytes": 1188,
+          "raster": {
+            "width": 128,
+            "height": 132
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_be8461ad88f5_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_be8461ad88f5-after.png",
+          "sha256": "c526c18c9783bc946146a3b410f54105e6dbf1066897382fdded70518849b79f",
+          "bytes": 1106,
+          "raster": {
+            "width": 128,
+            "height": 132
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 293
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 3
+    },
+    {
+      "causeId": "c_4d9368968480",
+      "findingId": "f_81f460559db3",
+      "viewportId": "mobile",
+      "selector": "#footer-link",
+      "property": "color",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.css",
+        "line": 168,
+        "column": 18,
+        "selector": "#footer-link",
+        "text": "color: #7c3aed;",
+        "value": "#7c3aed",
+        "resolvedValue": "#7c3aed",
+        "layer": "components",
+        "inline": false
+      },
+      "experimental": {
+        "property": "color",
+        "value": "#2563eb",
+        "text": "color: #2563eb"
+      },
+      "before": {
+        "value": "rgb(124, 58, 237)",
+        "rectCss": {
+          "x": 163.6875,
+          "y": 1880,
+          "width": 37.4375,
+          "height": 20
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "#2563eb",
+        "unit": ""
+      },
+      "after": {
+        "value": "rgb(37, 99, 235)",
+        "rectCss": {
+          "x": 163.6875,
+          "y": 1880,
+          "width": 37.4375,
+          "height": 20
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 139,
+          "y": 1856,
+          "width": 87,
+          "height": 68
+        },
+        "density": 2,
+        "viewport": {
+          "width": 375,
+          "height": 812
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 375,
+          "height": 1956
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_4d9368968480_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_4d9368968480-before.png",
+          "sha256": "315cdb6db86d153e22330f0ba0728fa02b61a1c2a0cbb041dcd4af3fe0abea1d",
+          "bytes": 2370,
+          "raster": {
+            "width": 174,
+            "height": 136
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_4d9368968480_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_4d9368968480-after.png",
+          "sha256": "f3e883089a46e0ae32d4ecc987b8ce1a383f255b9a5bb8429a11b4bfaae826fb",
+          "bytes": 2370,
+          "raster": {
+            "width": 174,
+            "height": 136
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 258
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 3
+    },
+    {
+      "causeId": "c_cd91737040ca",
+      "findingId": "f_fefe15353b0e",
+      "viewportId": "desktop",
+      "selector": "#email",
+      "property": "border-top-left-radius",
+      "representative": true,
+      "verificationScope": "representative-element-only",
+      "declaration": {
+        "file": "/workshop.css",
+        "line": 173,
+        "column": 7,
+        "selector": "#email",
+        "text": "border-top-left-radius: 6px;",
+        "value": "6px",
+        "resolvedValue": "6px",
+        "layer": "components",
+        "inline": false
+      },
+      "experimental": {
+        "property": "border-top-left-radius",
+        "value": "8px",
+        "text": "border-top-left-radius: 8px"
+      },
+      "before": {
+        "value": "6px",
+        "rectCss": {
+          "x": 648,
+          "y": 450,
+          "width": 487,
+          "height": 40
+        },
+        "stable": true
+      },
+      "expected": {
+        "value": "8px",
+        "unit": "px"
+      },
+      "after": {
+        "value": "8px",
+        "rectCss": {
+          "x": 648,
+          "y": 450,
+          "width": 487,
+          "height": 40
+        },
+        "stable": true
+      },
+      "confirmed": true,
+      "outcome": "confirmed",
+      "reason": null,
+      "aligned": true,
+      "alignment": {
+        "basis": "identical-clip",
+        "clipCss": {
+          "x": 624,
+          "y": 426,
+          "width": 535,
+          "height": 88
+        },
+        "density": 2,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "document": {
+          "width": 1280,
+          "height": 1160
+        }
+      },
+      "images": {
+        "before": {
+          "id": "sup_cf_c_cd91737040ca_before",
+          "role": "counterfactual-before",
+          "path": "supplemental/counterfactual/c_cd91737040ca-before.png",
+          "sha256": "b0dab095d5b51995763df206d99730a6c61332075abdf5cbaf4dd68fd69dd853",
+          "bytes": 2704,
+          "raster": {
+            "width": 1070,
+            "height": 176
+          }
+        },
+        "after": {
+          "id": "sup_cf_c_cd91737040ca_after",
+          "role": "counterfactual-after",
+          "path": "supplemental/counterfactual/c_cd91737040ca-after.png",
+          "sha256": "35a876ce356e12f2f2d34cd0b0838464b0740b6579b993a3262c650496f94ee1",
+          "bytes": 2771,
+          "raster": {
+            "width": 1070,
+            "height": 176
+          }
+        }
+      },
+      "environment": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "isolated": true,
+        "devicePixelRatio": 1,
+        "density": 2,
+        "settleMs": 80,
+        "waitedMs": 323
+      },
+      "knownDifferences": [
+        "captured in an isolated context; the audited page and its canonical evidence were not modified",
+        "the experimental declaration was applied in memory and disposed with the context"
+      ],
+      "affectedCount": 1
+    }
+  ]
+}

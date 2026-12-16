@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI inspection report</title>
+  <style>
+    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    body { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 0 0 20px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 10px; overflow-wrap: anywhere; font: 600 14px/1.4 ui-monospace, monospace; }
+    .panel, .finding, .check { margin: 16px 0; padding: 18px; border: 1px solid #d8deea; border-radius: 12px; background: white; }
+    .finding { border-left: 5px solid #d64545; }
+    .check.pass { border-left: 5px solid #25835b; }
+    .check.fail { border-left: 5px solid #d64545; }
+    .check.skipped { border-left: 5px solid #9a6b13; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; margin: 0; }
+    .field { min-width: 0; }
+    dt { color: #667085; font-size: 12px; }
+    dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+    figure { margin: 0 0 18px; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 6px; color: #667085; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #e5eaf3; }
+    th { color: #667085; font-weight: 600; }
+    .fail { color: #b42318; }
+    .pass { color: #067647; }
+    .skipped { color: #93610f; }
+    .coverage-table td { vertical-align: top; font-size: 12px; }
+    .statement { padding: 12px 14px; border-left: 4px solid #2456a6; background: #eef4ff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>UX/UI inspection report</h1>
+  <section class="panel"><h2>Coverage</h2><p class="statement">1 viewport of one page. 1 components matched against 3 confirmed rules. 1 element inspected. 20 supported properties have no confirmed rule and were NOT inspected.</p>
+    <table class="coverage-table"><thead><tr><th>Component</th><th>width</th><th>height</th><th>border-top-left-radius</th></tr></thead>
+    <tbody><tr><td>Control box<br><span class="field">1 element(s) · 0 excluded</span></td><td><strong>width</strong><br><span class="pass">1 pass</span></td><td><strong>height</strong><br><span class="fail">1 fail</span></td><td><strong>border-top-left-radius</strong><br><span class="fail">1 fail</span></td></tr></tbody></table>
+  </section>
+  <section class="panel"><h2>Summary</h2><dl><div class="field"><dt>summary.viewports</dt><dd data-field="summary.viewports" data-value="1">1</dd></div>
+<div class="field"><dt>summary.components</dt><dd data-field="summary.components" data-value="1">1</dd></div>
+<div class="field"><dt>summary.checked</dt><dd data-field="summary.checked" data-value="3">3</dd></div>
+<div class="field"><dt>summary.passed</dt><dd data-field="summary.passed" data-value="1">1</dd></div>
+<div class="field"><dt>summary.failed</dt><dd data-field="summary.failed" data-value="2">2</dd></div>
+<div class="field"><dt>summary.skipped</dt><dd data-field="summary.skipped" data-value="0">0</dd></div>
+<div class="field"><dt>summary.unsupported</dt><dd data-field="summary.unsupported" data-value="0">0</dd></div>
+<div class="field"><dt>summary.ambiguous</dt><dd data-field="summary.ambiguous" data-value="0">0</dd></div>
+<div class="field"><dt>summary.excluded</dt><dd data-field="summary.excluded" data-value="0">0</dd></div>
+<div class="field"><dt>summary.errors</dt><dd data-field="summary.errors" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.total</dt><dd data-field="summary.causes.total" data-value="2">2</dd></div>
+<div class="field"><dt>summary.causes.verified</dt><dd data-field="summary.causes.verified" data-value="2">2</dd></div>
+<div class="field"><dt>summary.causes.partial</dt><dd data-field="summary.causes.partial" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.ambiguous</dt><dd data-field="summary.causes.ambiguous" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unsupported</dt><dd data-field="summary.causes.unsupported" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unattributed</dt><dd data-field="summary.causes.unattributed" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.groupedFindings</dt><dd data-field="summary.causes.groupedFindings" data-value="2">2</dd></div></dl></section>
+  <section class="panel"><h2>Findings (2)</h2>
+    <article class="finding" data-finding-id="f_c4f7d820886b">
+      <h2>Control box · height · #dup</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/mobile/screenshots/f_c4f7d820886b.png" alt="Evidence for #dup"><figcaption>viewports/mobile/screenshots/f_c4f7d820886b.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>box.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:dup</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_57819bd84bcd">
+      <h2>Control box · border-top-left-radius · #dup</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_c4f7d820886b.png" alt="Evidence for #dup"><figcaption>viewports/mobile/screenshots/f_c4f7d820886b.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>box.border-top-left-radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:dup</dd></div></dl>
+    </article></section>
+  <details class="panel"><summary>Run details</summary><dl><div class="field"><dt>run.id</dt><dd data-field="run.id" data-value="&quot;38004a22-8e1d-474b-b5d3-de855a367b33&quot;">38004a22-8e1d-474b-b5d3-de855a367b33</dd></div>
+<div class="field"><dt>run.startedAt</dt><dd data-field="run.startedAt" data-value="&quot;2026-12-16T09:31:05.906Z&quot;">2026-12-16T09:31:05.906Z</dd></div>
+<div class="field"><dt>run.durationMs</dt><dd data-field="run.durationMs" data-value="2176">2176</dd></div>
+<div class="field"><dt>run.complete</dt><dd data-field="run.complete" data-value="true">true</dd></div>
+<div class="field"><dt>run.toolVersion</dt><dd data-field="run.toolVersion" data-value="&quot;0.6.1&quot;">0.6.1</dd></div>
+<div class="field"><dt>run.nodeVersion</dt><dd data-field="run.nodeVersion" data-value="&quot;26.12.1&quot;">26.12.1</dd></div>
+<div class="field"><dt>run.playwrightVersion</dt><dd data-field="run.playwrightVersion" data-value="&quot;1.56.1&quot;">1.56.1</dd></div>
+<div class="field"><dt>run.chromiumVersion</dt><dd data-field="run.chromiumVersion" data-value="&quot;141.0.7390.37&quot;">141.0.7390.37</dd></div>
+<div class="field"><dt>run.configSha256</dt><dd data-field="run.configSha256" data-value="&quot;aaec3cb4e32d7bf5a666ae97181337794f17bf79d219e58810144f28592aa8e2&quot;">aaec3cb4e32d7bf5a666ae97181337794f17bf79d219e58810144f28592aa8e2</dd></div>
+<div class="field"><dt>run.catalog.system</dt><dd data-field="run.catalog.system" data-value="&quot;counterfactual-negative&quot;">counterfactual-negative</dd></div>
+<div class="field"><dt>run.catalog.sha256</dt><dd data-field="run.catalog.sha256" data-value="&quot;950d21fa12e31cde4eaaf14834986922bf076c5a8dce726a14f898ff39acac1c&quot;">950d21fa12e31cde4eaaf14834986922bf076c5a8dce726a14f898ff39acac1c</dd></div>
+<div class="field"><dt>run.catalog.confirmedBy</dt><dd data-field="run.catalog.confirmedBy" data-value="&quot;qa-negative-control&quot;">qa-negative-control</dd></div>
+<div class="field"><dt>run.catalog.confirmedAt</dt><dd data-field="run.catalog.confirmedAt" data-value="&quot;2026-12-16&quot;">2026-12-16</dd></div>
+<div class="field"><dt>run.catalog.version</dt><dd data-field="run.catalog.version" data-value="&quot;1&quot;">1</dd></div>
+<div class="field"><dt>run.analysis.rootCause</dt><dd data-field="run.analysis.rootCause" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.counterfactual</dt><dd data-field="run.analysis.counterfactual" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.durationMs</dt><dd data-field="run.analysis.durationMs" data-value="1797413468083">1797413468083</dd></div></dl></details>
+</body>
+</html>

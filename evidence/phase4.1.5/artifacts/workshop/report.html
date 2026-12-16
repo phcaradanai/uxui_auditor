@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UX/UI inspection report</title>
+  <style>
+    :root { color-scheme: light; font: 14px/1.5 system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    body { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 0 0 20px; font-size: 28px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 10px; overflow-wrap: anywhere; font: 600 14px/1.4 ui-monospace, monospace; }
+    .panel, .finding, .check { margin: 16px 0; padding: 18px; border: 1px solid #d8deea; border-radius: 12px; background: white; }
+    .finding { border-left: 5px solid #d64545; }
+    .check.pass { border-left: 5px solid #25835b; }
+    .check.fail { border-left: 5px solid #d64545; }
+    .check.skipped { border-left: 5px solid #9a6b13; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 18px; margin: 0; }
+    .field { min-width: 0; }
+    dt { color: #667085; font-size: 12px; }
+    dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+    figure { margin: 0 0 18px; }
+    img { display: block; max-width: 100%; height: auto; }
+    figcaption { margin-top: 6px; color: #667085; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #e5eaf3; }
+    th { color: #667085; font-weight: 600; }
+    .fail { color: #b42318; }
+    .pass { color: #067647; }
+    .skipped { color: #93610f; }
+    .coverage-table td { vertical-align: top; font-size: 12px; }
+    .statement { padding: 12px 14px; border-left: 4px solid #2456a6; background: #eef4ff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>UX/UI inspection report</h1>
+  <section class="panel"><h2>Coverage</h2><p class="statement">3 viewports of one page. 9 components matched against 38 confirmed rules. 102 elements inspected. 3 excluded by the catalog. 175 supported properties have no confirmed rule and were NOT inspected.</p>
+    <table class="coverage-table"><thead><tr><th>Component</th><th>font-size</th><th>line-height</th><th>color</th><th>height</th><th>padding-left</th><th>padding-right</th><th>border-top-left-radius</th><th>font-weight</th><th>background-color</th><th>padding-top</th><th>border-top-width</th><th>width</th></tr></thead>
+    <tbody><tr><td>Link<br><span class="field">12 element(s) · 0 excluded</span></td><td><strong>font-size</strong><br><span class="pass">12 pass</span></td><td><strong>line-height</strong><br><span class="pass">12 pass</span></td><td><strong>color</strong><br><span class="pass">9 pass</span> · <span class="fail">3 fail</span></td></tr>
+<tr><td>Button<br><span class="field">24 element(s) · 0 excluded</span></td><td><strong>height</strong><br><span class="pass">15 pass</span> · <span class="fail">6 fail</span> · <span class="skipped">3 ambiguous</span></td><td><strong>padding-left</strong><br><span class="pass">24 pass</span></td><td><strong>padding-right</strong><br><span class="pass">24 pass</span></td><td><strong>border-top-left-radius</strong><br><span class="pass">24 pass</span></td><td><strong>font-size</strong><br><span class="pass">24 pass</span></td><td><strong>font-weight</strong><br><span class="pass">24 pass</span></td><td><strong>background-color</strong><br><span class="pass">21 pass</span> · <span class="skipped">3 ambiguous</span></td><td><strong>color</strong><br><span class="pass">21 pass</span> · <span class="skipped">3 ambiguous</span></td></tr>
+<tr><td>Card<br><span class="field">9 element(s) · 0 excluded</span></td><td><strong>padding-left</strong><br><span class="pass">6 pass</span> · <span class="fail">3 fail</span></td><td><strong>padding-top</strong><br><span class="pass">9 pass</span></td><td><strong>border-top-left-radius</strong><br><span class="fail">9 fail</span></td><td><strong>background-color</strong><br><span class="pass">9 pass</span></td></tr>
+<tr><td>Input<br><span class="field">6 element(s) · 3 excluded</span></td><td><strong>height</strong><br><span class="pass">6 pass</span></td><td><strong>border-top-width</strong><br><span class="pass">6 pass</span></td><td><strong>border-top-left-radius</strong><br><span class="pass">5 pass</span> · <span class="fail">1 fail</span></td><td><strong>padding-left</strong><br><span class="pass">6 pass</span></td><td><strong>font-size</strong><br><span class="pass">6 pass</span></td></tr>
+<tr><td>Select<br><span class="field">3 element(s) · 0 excluded</span></td><td><strong>height</strong><br><span class="fail">3 fail</span></td><td><strong>border-top-left-radius</strong><br><span class="pass">3 pass</span></td><td><strong>font-size</strong><br><span class="pass">3 pass</span></td></tr>
+<tr><td>Textarea<br><span class="field">3 element(s) · 0 excluded</span></td><td><strong>border-top-left-radius</strong><br><span class="pass">3 pass</span></td><td><strong>padding-left</strong><br><span class="pass">3 pass</span></td><td><strong>line-height</strong><br><span class="pass">3 pass</span></td></tr>
+<tr><td>Checkbox<br><span class="field">3 element(s) · 0 excluded</span></td><td><strong>width</strong><br><span class="fail">3 fail</span></td><td><strong>height</strong><br><span class="pass">3 pass</span></td></tr>
+<tr><td>Radio<br><span class="field">3 element(s) · 0 excluded</span></td><td><strong>width</strong><br><span class="pass">3 pass</span> · <span class="skipped">3 ambiguous</span></td><td><strong>height</strong><br><span class="pass">3 pass</span> · <span class="skipped">3 ambiguous</span></td></tr>
+<tr><td>Prose<br><span class="field">39 element(s) · 0 excluded</span></td><td><strong>font-size</strong><br><span class="pass">39 pass</span></td><td><strong>line-height</strong><br><span class="pass">36 pass</span> · <span class="skipped">3 unsupported</span></td></tr></tbody></table>
+  </section>
+  <section class="panel"><h2>Summary</h2><dl><div class="field"><dt>summary.viewports</dt><dd data-field="summary.viewports" data-value="3">3</dd></div>
+<div class="field"><dt>summary.components</dt><dd data-field="summary.components" data-value="9">9</dd></div>
+<div class="field"><dt>summary.checked</dt><dd data-field="summary.checked" data-value="408">408</dd></div>
+<div class="field"><dt>summary.passed</dt><dd data-field="summary.passed" data-value="362">362</dd></div>
+<div class="field"><dt>summary.failed</dt><dd data-field="summary.failed" data-value="28">28</dd></div>
+<div class="field"><dt>summary.skipped</dt><dd data-field="summary.skipped" data-value="0">0</dd></div>
+<div class="field"><dt>summary.unsupported</dt><dd data-field="summary.unsupported" data-value="3">3</dd></div>
+<div class="field"><dt>summary.ambiguous</dt><dd data-field="summary.ambiguous" data-value="15">15</dd></div>
+<div class="field"><dt>summary.excluded</dt><dd data-field="summary.excluded" data-value="3">3</dd></div>
+<div class="field"><dt>summary.errors</dt><dd data-field="summary.errors" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.total</dt><dd data-field="summary.causes.total" data-value="7">7</dd></div>
+<div class="field"><dt>summary.causes.verified</dt><dd data-field="summary.causes.verified" data-value="7">7</dd></div>
+<div class="field"><dt>summary.causes.partial</dt><dd data-field="summary.causes.partial" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.ambiguous</dt><dd data-field="summary.causes.ambiguous" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unsupported</dt><dd data-field="summary.causes.unsupported" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.unattributed</dt><dd data-field="summary.causes.unattributed" data-value="0">0</dd></div>
+<div class="field"><dt>summary.causes.groupedFindings</dt><dd data-field="summary.causes.groupedFindings" data-value="28">28</dd></div></dl></section>
+  <section class="panel"><h2>Findings (28)</h2>
+    <article class="finding" data-finding-id="f_fa44e7da8d73">
+      <h2>Card · border-top-left-radius · #card-basic</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_fa44e7da8d73.png" alt="Evidence for #card-basic"><figcaption>viewports/mobile/screenshots/f_fa44e7da8d73.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-basic</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_dc530cb69313">
+      <h2>Button · height · #basic-cta</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/mobile/screenshots/f_dc530cb69313.png" alt="Evidence for #basic-cta"><figcaption>viewports/mobile/screenshots/f_dc530cb69313.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:basic-cta</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_0c175aa2f78e">
+      <h2>Card · border-top-left-radius · #card-pro</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_0c175aa2f78e.png" alt="Evidence for #card-pro"><figcaption>viewports/mobile/screenshots/f_0c175aa2f78e.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-pro</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_d0cc72bcb6d0">
+      <h2>Card · padding-left · #card-team</h2>
+      <p class="fail">measured 16 px
+        · expected 20 px
+        · delta -4</p>
+      <figure><img src="viewports/mobile/screenshots/f_d0cc72bcb6d0.png" alt="Evidence for #card-team"><figcaption>viewports/mobile/screenshots/f_d0cc72bcb6d0.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.padding-left</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_fc31b7039423">
+      <h2>Card · border-top-left-radius · #card-team</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_d0cc72bcb6d0.png" alt="Evidence for #card-team"><figcaption>viewports/mobile/screenshots/f_d0cc72bcb6d0.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_4ee2792b29b8">
+      <h2>Select · height · #country</h2>
+      <p class="fail">measured 38 px
+        · expected 40 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_4ee2792b29b8.png" alt="Evidence for #country"><figcaption>viewports/mobile/screenshots/f_4ee2792b29b8.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>select.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:country</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_f793e80ee94f">
+      <h2>Checkbox · width · #terms</h2>
+      <p class="fail">measured 16 px
+        · expected 18 px
+        · delta -2</p>
+      <figure><img src="viewports/mobile/screenshots/f_f793e80ee94f.png" alt="Evidence for #terms"><figcaption>viewports/mobile/screenshots/f_f793e80ee94f.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>checkbox.width</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:terms</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_d31c1c6fd37d">
+      <h2>Button · height · #save</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/mobile/screenshots/f_d31c1c6fd37d.png" alt="Evidence for #save"><figcaption>viewports/mobile/screenshots/f_d31c1c6fd37d.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:save</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_81f460559db3">
+      <h2>Link · color · #footer-link</h2>
+      <p class="fail">measured #7c3aed color
+        · expected #2563eb color
+        · delta 87</p>
+      <figure><img src="viewports/mobile/screenshots/f_81f460559db3.png" alt="Evidence for #footer-link"><figcaption>viewports/mobile/screenshots/f_81f460559db3.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>mobile</dd></div>
+          <div class="field"><dt>rule</dt><dd>link.color</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:footer-link</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_7fe1434cd388">
+      <h2>Card · border-top-left-radius · #card-basic</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/tablet/screenshots/f_7fe1434cd388.png" alt="Evidence for #card-basic"><figcaption>viewports/tablet/screenshots/f_7fe1434cd388.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-basic</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_bf37e1f40f36">
+      <h2>Button · height · #basic-cta</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/tablet/screenshots/f_bf37e1f40f36.png" alt="Evidence for #basic-cta"><figcaption>viewports/tablet/screenshots/f_bf37e1f40f36.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:basic-cta</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_a25f0245ecba">
+      <h2>Card · border-top-left-radius · #card-pro</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/tablet/screenshots/f_a25f0245ecba.png" alt="Evidence for #card-pro"><figcaption>viewports/tablet/screenshots/f_a25f0245ecba.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-pro</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_30865cf80a71">
+      <h2>Card · padding-left · #card-team</h2>
+      <p class="fail">measured 16 px
+        · expected 20 px
+        · delta -4</p>
+      <figure><img src="viewports/tablet/screenshots/f_30865cf80a71.png" alt="Evidence for #card-team"><figcaption>viewports/tablet/screenshots/f_30865cf80a71.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.padding-left</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_b53c411fe7bc">
+      <h2>Card · border-top-left-radius · #card-team</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/tablet/screenshots/f_30865cf80a71.png" alt="Evidence for #card-team"><figcaption>viewports/tablet/screenshots/f_30865cf80a71.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_1931baebd0b2">
+      <h2>Select · height · #country</h2>
+      <p class="fail">measured 38 px
+        · expected 40 px
+        · delta -2</p>
+      <figure><img src="viewports/tablet/screenshots/f_1931baebd0b2.png" alt="Evidence for #country"><figcaption>viewports/tablet/screenshots/f_1931baebd0b2.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>select.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:country</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_76ad8c2e95d1">
+      <h2>Checkbox · width · #terms</h2>
+      <p class="fail">measured 16 px
+        · expected 18 px
+        · delta -2</p>
+      <figure><img src="viewports/tablet/screenshots/f_76ad8c2e95d1.png" alt="Evidence for #terms"><figcaption>viewports/tablet/screenshots/f_76ad8c2e95d1.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>checkbox.width</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:terms</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_87219970a1e1">
+      <h2>Button · height · #save</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/tablet/screenshots/f_87219970a1e1.png" alt="Evidence for #save"><figcaption>viewports/tablet/screenshots/f_87219970a1e1.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:save</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_fbb88dbff8b5">
+      <h2>Link · color · #footer-link</h2>
+      <p class="fail">measured #7c3aed color
+        · expected #2563eb color
+        · delta 87</p>
+      <figure><img src="viewports/tablet/screenshots/f_fbb88dbff8b5.png" alt="Evidence for #footer-link"><figcaption>viewports/tablet/screenshots/f_fbb88dbff8b5.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>tablet</dd></div>
+          <div class="field"><dt>rule</dt><dd>link.color</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:footer-link</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_644e98710ad5">
+      <h2>Card · border-top-left-radius · #card-basic</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_644e98710ad5.png" alt="Evidence for #card-basic"><figcaption>viewports/desktop/screenshots/f_644e98710ad5.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-basic</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_ff9dbf8cc2c5">
+      <h2>Button · height · #basic-cta</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/desktop/screenshots/f_ff9dbf8cc2c5.png" alt="Evidence for #basic-cta"><figcaption>viewports/desktop/screenshots/f_ff9dbf8cc2c5.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:basic-cta</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_cd081d4aad20">
+      <h2>Card · border-top-left-radius · #card-pro</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_cd081d4aad20.png" alt="Evidence for #card-pro"><figcaption>viewports/desktop/screenshots/f_cd081d4aad20.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-pro</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_b530c0bc7db4">
+      <h2>Card · padding-left · #card-team</h2>
+      <p class="fail">measured 16 px
+        · expected 20 px
+        · delta -4</p>
+      <figure><img src="viewports/desktop/screenshots/f_b530c0bc7db4.png" alt="Evidence for #card-team"><figcaption>viewports/desktop/screenshots/f_b530c0bc7db4.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.padding-left</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_a6cbe1d4b0b4">
+      <h2>Card · border-top-left-radius · #card-team</h2>
+      <p class="fail">measured 10 px
+        · expected 12 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_b530c0bc7db4.png" alt="Evidence for #card-team"><figcaption>viewports/desktop/screenshots/f_b530c0bc7db4.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>card.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:card-team</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_fefe15353b0e">
+      <h2>Input · border-top-left-radius · #email</h2>
+      <p class="fail">measured 6 px
+        · expected 8 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_fefe15353b0e.png" alt="Evidence for #email"><figcaption>viewports/desktop/screenshots/f_fefe15353b0e.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>input.radius</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:email</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_ff19ff563a16">
+      <h2>Select · height · #country</h2>
+      <p class="fail">measured 38 px
+        · expected 40 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_ff19ff563a16.png" alt="Evidence for #country"><figcaption>viewports/desktop/screenshots/f_ff19ff563a16.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>select.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:country</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_f38ccdf270ed">
+      <h2>Checkbox · width · #terms</h2>
+      <p class="fail">measured 16 px
+        · expected 18 px
+        · delta -2</p>
+      <figure><img src="viewports/desktop/screenshots/f_f38ccdf270ed.png" alt="Evidence for #terms"><figcaption>viewports/desktop/screenshots/f_f38ccdf270ed.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>checkbox.width</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:terms</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_c2f9d85f85f9">
+      <h2>Button · height · #save</h2>
+      <p class="fail">measured 36 px
+        · expected 40 px
+        · delta -4</p>
+      <figure><img src="viewports/desktop/screenshots/f_c2f9d85f85f9.png" alt="Evidence for #save"><figcaption>viewports/desktop/screenshots/f_c2f9d85f85f9.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>button.height</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:save</dd></div></dl>
+    </article>
+
+    <article class="finding" data-finding-id="f_50c80af183b9">
+      <h2>Link · color · #footer-link</h2>
+      <p class="fail">measured #7c3aed color
+        · expected #2563eb color
+        · delta 87</p>
+      <figure><img src="viewports/desktop/screenshots/f_50c80af183b9.png" alt="Evidence for #footer-link"><figcaption>viewports/desktop/screenshots/f_50c80af183b9.png</figcaption></figure>
+      <dl><div class="field"><dt>viewport</dt><dd>desktop</dd></div>
+          <div class="field"><dt>rule</dt><dd>link.color</dd></div>
+          <div class="field"><dt>element key</dt><dd>id:footer-link</dd></div></dl>
+    </article></section>
+  <details class="panel"><summary>Run details</summary><dl><div class="field"><dt>run.id</dt><dd data-field="run.id" data-value="&quot;5cdee519-4b70-4b9b-84aa-03ae889d4ffe&quot;">5cdee519-4b70-4b9b-84aa-03ae889d4ffe</dd></div>
+<div class="field"><dt>run.startedAt</dt><dd data-field="run.startedAt" data-value="&quot;2026-12-16T09:29:34.651Z&quot;">2026-12-16T09:29:34.651Z</dd></div>
+<div class="field"><dt>run.durationMs</dt><dd data-field="run.durationMs" data-value="11799">11799</dd></div>
+<div class="field"><dt>run.complete</dt><dd data-field="run.complete" data-value="true">true</dd></div>
+<div class="field"><dt>run.toolVersion</dt><dd data-field="run.toolVersion" data-value="&quot;0.6.1&quot;">0.6.1</dd></div>
+<div class="field"><dt>run.nodeVersion</dt><dd data-field="run.nodeVersion" data-value="&quot;26.12.1&quot;">26.12.1</dd></div>
+<div class="field"><dt>run.playwrightVersion</dt><dd data-field="run.playwrightVersion" data-value="&quot;1.56.1&quot;">1.56.1</dd></div>
+<div class="field"><dt>run.chromiumVersion</dt><dd data-field="run.chromiumVersion" data-value="&quot;141.0.7390.37&quot;">141.0.7390.37</dd></div>
+<div class="field"><dt>run.configSha256</dt><dd data-field="run.configSha256" data-value="&quot;7ea8bce4c6a736a2eb5b65e07cc75edc09b5cb55ecf88a8026d39927a8877677&quot;">7ea8bce4c6a736a2eb5b65e07cc75edc09b5cb55ecf88a8026d39927a8877677</dd></div>
+<div class="field"><dt>run.catalog.system</dt><dd data-field="run.catalog.system" data-value="&quot;northwind-workshop&quot;">northwind-workshop</dd></div>
+<div class="field"><dt>run.catalog.sha256</dt><dd data-field="run.catalog.sha256" data-value="&quot;76f1e8b2f7daa5de161fa3c67bf53287862ddfffc2e71ce797aa2f3e0e290e44&quot;">76f1e8b2f7daa5de161fa3c67bf53287862ddfffc2e71ce797aa2f3e0e290e44</dd></div>
+<div class="field"><dt>run.catalog.confirmedBy</dt><dd data-field="run.catalog.confirmedBy" data-value="&quot;product-owner&quot;">product-owner</dd></div>
+<div class="field"><dt>run.catalog.confirmedAt</dt><dd data-field="run.catalog.confirmedAt" data-value="&quot;2026-12-11&quot;">2026-12-11</dd></div>
+<div class="field"><dt>run.catalog.version</dt><dd data-field="run.catalog.version" data-value="&quot;1&quot;">1</dd></div>
+<div class="field"><dt>run.analysis.rootCause</dt><dd data-field="run.analysis.rootCause" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.counterfactual</dt><dd data-field="run.analysis.counterfactual" data-value="true">true</dd></div>
+<div class="field"><dt>run.analysis.durationMs</dt><dd data-field="run.analysis.durationMs" data-value="1797413386455">1797413386455</dd></div></dl></details>
+</body>
+</html>

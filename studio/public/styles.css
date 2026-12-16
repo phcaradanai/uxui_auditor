@@ -971,3 +971,114 @@ body[data-journey="on"] .step { padding: 6px 10px; }
 .lens__status[data-status="ok"] { background: var(--pass-deep); color: #ccfbe0; }
 .lens__status[data-status="measured"] { background: var(--ink-600); color: var(--text-dim); }
 .lens__caption { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--text-dim); }
+
+/* ---------------------------------------------------------------- detail badge (4.1.5) */
+/*
+ * States which raster the stage is currently showing. The canonical 1x capture remains the record;
+ * "Detail 2x" only means the page layer is painted from the supplemental bitmap.
+ */
+.detail {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #c4b5fd; background: #1c1430; border: 1px solid #3f2d63; border-radius: 6px;
+  white-space: nowrap;
+}
+.detail[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- visual counterfactual (4.1.5) */
+/*
+ * The verify surface: what the isolated experiment actually produced. The after image is an
+ * experimental result, never an applied correction — the stamp, caption and note all say so.
+ */
+.cf { display: grid; gap: 8px; }
+.cf__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cf__title { font-size: var(--fs-meta); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-mute); }
+.cf__outcome {
+  font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  background: var(--ink-600); color: var(--text-dim);
+}
+.cf__outcome[data-tone="ok"] { background: var(--pass-deep); color: #ccfbe0; }
+.cf__outcome[data-tone="warn"] { background: var(--warn-deep); color: #fde8b0; }
+.cf__values {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px;
+  padding: 8px 10px; border: 1px solid var(--hairline-soft); border-radius: var(--radius-sm);
+  background: var(--ink-850);
+}
+.cf__value { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
+.cf__value[data-tone="before"] { color: var(--fail); }
+.cf__value[data-tone="after"] { color: var(--pass); }
+.cf__value[data-tone="expected"] { color: var(--text-dim); }
+.cf__label { font-size: 10px; color: var(--text-mute); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.cf__arrow { color: var(--text-mute); }
+.cf__outcome-note { margin: 0; font-size: var(--fs-small); color: var(--text-dim); line-height: 1.5; }
+.cf__outcome-note[data-outcome="not-achieved"] { color: #fde8b0; }
+.cf__method { margin: 0; font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
+.cf__method code { font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--ink-800); padding: 1px 5px; border-radius: 4px; }
+
+.cf__modes { display: flex; flex-wrap: wrap; gap: 3px; }
+.cf__modes button {
+  background: var(--ink-800); border: 1px solid var(--hairline); border-radius: 6px;
+  color: var(--text-dim); font-size: 10.5px; font-weight: 600; padding: 4px 8px; cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.cf__modes button:hover { color: var(--text); border-color: #38475a; }
+.cf__modes button[aria-pressed="true"] { background: #10302c; border-color: var(--signal-line); color: var(--signal); }
+
+.cf__stage { display: grid; gap: 6px; }
+.cf__panel { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.cf__panel img {
+  display: block; width: 100%; height: auto; max-height: 190px; object-fit: contain;
+  background: var(--ink-900); border: 1px solid var(--hairline-soft); border-radius: 6px;
+}
+.cf__panel[data-experimental="true"] img { border-color: #3f2d63; }
+.cf__panel figcaption { font-size: 10.5px; color: var(--text-mute); line-height: 1.4; }
+.cf__panel figcaption b { color: var(--text-dim); }
+.cf__stamp {
+  justify-self: start; font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: #c4b5fd; background: #1c1430; border: 1px solid #3f2d63; border-radius: 4px; padding: 2px 5px;
+}
+
+/* Modes: side by side lays the two panels out in two columns when there is room. */
+.cf__stage[data-mode="side"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cf__stage[data-mode="before"] .cf__panel[data-role="after"],
+.cf__stage[data-mode="after"] .cf__panel[data-role="before"] { display: none; }
+.cf__stage[data-mode="before"],
+.cf__stage[data-mode="after"] { grid-template-columns: minmax(0, 1fr); }
+.cf__stage[data-mode="before"] .cf__panel img,
+.cf__stage[data-mode="after"] .cf__panel img { max-height: 240px; }
+.cf__stage[data-aligned="false"][data-mode="side"] { grid-template-columns: minmax(0, 1fr); }
+
+/* Interactive divider — offered only for a pixel-aligned pair (one shared clip). */
+.cf__stage[data-mode="divider"] .cf__panel { display: none; }
+.cf__divider {
+  position: relative; overflow: hidden; border-radius: 6px; border: 1px solid var(--hairline-soft);
+  background: var(--ink-900); user-select: none;
+}
+.cf__divider img { display: block; width: 100%; height: auto; }
+.cf__divider .cf__after {
+  position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cf-split, 50%));
+}
+.cf__seam {
+  position: absolute; top: 0; bottom: 0; left: var(--cf-split, 50%); width: 2px;
+  background: var(--signal); box-shadow: 0 0 0 1px rgba(7, 10, 14, 0.6);
+}
+.cf__tag {
+  position: absolute; top: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+  background: rgba(7, 10, 14, 0.82); color: var(--text-dim);
+}
+.cf__tag--before { left: 6px; }
+.cf__tag--after { right: 6px; color: #c4b5fd; }
+.cf__slider {
+  display: none; gap: 3px; font-size: 10.5px; color: var(--text-mute);
+}
+.cf__stage[data-mode="divider"] .cf__slider { display: grid; }
+.cf__slider input[type="range"] { width: 100%; accent-color: var(--signal); }
+
+.cf__note { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-dim); }
+.cf__scope { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-mute); }
+.cf__scope b { color: var(--text-dim); }
+
+@media (max-width: 1100px) {
+  .cf__stage[data-mode="side"] { grid-template-columns: minmax(0, 1fr); }
+}

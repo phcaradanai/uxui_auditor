@@ -1,0 +1,324 @@
+{
+  "generatedAt": "2026-12-16T09:31:35.927Z",
+  "phase": "4.1.5",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "video": "video/continuous-inspection.webm",
+  "runs": [
+    {
+      "role": "workshop",
+      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "badge": "RECORDED",
+      "findings": 28,
+      "causes": 7,
+      "events": 1450,
+      "supplemental": true,
+      "pages2x": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "counterfactuals": 7,
+      "imageDensity": "2",
+      "stageDetail": "Detail 2×",
+      "problems": []
+    },
+    {
+      "role": "failed",
+      "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
+      "badge": "RECORDED",
+      "findings": 2,
+      "causes": 2,
+      "events": 30,
+      "supplemental": true,
+      "pages2x": [
+        "mobile"
+      ],
+      "imageDensity": "2",
+      "stageDetail": "Detail 2×"
+    },
+    {
+      "role": "growth",
+      "runId": "36930a62-1421-4186-a0cf-358a53e93ea6",
+      "badge": "RECORDED",
+      "findings": 1,
+      "causes": 1,
+      "events": 20,
+      "supplemental": true,
+      "pages2x": [
+        "mobile"
+      ],
+      "imageDensity": "2",
+      "stageDetail": "Detail 2×"
+    }
+  ],
+  "journeys": [
+    {
+      "name": "continuous-run",
+      "label": "Whole recorded run",
+      "scope": "run",
+      "subjects": 5,
+      "beats": 35,
+      "video": "video/continuous-inspection.webm"
+    },
+    {
+      "name": "verify-card",
+      "label": "Card radius — isolated experiment",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 11,
+      "video": "video/continuous-inspection.webm"
+    },
+    {
+      "name": "verify-colour",
+      "label": "Footer link colour — isolated experiment",
+      "scope": "single",
+      "subjects": 1,
+      "beats": 2,
+      "video": "video/continuous-inspection.webm"
+    },
+    {
+      "name": "failed-experiment",
+      "label": "Failed experiment — not achieved",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 9,
+      "video": "video/continuous-inspection.webm"
+    },
+    {
+      "name": "geometry-growth",
+      "label": "Geometry growth — separate clips",
+      "scope": "finding",
+      "subjects": 1,
+      "beats": 8,
+      "video": "video/continuous-inspection.webm"
+    }
+  ],
+  "beats": 65,
+  "counterfactualSummary": [
+    {
+      "role": "workshop",
+      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "capture": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "density": 2,
+        "densityUnit": "rasterPxPerCssPx",
+        "cssToRaster": "rasterPx = (cssPx - originCss) * 2",
+        "canonicalDensity": 1,
+        "canonicalReplaced": false,
+        "sidecarOnly": true,
+        "highResolution": true,
+        "counterfactualVisuals": true,
+        "analysisCounterfactual": true
+      },
+      "pages": [
+        {
+          "viewportId": "mobile",
+          "path": "supplemental/pages/mobile@2x.png",
+          "raster": {
+            "width": 750,
+            "height": 3912
+          },
+          "density": 2,
+          "equivalent": true
+        },
+        {
+          "viewportId": "tablet",
+          "path": "supplemental/pages/tablet@2x.png",
+          "raster": {
+            "width": 1536,
+            "height": 3840
+          },
+          "density": 2,
+          "equivalent": true
+        },
+        {
+          "viewportId": "desktop",
+          "path": "supplemental/pages/desktop@2x.png",
+          "raster": {
+            "width": 2560,
+            "height": 2320
+          },
+          "density": 2,
+          "equivalent": true
+        }
+      ],
+      "counterfactuals": [
+        {
+          "selector": "#card-basic",
+          "property": "border-top-left-radius",
+          "outcome": "confirmed",
+          "before": "10px",
+          "after": "12px",
+          "expected": "12px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 9
+        },
+        {
+          "selector": "#basic-cta",
+          "property": "height",
+          "outcome": "confirmed",
+          "before": "36px",
+          "after": "40px",
+          "expected": "40px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 6
+        },
+        {
+          "selector": "#card-team",
+          "property": "padding-left",
+          "outcome": "confirmed",
+          "before": "16px",
+          "after": "20px",
+          "expected": "20px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 3
+        },
+        {
+          "selector": "#country",
+          "property": "height",
+          "outcome": "confirmed",
+          "before": "38px",
+          "after": "40px",
+          "expected": "40px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 3
+        },
+        {
+          "selector": "#terms",
+          "property": "width",
+          "outcome": "confirmed",
+          "before": "16px",
+          "after": "18px",
+          "expected": "18px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 3
+        },
+        {
+          "selector": "#footer-link",
+          "property": "color",
+          "outcome": "confirmed",
+          "before": "rgb(124, 58, 237)",
+          "after": "rgb(37, 99, 235)",
+          "expected": "#2563eb",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 3
+        },
+        {
+          "selector": "#email",
+          "property": "border-top-left-radius",
+          "outcome": "confirmed",
+          "before": "6px",
+          "after": "8px",
+          "expected": "8px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 1
+        }
+      ]
+    },
+    {
+      "role": "failed",
+      "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
+      "capture": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "density": 2,
+        "densityUnit": "rasterPxPerCssPx",
+        "cssToRaster": "rasterPx = (cssPx - originCss) * 2",
+        "canonicalDensity": 1,
+        "canonicalReplaced": false,
+        "sidecarOnly": true,
+        "highResolution": true,
+        "counterfactualVisuals": true,
+        "analysisCounterfactual": true
+      },
+      "pages": [
+        {
+          "viewportId": "mobile",
+          "path": "supplemental/pages/mobile@2x.png",
+          "raster": {
+            "width": 750,
+            "height": 1624
+          },
+          "density": 2,
+          "equivalent": true
+        }
+      ],
+      "counterfactuals": [
+        {
+          "selector": "#dup",
+          "property": "height",
+          "outcome": "not-achieved",
+          "before": "36px",
+          "after": "36px",
+          "expected": "40px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 1
+        },
+        {
+          "selector": "#dup",
+          "property": "border-top-left-radius",
+          "outcome": "confirmed",
+          "before": "10px",
+          "after": "12px",
+          "expected": "12px",
+          "aligned": true,
+          "representative": true,
+          "affectedCount": 1
+        }
+      ]
+    },
+    {
+      "role": "growth",
+      "runId": "36930a62-1421-4186-a0cf-358a53e93ea6",
+      "capture": {
+        "method": "cdp-page-capture-screenshot-clip",
+        "density": 2,
+        "densityUnit": "rasterPxPerCssPx",
+        "cssToRaster": "rasterPx = (cssPx - originCss) * 2",
+        "canonicalDensity": 1,
+        "canonicalReplaced": false,
+        "sidecarOnly": true,
+        "highResolution": true,
+        "counterfactualVisuals": true,
+        "analysisCounterfactual": true
+      },
+      "pages": [
+        {
+          "viewportId": "mobile",
+          "path": "supplemental/pages/mobile@2x.png",
+          "raster": {
+            "width": 750,
+            "height": 1624
+          },
+          "density": 2,
+          "equivalent": true
+        }
+      ],
+      "counterfactuals": [
+        {
+          "selector": "#grow",
+          "property": "height",
+          "outcome": "confirmed",
+          "before": "36px",
+          "after": "200px",
+          "expected": "200px",
+          "aligned": false,
+          "representative": true,
+          "affectedCount": 1
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe"
+}

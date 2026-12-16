@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-16T09:02:16.695Z",
+  "note": "Each case edits a copy of a verified supplemental run; verifyRun reports what no longer holds.",
+  "cleanProblems": [],
+  "cases": {
+    "sidecarForeignRun": [
+      "artifact hash mismatch: supplemental.json",
+      "supplemental.json belongs to run another-run, not negative-workshop"
+    ],
+    "supplementalImageEdited": [
+      "artifact hash mismatch: supplemental/pages/mobile@2x.png",
+      "supplemental artifact hash mismatch: supplemental/pages/mobile@2x.png"
+    ],
+    "unreferencedSupplementalFile": [
+      "undeclared artifact: supplemental/pages/extra@2x.png",
+      "supplemental artifact not referenced by supplemental.json: supplemental/pages/extra@2x.png"
+    ],
+    "missingCounterfactualImage": [
+      "missing artifact: supplemental/counterfactual/c_a002d9cc2c59-after.png",
+      "supplemental artifact not in manifest: supplemental/counterfactual/c_a002d9cc2c59-after.png"
+    ],
+    "canonicalReplacedWith2x": [
+      "artifact hash mismatch: viewports/mobile/page.png",
+      "supplemental canonical artifact changed: viewports/mobile/page.png"
+    ],
+    "supplementalWithoutSidecar": [
+      "missing artifact: supplemental.json",
+      "supplemental artifacts exist without supplemental.json"
+    ]
+  },
+  "allRejected": true
+}

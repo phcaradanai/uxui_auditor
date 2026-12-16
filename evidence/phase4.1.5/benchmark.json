@@ -1,0 +1,559 @@
+{
+  "phase": "4.1.5",
+  "generatedAt": "2026-12-16T09:21:45.209Z",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "node": "v26.12.1",
+    "cpu": "AMD Ryzen 9 5900HX with Radeon Graphics        ",
+    "cpuCount": 16,
+    "totalMemoryBytes": 16541032448,
+    "playwright": "1.56.1",
+    "display": null,
+    "note": "Studio was driven headlessly at 1600x1000, DPR 1; no GPU compositor timings are claimed."
+  },
+  "audits": {
+    "canonical": [
+      {
+        "run": 1,
+        "status": 1,
+        "wallMs": 4333,
+        "reportDurationMs": 3922,
+        "peakRssMb": 109.9,
+        "userCpuMs": 1359,
+        "systemCpuMs": 468,
+        "events": 1439,
+        "storage": {
+          "totalBytes": 1875440,
+          "totalFiles": 32,
+          "classes": {
+            "report": {
+              "files": 2,
+              "bytes": 931465
+            },
+            "manifest-events": {
+              "files": 2,
+              "bytes": 732312
+            },
+            "canonical-page-snapshots": {
+              "files": 3,
+              "bytes": 147875
+            },
+            "canonical-finding-screenshots": {
+              "files": 25,
+              "bytes": 63788
+            }
+          },
+          "byExtension": {
+            ".jsonl": 1,
+            ".json": 2,
+            ".html": 1,
+            ".png": 28
+          }
+        },
+        "timeline": {
+          "startedAt": "2026-12-16T09:21:49.657Z",
+          "completedAt": "2026-12-16T09:21:53.580Z",
+          "eventSpanMs": 3923,
+          "highresCapture": {
+            "events": 0,
+            "totalMs": 0,
+            "byViewport": []
+          },
+          "visualEvents": 0,
+          "visualSpanMs": 0,
+          "counterfactualEvents": 7,
+          "counterfactualSpanMs": 1,
+          "events": 1439
+        },
+        "verified": true,
+        "checks": 408,
+        "findings": 28,
+        "causes": 7
+      },
+      {
+        "run": 2,
+        "status": 1,
+        "wallMs": 4080,
+        "reportDurationMs": 3663,
+        "peakRssMb": 109.9,
+        "userCpuMs": 1375,
+        "systemCpuMs": 406,
+        "events": 1439,
+        "storage": {
+          "totalBytes": 1875440,
+          "totalFiles": 32,
+          "classes": {
+            "report": {
+              "files": 2,
+              "bytes": 931465
+            },
+            "manifest-events": {
+              "files": 2,
+              "bytes": 732312
+            },
+            "canonical-page-snapshots": {
+              "files": 3,
+              "bytes": 147875
+            },
+            "canonical-finding-screenshots": {
+              "files": 25,
+              "bytes": 63788
+            }
+          },
+          "byExtension": {
+            ".jsonl": 1,
+            ".json": 2,
+            ".html": 1,
+            ".png": 28
+          }
+        },
+        "timeline": {
+          "startedAt": "2026-12-16T09:22:00.115Z",
+          "completedAt": "2026-12-16T09:22:03.780Z",
+          "eventSpanMs": 3665,
+          "highresCapture": {
+            "events": 0,
+            "totalMs": 0,
+            "byViewport": []
+          },
+          "visualEvents": 0,
+          "visualSpanMs": 0,
+          "counterfactualEvents": 7,
+          "counterfactualSpanMs": 0,
+          "events": 1439
+        },
+        "verified": true,
+        "checks": 408,
+        "findings": 28,
+        "causes": 7
+      }
+    ],
+    "supplemental": [
+      {
+        "run": 1,
+        "status": 1,
+        "wallMs": 6014,
+        "reportDurationMs": 5584,
+        "peakRssMb": 112.1,
+        "userCpuMs": 1562,
+        "systemCpuMs": 312,
+        "events": 1450,
+        "storage": {
+          "totalBytes": 2470358,
+          "totalFiles": 50,
+          "classes": {
+            "report": {
+              "files": 2,
+              "bytes": 931465
+            },
+            "manifest-events": {
+              "files": 2,
+              "bytes": 741729
+            },
+            "supplemental-pages": {
+              "files": 3,
+              "bytes": 463935
+            },
+            "canonical-page-snapshots": {
+              "files": 3,
+              "bytes": 147875
+            },
+            "counterfactual-images": {
+              "files": 14,
+              "bytes": 91447
+            },
+            "canonical-finding-screenshots": {
+              "files": 25,
+              "bytes": 63788
+            },
+            "sidecar": {
+              "files": 1,
+              "bytes": 30119
+            }
+          },
+          "byExtension": {
+            ".jsonl": 1,
+            ".json": 3,
+            ".html": 1,
+            ".png": 45
+          }
+        },
+        "timeline": {
+          "startedAt": "2026-12-16T09:21:54.053Z",
+          "completedAt": "2026-12-16T09:21:59.641Z",
+          "eventSpanMs": 5588,
+          "highresCapture": {
+            "events": 3,
+            "totalMs": 731,
+            "byViewport": [
+              {
+                "viewportId": "mobile",
+                "ms": 177
+              },
+              {
+                "viewportId": "tablet",
+                "ms": 277
+              },
+              {
+                "viewportId": "desktop",
+                "ms": 277
+              }
+            ]
+          },
+          "visualEvents": 7,
+          "visualSpanMs": 1714,
+          "counterfactualEvents": 7,
+          "counterfactualSpanMs": 0,
+          "events": 1450
+        },
+        "verified": true,
+        "checks": 408,
+        "findings": 28,
+        "causes": 7
+      },
+      {
+        "run": 2,
+        "status": 1,
+        "wallMs": 6048,
+        "reportDurationMs": 5628,
+        "peakRssMb": 112.5,
+        "userCpuMs": 1500,
+        "systemCpuMs": 390,
+        "events": 1450,
+        "storage": {
+          "totalBytes": 2470359,
+          "totalFiles": 50,
+          "classes": {
+            "report": {
+              "files": 2,
+              "bytes": 931465
+            },
+            "manifest-events": {
+              "files": 2,
+              "bytes": 741730
+            },
+            "supplemental-pages": {
+              "files": 3,
+              "bytes": 463935
+            },
+            "canonical-page-snapshots": {
+              "files": 3,
+              "bytes": 147875
+            },
+            "counterfactual-images": {
+              "files": 14,
+              "bytes": 91447
+            },
+            "canonical-finding-screenshots": {
+              "files": 25,
+              "bytes": 63788
+            },
+            "sidecar": {
+              "files": 1,
+              "bytes": 30119
+            }
+          },
+          "byExtension": {
+            ".jsonl": 1,
+            ".json": 3,
+            ".html": 1,
+            ".png": 45
+          }
+        },
+        "timeline": {
+          "startedAt": "2026-12-16T09:22:04.228Z",
+          "completedAt": "2026-12-16T09:22:09.860Z",
+          "eventSpanMs": 5632,
+          "highresCapture": {
+            "events": 3,
+            "totalMs": 740,
+            "byViewport": [
+              {
+                "viewportId": "mobile",
+                "ms": 186
+              },
+              {
+                "viewportId": "tablet",
+                "ms": 277
+              },
+              {
+                "viewportId": "desktop",
+                "ms": 277
+              }
+            ]
+          },
+          "visualEvents": 7,
+          "visualSpanMs": 1760,
+          "counterfactualEvents": 7,
+          "counterfactualSpanMs": 1,
+          "events": 1450
+        },
+        "verified": true,
+        "checks": 408,
+        "findings": 28,
+        "causes": 7
+      }
+    ]
+  },
+  "studio": {
+    "serverRss": {
+      "idleBytes": 59367424,
+      "peakBytes": 77721600
+    },
+    "canonical": {
+      "runId": "be0c0000-4150-4000-8000-000000000001",
+      "expectDensity": 1,
+      "loadMs": {
+        "clickToReportMs": 895
+      },
+      "decode": {
+        "canonical": {
+          "medianMs": 7.5,
+          "minMs": 7.100000001490116,
+          "maxMs": 7.5
+        },
+        "hires": null,
+        "shown": {
+          "src": "/api/runs/be0c0000-4150-4000-8000-000000000001/files/viewports/mobile/page.png",
+          "density": "1",
+          "natural": [
+            375,
+            1956
+          ],
+          "displayedCss": [
+            323,
+            1684
+          ]
+        }
+      },
+      "camera": {
+        "targetCompute": {
+          "medianMs": 0,
+          "p95Ms": 0.10000000149011612
+        },
+        "beats": [
+          {
+            "beat": 0,
+            "applyMs": 69.80000000074506,
+            "totalMs": 89.19999999925494
+          },
+          {
+            "beat": 1,
+            "applyMs": 98.5,
+            "totalMs": 120.09999999776483
+          },
+          {
+            "beat": 2,
+            "applyMs": 64.80000000074506,
+            "totalMs": 87.40000000223517
+          },
+          {
+            "beat": 3,
+            "applyMs": 165,
+            "totalMs": 186
+          },
+          {
+            "beat": 4,
+            "applyMs": 98,
+            "totalMs": 123.80000000074506
+          },
+          {
+            "beat": 5,
+            "applyMs": 101.19999999925494,
+            "totalMs": 123
+          },
+          {
+            "beat": 6,
+            "applyMs": 123.69999999925494,
+            "totalMs": 151.89999999850988
+          }
+        ],
+        "totalMs": 881.3999999985099,
+        "guidedCap": 1,
+        "scaleAtVerify": 1
+      },
+      "repeatedJourneys": {
+        "rounds": 3,
+        "totalMs": 3217.9,
+        "heapBeforeBytes": 11755940,
+        "heapAfterBytes": 13152163,
+        "heapDeltaBytes": 1396223
+      },
+      "rss": {
+        "idleBytes": 59367424,
+        "afterRunBytes": 77721600
+      }
+    },
+    "supplemental": {
+      "runId": "be0c0000-4150-4000-8000-000000000002",
+      "expectDensity": 2,
+      "loadMs": {
+        "clickToReportMs": 808
+      },
+      "decode": {
+        "canonical": {
+          "medianMs": 8.599999997764826,
+          "minMs": 7.699999999254942,
+          "maxMs": 9.699999999254942
+        },
+        "hires": {
+          "medianMs": 26.199999999254942,
+          "minMs": 25.599999997764826,
+          "maxMs": 30.800000000745058
+        },
+        "shown": {
+          "src": "/api/runs/be0c0000-4150-4000-8000-000000000002/files/supplemental/pages/mobile@2x.png",
+          "density": "2",
+          "natural": [
+            750,
+            3912
+          ],
+          "displayedCss": [
+            323,
+            1684
+          ]
+        }
+      },
+      "camera": {
+        "targetCompute": {
+          "medianMs": 0,
+          "p95Ms": 0.10000000149011612
+        },
+        "beats": [
+          {
+            "beat": 0,
+            "applyMs": 72.30000000074506,
+            "totalMs": 99.39999999850988
+          },
+          {
+            "beat": 1,
+            "applyMs": 107,
+            "totalMs": 128.59999999776483
+          },
+          {
+            "beat": 2,
+            "applyMs": 110,
+            "totalMs": 134.90000000223517
+          },
+          {
+            "beat": 3,
+            "applyMs": 139.80000000074506,
+            "totalMs": 163.39999999850988
+          },
+          {
+            "beat": 4,
+            "applyMs": 83.59999999776483,
+            "totalMs": 108.19999999925494
+          },
+          {
+            "beat": 5,
+            "applyMs": 128.30000000074506,
+            "totalMs": 157.80000000074506
+          },
+          {
+            "beat": 6,
+            "applyMs": 100.60000000149012,
+            "totalMs": 125.60000000149012
+          }
+        ],
+        "totalMs": 917.8999999985099,
+        "guidedCap": 2,
+        "scaleAtVerify": 1.3661807580174927
+      },
+      "repeatedJourneys": {
+        "rounds": 3,
+        "totalMs": 3409.8,
+        "heapBeforeBytes": 16927337,
+        "heapAfterBytes": 19410995,
+        "heapDeltaBytes": 2483658
+      },
+      "rss": {
+        "idleBytes": 59367424,
+        "afterRunBytes": 74227712
+      }
+    }
+  },
+  "decision": {
+    "studioDefault": "supplemental",
+    "cliAndConfigDefault": "off",
+    "rationale": "the supplemental run adds 1.8 s and 0.57 MB per workshop run while adding 2x page evidence and 7 visual experiments; Studio therefore requests it by default and keeps STUDIO_EVIDENCE=canonical as the opt-out, while the CLI/config stays opt-in so libraries and CI inherit no extra cost or files."
+  },
+  "comparison": {
+    "auditWallMs": {
+      "canonicalMean": 4206.5,
+      "supplementalMean": 6031,
+      "deltaMs": 1824.5,
+      "ratio": 1.43
+    },
+    "peakRssMb": {
+      "canonicalMean": 109.9,
+      "supplementalMean": 112.3
+    },
+    "storage": {
+      "canonicalBytes": 1875440,
+      "supplementalBytes": 2470358,
+      "extraBytes": 594918,
+      "ratio": 1.32,
+      "compositionOfSupplemental": {
+        "supplementalPages": {
+          "bytes": 463935,
+          "share": 18.8
+        },
+        "counterfactualImages": {
+          "bytes": 91447,
+          "share": 3.7
+        },
+        "sidecar": {
+          "bytes": 30119,
+          "share": 1.2
+        }
+      }
+    },
+    "breakdownOfSupplementalTime": {
+      "eventSpanMs": 5588,
+      "highresCaptureMs": 731,
+      "highresByViewport": [
+        {
+          "viewportId": "mobile",
+          "ms": 177
+        },
+        {
+          "viewportId": "tablet",
+          "ms": 277
+        },
+        {
+          "viewportId": "desktop",
+          "ms": 277
+        }
+      ],
+      "visualExperimentsMs": 1714,
+      "note": "highresCaptureMs is measured from the canonical page event to the high-resolution event; visualExperimentsMs spans the recorded visual counterfactual events. The rest is the canonical audit plus sidecar assembly."
+    },
+    "studio": {
+      "decodeCanonicalMs": 7.5,
+      "decodeSupplementalMs": 26.2,
+      "supplementalLoadMs": 808,
+      "canonicalLoadMs": 895,
+      "oneSubjectJourneyMs": {
+        "canonical": 881.4,
+        "supplemental": 917.9
+      },
+      "cameraTargetComputeMs": {
+        "canonical": 0,
+        "supplemental": 0
+      },
+      "heapDeltaAfterThreeJourneysBytes": {
+        "canonical": 1396223,
+        "supplemental": 2483658
+      },
+      "heapNote": "The page heap delta over three repeated journeys is noisy: garbage collection is not forced or observable, so a negative delta means a collection ran. It is reported for transparency, not used to claim a memory saving.",
+      "serverRssPeakBytes": 77721600
+    },
+    "decision": {
+      "studioDefault": "supplemental",
+      "cliAndConfigDefault": "off",
+      "rationale": "the supplemental run adds 1.8 s and 0.57 MB per workshop run while adding 2x page evidence and 7 visual experiments; Studio therefore requests it by default and keeps STUDIO_EVIDENCE=canonical as the opt-out, while the CLI/config stays opt-in so libraries and CI inherit no extra cost or files."
+    }
+  }
+}

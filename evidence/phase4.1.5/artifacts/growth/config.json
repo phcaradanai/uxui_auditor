@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "4",
+  "target": {
+    "url": "http://127.0.0.1:4173/counterfactual-growth.html"
+  },
+  "viewports": [
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "width": 375,
+      "height": 812,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "catalog": {
+    "path": "catalog/counterfactual-growth.json"
+  },
+  "analysis": {
+    "rootCause": true,
+    "counterfactual": true
+  }
+}
