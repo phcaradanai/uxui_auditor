@@ -150,6 +150,8 @@ export async function auditCatalog(
   options: CatalogAuditOptions,
 ): Promise<ReportV3 | ReportV4> {
   const started = Date.now();
+  /** First time root-cause analysis touches the page; report.analysis.durationMs is measured from here. */
+  let analysisStartedAt: number | null = null;
   const runId = options.runId;
   const events = options.events ?? nullEventSink();
   const configSha256 = sha256(raw);
@@ -230,6 +232,7 @@ export async function auditCatalog(
    * and their evidence are never touched.
    */
   async function runCounterfactuals(): Promise<void> {
+    if (analysisStartedAt === null) analysisStartedAt = Date.now();
     // pendingCauses is filled while the viewports run, so the representatives are collected here,
     // after every viewport has been inspected.
     for (const pending of pendingCauses) {
@@ -627,6 +630,7 @@ export async function auditCatalog(
           check.id = findingId(verdict.rule.id, url, entry.selector, viewport);
           if (analysis && causeInspector) {
             try {
+              if (analysisStartedAt === null) analysisStartedAt = Date.now();
               const result = await causeInspector.attribute(entry.selector, verdict.rule.property);
               const causeId = causeIdentity(result, verdict.rule.property, entry.selector, identity.key);
               check.causeId = causeId;
@@ -677,7 +681,7 @@ export async function auditCatalog(
   const durationMs = Date.now() - started;
 
   const coverage = buildCoverage();
-  const analysisDuration = analysis ? Date.now() : 0;
+  const analysisDuration = analysis ? Math.max(0, Date.now() - (analysisStartedAt ?? started)) : 0;
   /** Group findings by verified cause identity. Findings are never merged or dropped. */
   function buildCauses(): CauseV4[] {
     const map = new Map<string, CauseV4>();

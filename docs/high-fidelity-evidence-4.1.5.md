@@ -1,9 +1,10 @@
 # Phase 4.1.5 — High-fidelity evidence and visual counterfactual
 
 **Architecture decision record, written before the production integration.**
-Status at writing: pilot measured (`scripts/pilot-hires-415.mjs`, `evidence/phase4.1.5/pilot/`),
-preflight closed (`evidence/phase4.1.5/preflight/`). This document fixes the contract the
-implementation must satisfy; the implementation report records what was actually built and measured.
+Status: implemented and verified (2026-12-16). Pilot measured (`scripts/pilot-hires-415.mjs`,
+`evidence/phase4.1.5/pilot/`), preflight closed (`evidence/phase4.1.5/preflight/`). Sections 1–8 fix
+the contract the implementation had to satisfy and are kept as written; **section 9 records what
+was actually built and measured, including where the implementation departs from the plan.**
 
 ---
 
@@ -285,3 +286,220 @@ no new experiment is run per affected element and no image is duplicated.
 | Scripts | `scripts/benchmark-phase415.mjs`, `scripts/capture-phase415.mjs`, `scripts/phase415-evidence.py`, `scripts/verify-phase415-runtime.mjs` | benchmarks, evidence, validation |
 | Tests | `tests/hires-415.test.mjs`, `tests/counterfactual-415.test.mjs`, `tests/phase415-*.test.mjs` | metadata, mapping, compatibility, outcomes, camera, disclosure, compatibility with old runs |
 | Docs | this file, `docs/report.md`, `docs/studio.md` (ASCII append), `CHANGELOG.md`, `PRODUCT_BIBLE.md` | decisions and usage |
+
+---
+
+## 9. Implementation record and measured results
+
+### 9.1 What was built
+
+| Layer | File | Actual change |
+| --- | --- | --- |
+| Engine | `src/supplemental.ts` (new) | page-state probe, state comparison, PNG raster size, CDP clip capture (`Page.captureScreenshot`, `clip.scale = 2`), supplemental page capture and compatibility verdict, sidecar types and writer/reader, outcome classification |
+| Engine | `src/root-cause.ts` | shared experiment core with `counterfactualWithVisuals()` (before/after clip capture, stability detection, alignment); `counterfactual()` keeps its exact 4.1.4 return shape |
+| Engine | `src/audit-catalog.ts` | `evidence` options, high-res capture after the canonical snapshot, visual experiments and sidecar assembly, `page.highres.captured` / `cause.counterfactual.visual` / `supplemental.written` events, non-silent `counterfactual_visual_failed` recording |
+| Engine | `src/audit.ts`, `src/config.ts`, `src/contracts.ts`, `src/cli.ts` | `evidence` config block on schema 4, `--hi-res-capture` / `--counterfactual-visuals` flags, flag-over-config precedence, warn-and-ignore for v1/v2 |
+| Integrity | `src/manifest.ts` | `supplemental-manifest` / `supplemental-page` / `supplemental-counterfactual` roles; sidecar schema/kind/runId, artifact existence and sha256, canonical immutability, unreferenced supplemental files, supplemental files without a sidecar |
+| Studio server | `studio/server.mjs` | `--hi-res-capture --counterfactual-visuals` for new runs unless `STUDIO_EVIDENCE=canonical`; `/api/health` reports `evidence`; `GET /api/runs/:id/supplemental` (200 with null for old runs); two negative-example fixtures |
+| Studio client | `studio/public/lib/camera.js` | `sourceDensity`, `displayDpr`, `usefulMaxScale = clamp(sourceDensity / displayDpr, 1, 4)` |
+| Studio client | `studio/public/app.js`, `index.html`, `styles.css` | sidecar fetch and client-side validation; 2× page layer preload/swap with chronological gating and canonical fallback; `Detail 2×` badge; derived `guidedMaxScale()`; verify-beat visual counterfactual (modes, divider, scope, outcome wording); manual-inspection block; `STUDIO_EVIDENCE` reporting |
+| Fixtures | `fixtures/counterfactual-negative.html`, `fixtures/counterfactual-growth.html`, `fixtures/hires-incompatible.html` + catalogs and configs | failed experiment (logical `block-size` pins the height), geometry growth beyond the clip, resolution-sensitive page |
+| Tests | `tests/hires-415.test.mjs` (8), `tests/counterfactual-415.test.mjs` (7), `tests/phase415-camera.test.mjs` (7), `tests/phase415-verify.test.mjs` (7) | metadata, additive contract, sharpness, mapping, compatibility, tamper rejection, outcome truthfulness, camera cap, zero drift, verify-beat modes/divider/keyboard/reduced motion, old recordings, canonical-only Studio |
+| Scripts | `scripts/verify-phase415-runtime.mjs`, `scripts/benchmark-phase415.mjs` + `scripts/bench-mem-hook.mjs`, `scripts/negative-phase415.mjs`, `scripts/capture-phase415.mjs`, `scripts/phase415-evidence.py` | runtime matrix, benchmark, negative controls, capture, independent evidence validation |
+
+**Departures from the plan in sections 1–8** (all recorded here rather than silently):
+
+1. **Capture helpers live in `src/supplemental.ts`; `src/evidence.ts` is unchanged.** Keeping the
+   canonical capture/writing path untouched was the safer way to guarantee byte-identical
+   canonical artifacts.
+2. **`events.jsonl` is not byte-identical in a supplemental run.** The plan said "report.json,
+   events.jsonl and canonical screenshots are byte-identical". In fact a supplemental run adds
+   `page.highres.captured`, `cause.counterfactual.visual` and `supplemental.written` events (the
+   Studio needs recorded availability markers). Canonical screenshots are byte-identical; report
+   values and schema are unchanged; a run with the flags off emits none of these events and its
+   event log is exactly what 4.1.4 emitted.
+3. **Availability is gated by the new events** (`page.highres.captured`, per viewport;
+   `cause.counterfactual.visual`, per cause), not by the numeric `cause.counterfactual` event that
+   the report assembly emits afterwards.
+4. **`studio/public/lib/presentation.js` is unchanged.** The visual counterfactual is a verify-beat
+   surface, implemented in `app.js` with its own styles; no new renderer family was needed.
+5. **The guided cap formula is exactly `clamp(max(1, d / D), 1, 4)`** where `d` is the density of
+   the page artifact usable at the current playhead and `D` is the display's device pixel ratio.
+6. **`run.analysis.durationMs` was corrected.** It previously stored an epoch timestamp; it is now
+   measured from the first root-cause attribution to report assembly. This is the one value change in
+   schema-4 reports; it is a bug fix, not a schema change.
+7. **`src/config.ts` encoding was repaired** (one non-UTF-8 byte) while adding the `evidence` block.
+
+### 9.2 Measured results
+
+All numbers below are on the development machine (Windows, Node v26.12.1, Playwright 1.56.1,
+16 logical CPUs) and were produced by the scripts named; no vision model was used anywhere.
+
+**Engine and tests**
+
+- Baseline before the milestone (`eb123c0`, recorded in the preflight): 154/154 tests, golden and
+  manifest checks green; no evidence flags produced any supplemental file.
+- New engine tests: `tests/hires-415.test.mjs` 8/8, `tests/counterfactual-415.test.mjs` 7/7.
+  They prove: a supplemental run leaves every canonical artifact byte-identical and report values
+  unchanged; the 2× page is real raster (max edge 1.4×+ a bicubic upscale; box-downsampled it matches
+  the canonical capture); CSS→raster mapping holds for real elements; a DPR-2 capture of a
+  resolution-sensitive page is marked `detail-only` while the CDP capture in DPR-1 is equivalent;
+  six tampering cases are rejected; the failed experiment yields identical before/after pixels and
+  the colour experiment swaps 231 purple pixels for 231 blue pixels; the radius experiment measures
+  ≈10.1 px → ≈12.1 px from the pixels.
+- New Studio browser tests: `tests/phase415-camera.test.mjs` 7/7, `tests/phase415-verify.test.mjs`
+  7/7. They run the real Studio: 2× layer at native size, badge, chronological gating, 0 px overlay
+  drift across canonical↔2×, derived cap (2, 1.6, 1, 4, fallback 1), client rejection of four
+  tampered sidecars with canonical fallback, canonical-only Studio, legacy recording fallback,
+  verify-beat modes and keyboard divider, no experimental image before verify, not-achieved and
+  non-aligned honesty, grouped scope text, reduced-motion context.
+- Adapted tests: `hf02-taskD` D4/D6 now test the derived cap (2× for the supplemented Studio run on
+  a DPR-1 display, 1× when supplemental evidence is absent); `studio.test` reflects 10 fixtures.
+
+**Runtime matrix — `evidence/phase4.1.5/runtime-matrix.json`** (`scripts/verify-phase415-runtime.mjs`,
+61 s): **71/71 checks, `checksOk: true`, `sessionOk: true`**, zero page errors, zero console errors,
+zero bad responses. At 1366×768, 1536×960, 1600×1000 and 1920×1080: the 2× layer is active with the
+`Detail 2×` badge and native raster size; switching canonical↔2× moves no annotation/window; the
+verify comparison sits inside the reserved drawer, fits the window, covers no part of the framed
+target, and the target remains inside the device window and camera safe box; journey bar and footer
+stay inside the window and clear of the stage head; device window stays above the footer; stage
+height ≥ 380 px; no horizontal overflow; divider works (`30%` clip and readout) and fits the drawer;
+no experimental image appears before verify; guided scale ≤ 2. The legacy recording check at
+1366×768 confirms 1× canonical evidence, cap 1 and numeric proof only. The failed-experiment example
+at 1536×960 shows `not-achieved` with identical before/after pixels.
+
+**Benchmark — `evidence/phase4.1.5/benchmark.json` / `.md`** (`scripts/benchmark-phase415.mjs`):
+
+| | canonical | supplemental | delta |
+| --- | ---: | ---: | ---: |
+| audit wall time (mean of 2) | 4.21 s | 6.03 s | +1.82 s (1.43×) |
+| peak RSS (mean) | 109.9 MB | 112.3 MB | +2.4 MB |
+| run directory | 1.79 MB | 2.36 MB | +0.57 MB (+32%) |
+| Studio image decode (mobile page, median) | 7.5 ms | 26.2 ms | +18.7 ms |
+| click-to-report load | 895 ms | 808 ms | within noise |
+| one 7-beat subject journey (settle) | 881 ms | 918 ms | +37 ms |
+| Studio server RSS peak | 74–78 MB | (same server) | — |
+
+The 1.82 s extra audit time breaks down into ≈0.73 s for the three 2× page captures (mobile 177 ms,
+tablet 277 ms, desktop 277 ms) and ≈1.7 s spanning the seven visual experiments (the intervals
+overlap report assembly only in part; the rest of the delta is sidecar assembly and variation). The
+0.57 MB extra is 453 KiB of 2× pages, 89 KiB of counterfactual images and 29 KiB of sidecar. Page heap
+delta after three repeated journeys was noisy (1.4 MB vs 2.5 MB, GC uncontrolled) and is reported for
+transparency, not as a claim.
+
+**Negative controls — `evidence/phase4.1.5/negative/`** (`scripts/negative-phase415.mjs`): six
+tampering cases (sidecar foreign run, edited 2× image, unreferenced supplemental file, missing
+counterfactual image, canonical snapshot replaced with the 2× file, supplemental files without a
+sidecar) all rejected by `verifyRun`; a `(min-resolution: 2dppx)` page measures 36 px at DPR 1 and
+52 px at DPR 2 (geometry hash, media query and DPR all differ), the CDP capture in DPR 1 is
+equivalent and a capture declared against the DPR-2 state is `detail-only`; the failed experiment has
+mean pixel diff 0; the growth experiment's before/after rasters are 416×168 and 416×496 with
+`aligned: false`; colour counts 231→0 purple and 0→231 blue.
+
+**Capture — `evidence/phase4.1.5/{timeline.json,capture-manifest.json,video/,beats/,artifacts/}`**
+(`scripts/capture-phase415.mjs`, 1600×1000, DPR 1): one continuous recording (10.2 MB) of 65 beat
+captures across five journeys — a five-subject continuous run (35 beats), the card-radius verify
+with all four views plus divider at 30% and 50% (11), the footer-link colour verify (2), the failed
+experiment (9), the geometry growth (8) — with zero console errors. Full copies of the three runs
+are included under `artifacts/` so the validator re-reads the sidecar, report and PNGs independently.
+
+**Independent evidence validation — `evidence/phase4.1.5/artifact-validation.{json,md}`**
+(`scripts/phase415-evidence.py`): the recording is decoded with ffmpeg at 2 fps and every timeline
+beat is matched to the frames around its recorded second; the copied artifacts are re-hashed and
+re-measured; comparisons at identical display scales, coordinate mapping, contact sheets and
+counterfactual pixel checks are written under `evidence/phase4.1.5/`.
+
+**Independent evidence validation — `evidence/phase4.1.5/artifact-validation.{json,md}`**
+(`scripts/phase415-evidence.py`, run against `evidence/phase4.1.5`, no vision model): **319/319
+checks passed.**
+
+- **Video ↔ timeline.** The 10.2 MB recording decodes to 212 frames at 2 fps (105.8 s). All **65/65**
+  beat screenshots match a frame within the ±3 s window (agreement min 0.9802, median 0.985, max
+  0.991 on the 4.1.4 luma convention; a stricter max-RGB-channel variant gives 0.947–0.980). The
+  measured clock offset is −1.12 s median, **max |offset| 1.69 s**, so the timeline demonstrably
+  describes this recording.
+- **Coverage.** The continuous run captured 5 subjects × 7 beats (35 entries, every beat kind
+  present per subject, all at `imageDensity: "2"` with the `Detail 2×` badge); the card-radius verify
+  has all five views (side, after, before, divider 30%, divider 50%, divider visible with split and
+  slider value); the colour verify, the `not-achieved` failed experiment and the `aligned: false`
+  growth experiment are all present with the expected values, mode sets and no divider for the
+  non-aligned pair.
+- **Artifacts.** For all three runs: sidecar schema/kind/runId, every referenced image present with
+  a matching sha256 and the recorded raster, 2× pages exactly `CSS × 2`, canonical pages exactly the
+  CSS document, and box-downsampled 2× vs canonical mean |Δ| = **0.72/255** (page 1× display
+  comparison, 375×240 CSS region).
+- **Detail gain at identical 2× display scale** (button label, 602×72 display px): native 2× max
+  gradient **255.99** / p99 **154.7** vs bicubic upscale of the canonical capture **136.75 / 91.71**;
+  luminance levels 164 vs 43 at 1×.
+- **Coordinate mapping.** Four real element regions (`#card-basic` radius, `#basic-cta` height,
+  `#footer-link` colour, `#email` radius at desktop): best offset **(0, 0)** for all four with
+  margin 1.84/2.24/2.43/0.22 over the second-best offset; content mean |Δ| 1.09/1.29/6.67/0.01.
+- **Counterfactual pixel facts.** Radius corner fit **10.125 → 12.125 CSS px** (declared 10 → 12,
+  fit error 0.14/0.42 of the sampled area); colour **231 purple → 0** and **0 blue → 231** in the
+  same 503 changed pixels; height 12 550 changed px (10.7 %); padding 10 937 (3.3 %); width 755
+  (4.5 %); `#email` 73 changed px, **100 % inside the top-left 20×20 CSS px corner box** (the
+  expected localisation for a 2 px radius change whose clip is 1070×176); failed experiment
+  **mean |Δ| = 0** with `not-achieved`; growth rasters **416×168 → 416×496** with `aligned: false`.
+  Every sidecar value equals the report's counterfactual value.
+- **Deliverables written by the validator**: `comparisons/page-1x-display.png`,
+  `comparisons/detail-2x-display.png`, `comparisons/divider-pair.png`,
+  `comparisons/coordinate-mapping.json`, `contact-sheet-beats.png` (65 labelled beats) and
+  `contact-sheet-counterfactual.png` (all 10 before/after cases).
+
+**Full regression — `evidence/phase4.1.5/full-regression.txt`**: the complete `npm test` output for
+the final tree (the suite grew from 154 to 183 tests: the 29 new ones in the four `*415*` files,
+with `hf02-taskD` and `studio.test` adapted). The inherited gates (`render-integrity`,
+`verify-hf02-runtime`, `verify-phase414-runtime`, `phase414-evidence`, `hf02-evidence`) were run at
+the baseline commit and are recorded under `evidence/phase4.1.5/preflight/gates/`; the post-change
+runtime promises are re-proved by the runtime matrix and the independent validator above.
+
+### 9.3 Honest limitations
+
+- **No vision model.** Nothing in this milestone judges a picture by looking at it. "Sharper",
+  "genuine change", "pixel-aligned" and "identical" are arithmetic statements about pixels, and the
+  matching of video frames to beat screenshots uses pixel agreement, not semantic understanding.
+- **Headless DPR 1 for capture and runtime checks.** The DPR-2 display branch of the magnification
+  rule is verified against the camera contract (`usefulMaxScale` with `displayDpr = 2`, 1.25, 1)
+  and in unit-level state comparison, but no physical DPR-2 display was driven.
+- **Representative-only experiments.** A grouped cause's experiment verifies one representative
+  element; the other affected findings are grouped, not independently re-tested. The UI and the
+  sidecar state the count and scope rather than implying broader verification.
+- **Client-side checks are defence in depth, not the integrity root.** The browser re-validates
+  runId, compatibility, raster/CSS ratio and the canonical snapshot hash; full artifact checksums are
+  enforced by `verifyRun()` / the manifest on disk. The Studio trusts its own server's run directory.
+- **Benchmark scope.** Audit cost was measured on the workshop fixture only; timings are wall-clock
+  on one machine and include Chromium launch in neither mean (they exclude it only in the warm-up).
+  Page heap deltas are dominated by GC timing and are not used as a claim.
+- **`detail-only` captures are never used by the Studio**, but the engine still records them when a
+  caller explicitly probes a different state; they are honest evidence of incompatibility rather than
+  rejected files.
+- **The failed and growth examples use purpose-built fixtures** (`fixtures/counterfactual-negative.html`,
+  `fixtures/counterfactual-growth.html`). They exercise real engine paths (attribution, experiment,
+  capture, classification), not synthetic sidecars.
+
+### 9.4 Defaults chosen from the measurement
+
+- **CLI and config: off.** A library or CI run pays nothing and writes no extra files unless asked;
+  report/canonical output is unchanged.
+- **Studio: on.** The measured cost is ≈+1.8 s and +0.57 MB per workshop run, +2.4 MB RSS, a 26 ms
+  image decode, and no measurable change in load or beat timing on this machine, in exchange for 2×
+  inspection detail and the visual counterfactual record. `STUDIO_EVIDENCE=canonical` is the
+  documented opt-out and is exercised by tests.
+
+### 9.5 Reproducing the evidence
+
+```powershell
+npm run build
+node scripts/verify-phase415-preflight.mjs        # pre-conditions and baseline gates
+node scripts/verify-phase415-runtime.mjs          # 71-check runtime matrix (own Studio port 4486)
+node scripts/benchmark-phase415.mjs               # audit + Studio benchmark (own Studio port 4485)
+node scripts/negative-phase415.mjs                # negative controls (port 4173 free)
+node scripts/capture-phase415.mjs                 # video/beats/artifacts (own Studio port 4474)
+& "C:\Users\phcar\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" scripts/phase415-evidence.py
+node scripts/verify-phase415-claims.mjs           # documented numbers vs evidence JSON (86 claims)
+node scripts/checkpoint-phase415.mjs              # evidence/phase4.1.5/checkpoint.json
+npm test                                          # full regression
+```
+
+Port 4173 is a global singleton; run these one at a time. The full command list and evidence map are
+in [evidence-supplemental-4.1.5.md](evidence-supplemental-4.1.5.md).

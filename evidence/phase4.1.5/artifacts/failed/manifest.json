@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1",
-  "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
-  "createdAt": "2026-12-16T09:31:08.099Z",
+  "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
+  "createdAt": "2026-12-16T10:15:51.554Z",
   "status": "completed",
   "exitCode": 1,
   "toolchain": {
@@ -34,19 +34,19 @@
       "role": "events",
       "path": "events.jsonl",
       "bytes": 14847,
-      "sha256": "02daf6dbb9810c7c64e2183310bc38b0af86eb808071f0e08d5b9126af87466c"
+      "sha256": "d415e9655c4d154717bd965095f26cddec9ea1e7b5157bdf741648e948f778a0"
     },
     {
       "role": "report-html",
       "path": "report.html",
-      "bytes": 8554,
-      "sha256": "29b8c8e1f011cf8341cfd0c2c74ee03b2ae17b245ec02e1c5ea4594f8f191e6f"
+      "bytes": 8536,
+      "sha256": "fe871b1aa12244f3fc9401864e0e9c54b73e3f7f0a603bb36ae69ab5a658a398"
     },
     {
       "role": "report-json",
       "path": "report.json",
-      "bytes": 17687,
-      "sha256": "efe0c806da1088e280795a2ea1fd4b7a12c6d351e0e2b13d914d673ecfbeed0e"
+      "bytes": 17678,
+      "sha256": "bfd667527159cc3545acd9e51a919a3cf969d49748de72511110d5772893abfc"
     },
     {
       "role": "supplemental-counterfactual",
@@ -82,7 +82,7 @@
       "role": "supplemental-manifest",
       "path": "supplemental.json",
       "bytes": 9501,
-      "sha256": "22a935936bd3c492d4fbfd67a1dc479743089db229c36d910be26755310c60e7"
+      "sha256": "46b2876cfba9375084992e0a31f3f129e6ee0db699c70bbbdebb96afd3893ad3"
     },
     {
       "role": "file",

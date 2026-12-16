@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1",
   "kind": "supplemental-evidence",
-  "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
-  "createdAt": "2026-12-16T09:29:46.458Z",
+  "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
+  "createdAt": "2026-12-16T10:14:41.031Z",
   "generator": {
     "toolVersion": "0.6.1",
     "node": "26.12.1",
@@ -28,7 +28,7 @@
       "path": "supplemental/pages/mobile@2x.png",
       "sha256": "4274a5e1b40819b2efcada85becbc83b9c8b17832a995445d03c5b5f96d9331e",
       "bytes": 155390,
-      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
       "viewportId": "mobile",
       "css": {
         "viewport": {
@@ -148,7 +148,7 @@
       "path": "supplemental/pages/tablet@2x.png",
       "sha256": "4871ca28a97844fe03e38c74b4a39cbeb53177c8ed79fcc496dba521fa6663e2",
       "bytes": 160318,
-      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
       "viewportId": "tablet",
       "css": {
         "viewport": {
@@ -268,7 +268,7 @@
       "path": "supplemental/pages/desktop@2x.png",
       "sha256": "2009b77b11777f28403f2e1d40dfc42449a89e4fbf81f81bba5946a5825c226b",
       "bytes": 148227,
-      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
       "viewportId": "desktop",
       "css": {
         "viewport": {
@@ -488,7 +488,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 312
+        "waitedMs": 240
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -600,7 +600,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 290
+        "waitedMs": 220
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -712,7 +712,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 290
+        "waitedMs": 301
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -824,7 +824,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 287
+        "waitedMs": 210
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -936,7 +936,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 293
+        "waitedMs": 236
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -1048,7 +1048,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 258
+        "waitedMs": 182
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -1160,7 +1160,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 323
+        "waitedMs": 225
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",

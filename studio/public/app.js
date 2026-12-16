@@ -367,6 +367,28 @@ function applySupplemental(model) {
   for (const entry of sidecar.counterfactuals ?? []) {
     if (!entry?.causeId) continue;
     if (!state.report?.causes?.some((cause) => cause.id === entry.causeId)) continue;
+    // The images are untrusted paths until they are checked: they must live in the run's own
+    // counterfactual directory and describe the raster the sidecar claims. A record that fails this
+    // is kept for its numbers but loses its images, so the UI says "numeric only" instead of
+    // painting something that is not the experiment.
+    for (const side of ['before', 'after']) {
+      const image = entry.images?.[side];
+      if (!image) continue;
+      const path = String(image.path ?? '');
+      const valid = path.startsWith('supplemental/counterfactual/') && !path.includes('..')
+        && Number(image.raster?.width) > 0 && Number(image.raster?.height) > 0;
+      if (!valid) {
+        delete entry.images[side];
+        state.supplementalProblems.push(`cause ${entry.causeId}: ${side} image rejected (${path || 'no path'})`);
+        continue;
+      }
+      entry.images[side] = { ...image, path };
+    }
+    if (!entry.images?.before || !entry.images?.after) {
+      // An aligned claim without a pair is a lie: fall back to the numeric outcome wording.
+      entry.aligned = false;
+      if (entry.outcome === 'confirmed') entry.outcome = 'numeric-only';
+    }
     model.counterfactuals.set(entry.causeId, entry);
   }
   for (const page of sidecar.pages ?? []) {
@@ -1421,6 +1443,7 @@ function buildDevices() {
       currentUrl: screenshotUrl(entry.screenshots.get('viewport')),
       currentDensity: 1,
       assetToken: null,
+      pendingUrl: null,
     };
     rig.image.src = screenshotUrl(entry.screenshots.get('viewport'));
     rig.image.dataset.density = '1';
@@ -1864,6 +1887,9 @@ function renderCounterfactualVisual(entry, cause) {
     : 'The declaration was changed in an isolated context.';
   const note = '<p class="cf__note">The audited page and its source files were <b>not modified</b>; this correction was <b>not applied</b>. The after image is the result of the isolated experiment only.</p>';
   const density = entry.alignment?.density ?? entry.environment?.density ?? 2;
+  // Colour carries the outcome, not just the position: a failed experiment's resulting value must
+  // not be painted like a success. Only a confirmed experiment uses the pass colour.
+  const afterTone = entry.outcome === 'confirmed' ? 'after' : 'after-inconclusive';
 
   const stage = hasImages && entry.outcome !== 'unavailable'
     ? `<div class="cf__modes" role="group" aria-label="Counterfactual view">
@@ -1892,7 +1918,7 @@ function renderCounterfactualVisual(entry, cause) {
         <label class="cf__slider">
           <span>Reveal the experimental result</span>
           <input type="range" id="cf-divider" min="0" max="100" value="50" step="1" aria-label="Reveal the experimental result">
-          <output class="cf__split-value">50% experimental</output>
+          <output class="cf__split-value" for="cf-divider">50% experimental</output>
         </label>` : ''}
       </div>`
     : '';
@@ -1909,7 +1935,7 @@ function renderCounterfactualVisual(entry, cause) {
     <div class="cf__values">
       <span class="cf__value" data-tone="before">${value(entry.before.value)}</span><span class="cf__label">recorded</span>
       <span class="cf__arrow" aria-hidden="true">→</span>
-      <span class="cf__value" data-tone="after">${value(entry.after.value)}</span><span class="cf__label">experimental result</span>
+      <span class="cf__value" data-tone="${escapeHtml(afterTone)}">${value(entry.after.value)}</span><span class="cf__label">experimental result</span>
       <span class="cf__value" data-tone="expected">${value(entry.expected.value)}</span><span class="cf__label">expected</span>
     </div>
     <p class="cf__outcome-note" data-outcome="${escapeHtml(entry.outcome)}">${escapeHtml(outcomeNote)}</p>
@@ -2108,6 +2134,7 @@ function syncDeviceAssets() {
       if (!desiredUrl) {
         rig.currentUrl = null;
         rig.currentDensity = 1;
+        rig.pendingUrl = null;
         rig.image.dataset.density = '1';
         camera.setSourceDensity(1);
       }
@@ -2116,6 +2143,7 @@ function syncDeviceAssets() {
     if (!page) {
       // Back to canonical evidence (e.g. seeking before the high-resolution capture event).
       rig.assetToken = null;
+      rig.pendingUrl = null;
       rig.currentUrl = desiredUrl;
       rig.currentDensity = 1;
       rig.image.src = desiredUrl;
@@ -2123,13 +2151,17 @@ function syncDeviceAssets() {
       camera.setSourceDensity(1);
       continue;
     }
+    // A render can happen while the same bitmap is still downloading; do not restart the request.
+    if (rig.pendingUrl === desiredUrl) continue;
     // Preload, then swap. A late decode from an earlier request is ignored.
     const token = `${state.runId}|${id}|${desiredUrl}`;
     rig.assetToken = token;
+    rig.pendingUrl = desiredUrl;
     const loader = new Image();
     loader.decoding = 'async';
     loader.onload = () => {
       if (rig.assetToken !== token) return;
+      rig.pendingUrl = null;
       rig.currentUrl = desiredUrl;
       rig.currentDensity = desiredDensity;
       rig.image.src = desiredUrl;
@@ -2139,6 +2171,7 @@ function syncDeviceAssets() {
     };
     loader.onerror = () => {
       if (rig.assetToken !== token) return;
+      rig.pendingUrl = null;
       // A supplemental bitmap that cannot be decoded must not leave a stale claim of detail.
       state.model.pages2x?.delete(id);
       state.supplementalProblems.push(`viewport ${id}: supplemental bitmap failed to load`);

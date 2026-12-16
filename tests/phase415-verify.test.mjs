@@ -96,6 +96,8 @@ const readCounterfactual = (target) => target.evaluate(() => {
     values: [...(host?.querySelectorAll('.cf__value') ?? [])].map((node) => node.textContent.trim()),
     labels: [...(host?.querySelectorAll('.cf__label') ?? [])].map((node) => node.textContent.trim()),
     outcomeNote: text(host?.querySelector('.cf__outcome-note')),
+    // Colour is part of the claim: a failed experiment's result must not be painted as a success.
+    afterTone: host?.querySelector('.cf__value[data-tone="after"], .cf__value[data-tone="after-inconclusive"]')?.dataset?.tone ?? null,
     method: text(host?.querySelector('.cf__method')),
     scope: text(host?.querySelector('.cf__scope')),
     note: text(notes[notes.length - 1]),
@@ -195,6 +197,7 @@ test('the verify beat presents the genuine before/after record, labelled as an i
   assert.equal(cf.label, 'verified · numeric + visual');
   assert.deepEqual(cf.values, ['10px', '12px', '12px']);
   assert.deepEqual(cf.labels, ['recorded', 'experimental result', 'expected']);
+  assert.equal(cf.afterTone, 'after', 'a confirmed experimental result is shown in the pass colour');
   assert.match(cf.outcomeNote, /moved the measured value to the confirmed expectation/);
   assert.match(cf.method, /Replaced border-radius: var\(--radius-card\);/);
   assert.match(cf.method, /border-top-left-radius: 12px/);
@@ -458,6 +461,8 @@ test('a failed experiment is shown truthfully as not-achieved with identical bef
   assert.equal(cf.aligned, 'true');
   assert.equal(cf.label, 'did not reach the expected value');
   assert.deepEqual(cf.values, ['36px', '36px', '40px']);
+  assert.equal(cf.afterTone, 'after-inconclusive',
+    'a failed experiment\'s resulting value is not painted in the pass colour');
   assert.match(cf.outcomeNote, /was applied, but the value stayed at 36px instead of reaching 40px/);
   assert.match(cf.outcomeNote, /after image is what actually happened/);
   assert.match(cf.method, /Replaced height: 36px;/);

@@ -165,6 +165,11 @@ test('D1: the reserved region is excluded from the frame at every supported widt
         if (document.body.dataset.drawer === 'closed') document.querySelector('#btn-drawer').click();
       });
       await page.waitForTimeout(1500);
+      // Phase 4.1.5: this run records 2x supplemental page evidence, so the derived guided cap is
+      // min(4, sourceDensity / displayDpr) = 2 on this DPR-1 display. The promise is unchanged — a
+      // guided re-frame still may not magnify past the raster detail the recording actually holds.
+      const cap = await page.evaluate(() => window.__studio.guidedMaxScale());
+      assert.equal(cap, 2, 'the workshop run carries 2x evidence, so the derived cap is 2x');
       // Resizing the real window is also the resize-regression check: the banner is re-measured,
       // the panels are re-placed and the camera re-frames inside the new band.
       for (const [width, height] of [[1366, 768], [1536, 960], [1600, 1000], [1920, 1080], [1600, 1000]]) {
@@ -174,8 +179,8 @@ test('D1: the reserved region is excluded from the frame at every supported widt
         assert.equal(measured.beat, 'compare');
         assert.equal(await page.evaluate(() => window.innerWidth), width,
           `${width}×${height}: the window really changed size`);
-        assert.ok(measured.scale <= 1 + 0.001,
-          `${width}×${height}: a guided re-frame must stay inside the 1× cap, saw ${measured.scale}`);
+        assert.ok(measured.scale <= cap + 0.001,
+          `${width}×${height}: a guided re-frame must stay inside the derived ${cap}x cap, saw ${measured.scale}`);
         assert.equal(measured.lensOverTarget, false, `${width}×${height}: the Lens must not cover the target`);
         assert.equal(measured.targetUnderRegion, false, `${width}×${height}: the panel must not cover the target`);
         assert.equal(measured.targetInSafe, true, `${width}×${height}: the target is framed in the reserved band`);

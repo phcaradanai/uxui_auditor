@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T09:31:35.927Z",
+  "generatedAt": "2026-12-16T10:16:18.344Z",
   "phase": "4.1.5",
   "viewport": {
     "width": 1600,
@@ -9,7 +9,7 @@
   "runs": [
     {
       "role": "workshop",
-      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
       "badge": "RECORDED",
       "findings": 28,
       "causes": 7,
@@ -27,7 +27,7 @@
     },
     {
       "role": "failed",
-      "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
+      "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
       "badge": "RECORDED",
       "findings": 2,
       "causes": 2,
@@ -41,7 +41,7 @@
     },
     {
       "role": "growth",
-      "runId": "36930a62-1421-4186-a0cf-358a53e93ea6",
+      "runId": "51e61527-547d-4d08-b8fb-644e0949b549",
       "badge": "RECORDED",
       "findings": 1,
       "causes": 1,
@@ -100,7 +100,7 @@
   "counterfactualSummary": [
     {
       "role": "workshop",
-      "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe",
+      "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
       "capture": {
         "method": "cdp-page-capture-screenshot-clip",
         "density": 2,
@@ -227,7 +227,7 @@
     },
     {
       "role": "failed",
-      "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
+      "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
       "capture": {
         "method": "cdp-page-capture-screenshot-clip",
         "density": 2,
@@ -279,7 +279,7 @@
     },
     {
       "role": "growth",
-      "runId": "36930a62-1421-4186-a0cf-358a53e93ea6",
+      "runId": "51e61527-547d-4d08-b8fb-644e0949b549",
       "capture": {
         "method": "cdp-page-capture-screenshot-clip",
         "density": 2,
@@ -320,5 +320,5 @@
     }
   ],
   "consoleErrors": [],
-  "runId": "5cdee519-4b70-4b9b-84aa-03ae889d4ffe"
+  "runId": "da6c38de-261a-4f98-b2d7-072f853b9428"
 }

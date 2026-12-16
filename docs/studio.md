@@ -476,3 +476,86 @@ an empty shell, and the expected value is not revealed before the comparison bea
 
 See [hf02-contextual-inspector.md](hf02-contextual-inspector.md) for the full contract and the
 record of which test assertions were re-pointed when the Lens moved into the panel.
+## 15. High-fidelity evidence and visual counterfactuals (Phase 4.1.5)
+
+New Studio runs record supplemental 2x page evidence and visual counterfactual images alongside
+the canonical 1x evidence. The canonical evidence stays the record; see
+`docs/evidence-supplemental-4.1.5.md` for the artifact format and `docs/high-fidelity-evidence-4.1.5.md`
+for the decisions.
+
+### 15.1 Detail 2x
+
+When the loaded run carries a compatible supplemental page artifact for the active viewport, the
+page layer swaps its bitmap to the 2x capture. The layer is still laid out at the recorded CSS
+document size and the camera scales it once, so overlays, hit-testing and selection do not move.
+The canonical image stays on screen until the 2x bitmap has loaded and decoded, so the swap never
+flashes or shows a blank frame. A `Detail 2x` badge in the stage HUD states which raster is shown.
+If the bitmap fails to load, or the sidecar is rejected (wrong run, non-equivalent state, raster
+not equal to CSS x density, different canonical snapshot), the canonical image stays and the
+reason is recorded in the client (not shown as a crash).
+
+### 15.2 Resolution-aware camera
+
+The guided magnification cap is derived from the asset on screen and the display:
+
+    guidedMaxScale = clamp(max(1, sourceDensity / displayDpr), 1, 4)
+
+- canonical 1x evidence (old runs, `STUDIO_EVIDENCE=canonical`): cap 1, as in 4.1.2;
+- 2x supplemental evidence on a DPR-1 display: cap 2;
+- 2x evidence on a DPR-2 display: cap 1, with sharper pixels;
+- manual zoom and pan are not bounded by the guided cap.
+
+The cap is re-derived by every re-framing path (beat, panel toggle, window resize), and
+`window.__studio.guidedMaxScale()` reports the current value.
+
+### 15.3 The verify beat: visual counterfactual
+
+At the verify beat of a failing check whose cause has a recorded visual experiment, the contextual
+panel shows:
+
+- values: recorded -> experimental result -> expected;
+- the declaration that was replaced and the experimental declaration, with the statement that both
+  the audited page and its source files were not modified and the correction was not applied;
+- an after image stamped `experiment - not applied`, with a caption that says it is an isolated
+  experimental result;
+- view modes: Original evidence, Experimental result, Side by side, and Divider. The divider is
+  offered only when before and after share one clip (`aligned: true`); the slider moves the seam
+  and reports the percentage, and is keyboard operable (arrow keys, Home/End).
+- the representative scope: the tested element, its viewport, the affected finding count, and that
+  the other findings sharing the cause were not independently re-tested;
+- an honest outcome line: verified - numeric + visual; did not reach the expected value (with the
+  values that actually happened); inconclusive; numeric verification only; or no visual
+  counterfactual / unavailable with the reason.
+
+When the geometry outgrew the capture margin (`aligned: false`), no divider is offered and the note
+states that the images were captured with separate clips and are not pixel-aligned. A failed
+experiment shows identical before/after pixels; the UI does not invent a difference.
+
+The same block appears in the inspector during manual inspection when the visual record is
+available. Grouped causes show one experiment, never one per affected finding.
+
+### 15.4 Availability and old recordings
+
+Visual counterfactuals are gated by the recorded `cause.counterfactual.visual` event and 2x pages
+by `page.highres.captured`: seeking to a playhead before those events shows the canonical image and
+the numeric counterfactual only. An old recording without a sidecar has no 2x asset, no detail
+badge, cap 1 and the numeric proof (`.proof`) it has always shown; no experimental images are
+fabricated. `GET /api/runs/:id/supplemental` answers 200 with `{"supplemental": null}` for such
+runs so they cost a quiet request rather than a 404.
+
+### 15.5 Environment switches and fixtures
+
+- `STUDIO_EVIDENCE=canonical` makes the Studio record canonical evidence only (the server also
+  reports `evidence: "canonical"` in `/api/health`).
+- Two fixtures demonstrate negative outcomes: `Failed experiment` (a logical `block-size` pins the
+  height, so the experiment cannot reach the expectation: `not-achieved` with identical images) and
+  `Geometry growth` (the correction outgrows the clip: `aligned: false`, no divider). Both run on a
+  single mobile viewport.
+
+### 15.6 Event additions
+
+In a supplemental run `events.jsonl` gains `page.highres.captured` (per viewport: path, sha256,
+raster, density, equivalent), `cause.counterfactual.visual` (per cause: outcome, aligned, before and
+after paths, representative, viewport) and `supplemental.written` (pages, causes, problems). The
+canonical capture events are unchanged; a standard run emits none of these. The Studio uses the
+first two as availability markers.

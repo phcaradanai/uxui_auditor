@@ -1,9 +1,9 @@
 {
   "schemaVersion": "4",
   "run": {
-    "id": "36930a62-1421-4186-a0cf-358a53e93ea6",
-    "startedAt": "2026-12-16T09:31:23.295Z",
-    "durationMs": 1426,
+    "id": "51e61527-547d-4d08-b8fb-644e0949b549",
+    "startedAt": "2026-12-16T10:16:05.485Z",
+    "durationMs": 1602,
     "complete": true,
     "toolVersion": "0.6.1",
     "nodeVersion": "26.12.1",
@@ -20,7 +20,7 @@
     "analysis": {
       "rootCause": true,
       "counterfactual": true,
-      "durationMs": 1797413484721
+      "durationMs": 637
     }
   },
   "summary": {

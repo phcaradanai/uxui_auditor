@@ -4,6 +4,66 @@ All notable changes to this project are documented here. The project uses
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) structure and semantic
 versioning for the tool.
 
+## [4.1.5] — 2026-12-16
+
+### Added
+
+- **Supplemental high-resolution evidence (opt-in and additive).** `config.evidence` (v4) or
+  `--hi-res-capture` / `--counterfactual-visuals` capture a 2× full-page PNG of every viewport in
+  the *same DPR-1 page state* (CDP `Page.captureScreenshot` with `clip.scale = 2`), and a page-state
+  probe records whether that capture is interchangeable with the canonical evidence. Artifacts live
+  under `supplemental/`; `supplemental.json` at the run root is their only index. Canonical
+  screenshots are byte-identical to a standard run; `report.json` values and schema are unchanged.
+  `manifest.json` gains `supplemental-*` roles and `verifyRun()` now checks the sidecar, artifact
+  hashes, canonical immutability and unreferenced supplemental files.
+- **Genuine visual counterfactual evidence.** `CauseInspector.counterfactualWithVisuals()` runs the
+  existing isolated experiment and also captures the before/after clip of the representative
+  element at 2×, with identical clips when the geometry stays inside the margin and separately
+  labelled clips when it does not. Outcomes are never forced: `confirmed`, `numeric-only`,
+  `not-achieved`, `inconclusive`, `unavailable`; unstable readings confirm nothing. Grouped causes
+  share one representative experiment and record `affectedCount` and
+  `verificationScope: representative-element-only`. The report's counterfactual shape is untouched.
+- **Resolution-aware Studio.** The page layer paints the 2× bitmap at the recorded CSS size after
+  preloading it (the canonical image stays until the swap; failures fall back to canonical); a
+  `Detail 2×` badge states which raster is shown. Guided magnification is derived from the recorded
+  raster detail and the display DPR: `clamp(max(1, sourceDensity / displayDpr), 1, 4)` — canonical
+  evidence keeps the 4.1.2 cap of 1, 2× evidence allows 2× on a DPR-1 display, manual zoom is
+  unchanged. `STUDIO_EVIDENCE=canonical` restores the standard capture.
+- **Visual counterfactual at the verify beat.** Original evidence / experimental result / side by
+  side / interactive divider (only for pixel-aligned pairs), keyboard-operable slider, mode buttons
+  and reduced-motion support. The after image is always marked as an isolated experiment that was
+  not applied; grouped causes state their representative scope; `not-achieved` and non-aligned
+  experiments are shown honestly. Manual inspection shows the same record when available; old
+  recordings keep the numeric proof.
+- **Studio fixtures** `Failed experiment` (a logical `block-size` pins the value, so the experiment
+  cannot reach the expectation) and `Geometry growth` (a correction that outgrows the capture clip).
+- **Verification package** under `evidence/phase4.1.5/`: runtime matrix (`scripts/verify-phase415-runtime.mjs`,
+  71/71 checks at 1366×768, 1536×960, 1600×1000 and 1920×1080), benchmark
+  (`scripts/benchmark-phase415.mjs`), negative controls (`scripts/negative-phase415.mjs`), capture
+  (`scripts/capture-phase415.mjs`, 65 beats + a 10.2 MB continuous recording + copied run
+  artifacts) and the independent ffmpeg/Pillow validator (`scripts/phase415-evidence.py`).
+- **Tests**: `tests/hires-415.test.mjs` (8), `tests/counterfactual-415.test.mjs` (7),
+  `tests/phase415-camera.test.mjs` (7), `tests/phase415-verify.test.mjs` (7); negative fixtures and
+  configs under `fixtures/`, `catalog/`, `config/`.
+- **Docs**: `docs/high-fidelity-evidence-4.1.5.md` (decisions + implementation record),
+  `docs/evidence-supplemental-4.1.5.md` (format and verification), chapter 15 of
+  `docs/studio.md`, section 9 of `PRODUCT_BIBLE.md`.
+
+### Changed
+
+- `tests/hf02-taskD.test.mjs` D4/D6 now assert the derived magnification cap
+  (`min(4, sourceDensity / displayDpr)`): the workshop run's 2× evidence allows 2× on a DPR-1
+  display, and the same page drops back to the 1× cap when the supplemental evidence is absent.
+- The Studio fixture list has 10 entries (the two new negative examples); "Failed experiment" is
+  selected by its own label, and fixture notes avoid the word "Correct".
+
+### Fixed
+
+- `run.analysis.durationMs` in schema-4 reports held an epoch timestamp instead of a duration
+  (pre-existing since 4.1.4). It is now measured from the first root-cause attribution through
+  report assembly.
+- `src/config.ts` contained a non-UTF-8 byte and is now valid UTF-8.
+
 ## [4.1.4] — 2026-12-16
 
 ### Changed

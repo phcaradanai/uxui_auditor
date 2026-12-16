@@ -425,6 +425,30 @@ test('a tampered, foreign or incompatible sidecar is rejected client-side and th
     });
     // 4. A sidecar from another run.
     const foreignRun = await attempt((sidecar) => { sidecar.runId = 'another-run'; });
+    // 5. A counterfactual record whose images point outside its own directory loses the images and
+    //    stops claiming a visual pair; the numbers stay, the pictures do not.
+    const counterfactualPaths = (() => {
+      const sidecar = clone();
+      const target = sidecar.counterfactuals.find((entry) => entry.images?.before && entry.images?.after);
+      if (!target) return { skipped: true };
+      target.images.before.path = 'viewports/mobile/page.png';
+      state.supplemental = sidecar;
+      state.supplementalProblems = [];
+      studio.applySupplemental(state.model);
+      const entry = state.model.counterfactuals.get(target.causeId);
+      const result = {
+        hasBefore: Boolean(entry?.images?.before),
+        hasAfter: Boolean(entry?.images?.after),
+        outcome: entry?.outcome ?? null,
+        aligned: entry?.aligned ?? null,
+        problems: [...state.supplementalProblems],
+      };
+      // Restore before continuing.
+      state.supplemental = savedSidecar;
+      state.supplementalProblems = savedProblems;
+      studio.applySupplemental(state.model);
+      return result;
+    })();
     // 5. Malformed / foreign sidecars are ignored by the loader entirely.
     const loader = {
       valid: studio.validSidecar(savedSidecar, state.runId) !== null,
@@ -444,7 +468,7 @@ test('a tampered, foreign or incompatible sidecar is rejected client-side and th
       problems: [...state.supplementalProblems],
       density: studio.rigs.get('mobile')?.image?.dataset?.density ?? null,
     };
-    return { notEquivalent, rasterMismatch, canonicalMismatch, foreignRun, loader, restored };
+    return { notEquivalent, rasterMismatch, canonicalMismatch, foreignRun, counterfactualPaths, loader, restored };
   });
   for (const [name, result] of Object.entries({
     notEquivalent: outcome.notEquivalent,
@@ -463,6 +487,14 @@ test('a tampered, foreign or incompatible sidecar is rejected client-side and th
   assert.match(outcome.rasterMismatch.problems[0], /raster does not equal CSS × density/);
   assert.match(outcome.canonicalMismatch.problems[0], /canonical snapshot hash differs/);
   assert.match(outcome.foreignRun.problems[0], /belongs to run another-run/);
+  // A counterfactual image outside its own directory is not shown, and no visual pair is claimed.
+  assert.equal(outcome.counterfactualPaths.skipped ?? false, false);
+  assert.equal(outcome.counterfactualPaths.hasBefore, false, 'the rejected image is dropped');
+  assert.equal(outcome.counterfactualPaths.hasAfter, true, 'the untouched image stays');
+  assert.equal(outcome.counterfactualPaths.aligned, false, 'a pair that lost an image cannot be aligned');
+  assert.equal(outcome.counterfactualPaths.outcome, 'numeric-only', 'the cause falls back to numeric wording');
+  assert.ok(outcome.counterfactualPaths.problems.some((problem) => /before image rejected/.test(problem)),
+    outcome.counterfactualPaths.problems.join('; '));
   assert.deepEqual(outcome.loader, { valid: true, foreign: true, wrongKind: true, nullSidecar: true });
   assert.deepEqual(outcome.restored.pages.sort(), ['desktop', 'mobile', 'tablet']);
   assert.deepEqual(outcome.restored.problems, []);

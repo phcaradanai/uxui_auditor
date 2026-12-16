@@ -6,3 +6,5 @@ runs/
 tests/**/out/
 *.log
 evidence/**/frames/
+__pycache__/
+*.pyc

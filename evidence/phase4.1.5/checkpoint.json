@@ -1,0 +1,525 @@
+{
+  "phase": "4.1.5",
+  "title": "High-fidelity supplemental evidence and the genuine visual counterfactual",
+  "generatedAt": "2026-12-16T10:47:07.783Z",
+  "branch": "main",
+  "commits": [
+    "d9349b0c6c1d8871f3ebbcfe9d652c9a406582f9 feat(studio): resolution-aware camera, 2x page layer and visual counterfactuals",
+    "21861d0fcf8e9637728077350570218049a6b4d9 feat(engine): supplemental high-resolution evidence and genuine visual counterfactuals",
+    "9c993fdf439b2b0190341e5251775085fc99d41b test(preflight): close the 4.1.4 verification gaps before 4.1.5",
+    "eb123c0e6d19338236f93f591fbd1cbdf22286c3 docs: record the continuous inspection experience",
+    "3ce17a8dd3245998c4e50ff036aeef95e8463970 chore(evidence): add the 4.1.4 runtime matrix, capture and validation",
+    "d22dfc13f4bdd2a58432e93d9a4285d477333d82 test(studio): cover the 4.1.4 journey end to end in the running studio"
+  ],
+  "baselineCommit": "eb123c0e6d19338236f93f591fbd1cbdf22286c3",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "node": "v26.12.1",
+    "cpu": "AMD Ryzen 9 5900HX with Radeon Graphics        ",
+    "cpuCount": 16,
+    "totalMemoryBytes": 16541032448,
+    "playwright": "1.56.1",
+    "display": null,
+    "note": "Studio was driven headlessly at 1600x1000, DPR 1; no GPU compositor timings are claimed."
+  },
+  "limits": {
+    "visionModel": "none — every visual claim is arithmetic on DOM geometry, PNG pixels or decoded video frames",
+    "reviews": "reviewer subagents could not be started (provider auth failure); the three review passes were performed in-session and recorded in reviews.md",
+    "display": "capture and runtime checks were headless at DPR 1; the DPR-2 branch of the magnification rule is covered by the camera contract and the state-comparison negative control"
+  },
+  "deliverables": {
+    "engine": [
+      "src/supplemental.ts",
+      "src/root-cause.ts",
+      "src/audit-catalog.ts",
+      "src/audit.ts",
+      "src/config.ts",
+      "src/cli.ts",
+      "src/contracts.ts",
+      "src/manifest.ts"
+    ],
+    "studio": [
+      "studio/server.mjs",
+      "studio/public/app.js",
+      "studio/public/lib/camera.js",
+      "studio/public/index.html",
+      "studio/public/styles.css"
+    ],
+    "fixtures": [
+      "fixtures/counterfactual-negative.html",
+      "fixtures/counterfactual-growth.html",
+      "fixtures/hires-incompatible.html",
+      "catalog/counterfactual-negative.json",
+      "catalog/counterfactual-growth.json",
+      "catalog/hires-incompatible.json",
+      "config/counterfactual-negative.json",
+      "config/counterfactual-growth.json",
+      "config/hires-incompatible.json",
+      "config/workshop-v4-evidence.json"
+    ],
+    "tests": {
+      "tests/hires-415.test.mjs": 8,
+      "tests/counterfactual-415.test.mjs": 7,
+      "tests/phase415-camera.test.mjs": 7,
+      "tests/phase415-verify.test.mjs": 7,
+      "tests/hf02-taskD.test.mjs": "adapted (D1/D4/D6 assert the derived cap)",
+      "tests/studio.test.mjs": "adapted (10 fixtures)"
+    },
+    "scripts": [
+      "scripts/verify-phase415-preflight.mjs",
+      "scripts/verify-phase415-runtime.mjs",
+      "scripts/verify-phase415-claims.mjs",
+      "scripts/benchmark-phase415.mjs",
+      "scripts/bench-mem-hook.mjs",
+      "scripts/negative-phase415.mjs",
+      "scripts/capture-phase415.mjs",
+      "scripts/phase415-evidence.py",
+      "scripts/pilot-hires-415.mjs"
+    ],
+    "docs": [
+      "docs/high-fidelity-evidence-4.1.5.md",
+      "docs/evidence-supplemental-4.1.5.md",
+      "docs/studio.md (chapter 15)",
+      "CHANGELOG.md (4.1.5)",
+      "PRODUCT_BIBLE.md (section 9)"
+    ]
+  },
+  "verification": {
+    "preflight": {
+      "commits": "eb123c0e6d19338236f93f591fbd1cbdf22286c3",
+      "checks": 25,
+      "failed": 0,
+      "baselineSuiteTests": 154,
+      "at": "2026-12-16T07:51:28.912Z"
+    },
+    "fullRegression": {
+      "file": "full-regression.txt",
+      "tests": 183,
+      "passed": 183,
+      "failed": 0,
+      "sha256": "ef1b4f6db59700cb885e2a4c4dd688fba4c6dc1777f4f20655229e07d36afc25"
+    },
+    "runtimeMatrix": {
+      "file": "runtime-matrix.json",
+      "checks": 71,
+      "passed": 71,
+      "failed": 0,
+      "checksOk": true,
+      "sessionOk": true,
+      "windowSizes": [
+        "1600x1000",
+        "1366x768",
+        "1536x960",
+        "1920x1080"
+      ],
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "badResponses": 0
+    },
+    "benchmark": {
+      "file": "benchmark.json",
+      "auditWallMs": {
+        "canonicalMean": 4206.5,
+        "supplementalMean": 6031,
+        "deltaMs": 1824.5,
+        "ratio": 1.43
+      },
+      "peakRssMb": {
+        "canonicalMean": 109.9,
+        "supplementalMean": 112.3
+      },
+      "storage": {
+        "canonicalBytes": 1875440,
+        "supplementalBytes": 2470358,
+        "extraBytes": 594918,
+        "ratio": 1.32
+      },
+      "studio": {
+        "decodeCanonicalMs": 7.5,
+        "decodeSupplementalMs": 26.2,
+        "supplementalLoadMs": 808,
+        "canonicalLoadMs": 895,
+        "oneSubjectJourneyMs": {
+          "canonical": 881.4,
+          "supplemental": 917.9
+        },
+        "cameraTargetComputeMs": {
+          "canonical": 0,
+          "supplemental": 0
+        },
+        "heapDeltaAfterThreeJourneysBytes": {
+          "canonical": 1396223,
+          "supplemental": 2483658
+        },
+        "heapNote": "The page heap delta over three repeated journeys is noisy: garbage collection is not forced or observable, so a negative delta means a collection ran. It is reported for transparency, not used to claim a memory saving.",
+        "serverRssPeakBytes": 77721600
+      },
+      "defaults": {
+        "studioDefault": "supplemental",
+        "cliAndConfigDefault": "off",
+        "rationale": "the supplemental run adds 1.8 s and 0.57 MB per workshop run while adding 2x page evidence and 7 visual experiments; Studio therefore requests it by default and keeps STUDIO_EVIDENCE=canonical as the opt-out, while the CLI/config stays opt-in so libraries and CI inherit no extra cost or files."
+      }
+    },
+    "independentValidation": {
+      "file": "artifact-validation.json",
+      "generator": "scripts/phase415-evidence.py (ffmpeg + Pillow, no vision model)",
+      "checks": 319,
+      "passed": 319,
+      "failed": 0,
+      "frameMatching": {
+        "beats": 65,
+        "matched": 65,
+        "agreement": {
+          "min": 0.9802,
+          "median": 0.9847,
+          "mean": 0.9851,
+          "max": 0.9907
+        },
+        "clockOffset": {
+          "definition": "bestFrameSeconds - atSeconds, after tie-breaking toward the declared second",
+          "medianSeconds": -1.12,
+          "meanSeconds": -1.09,
+          "minSeconds": -1.69,
+          "maxSeconds": 0.53,
+          "maxAbsSeconds": 1.69,
+          "meanAbsSeconds": 1.106,
+          "withinTolerance": true
+        }
+      },
+      "sharpness": {
+        "file": "comparisons/detail-2x-display.png",
+        "viewport": "mobile",
+        "regionCss": {
+          "x": 37,
+          "y": 418,
+          "width": 301,
+          "height": 36
+        },
+        "content": "button label text inside #basic-cta (same crop as the sharpness check)",
+        "displayScale": "2x: 2 CSS px per display px; both panels are 602×72",
+        "native2x": {
+          "maxGradient": 255.99,
+          "p99Gradient": 154.7,
+          "samples": 42671
+        },
+        "bicubicUpscale2x": {
+          "maxGradient": 136.75,
+          "p99Gradient": 91.71,
+          "samples": 42671
+        },
+        "ratios": {
+          "maxGradient": 1.872,
+          "p99Gradient": 1.687
+        },
+        "nativeVsUpscale": {
+          "meanAbsLuma": 2.15,
+          "meanAbsRgb": 2.263
+        },
+        "luminanceLevels": {
+          "canonical1x": 43,
+          "native2x": 164,
+          "bicubicUpscale2x": 243
+        },
+        "thresholds": {
+          "maxGradientRatioMin": 1.4,
+          "p99GradientRatioMin": 1.3,
+          "nativeVsUpscaleLumaMin": 1
+        },
+        "image": {
+          "width": 1248,
+          "height": 222
+        }
+      },
+      "coordinateMapping": [
+        {
+          "name": "cardBasicRadius",
+          "bestOffset": [
+            0,
+            0
+          ],
+          "margin": 1.8418
+        },
+        {
+          "name": "basicCtaHeight",
+          "bestOffset": [
+            0,
+            0
+          ],
+          "margin": 2.2402
+        },
+        {
+          "name": "footerLinkColor",
+          "bestOffset": [
+            0,
+            0
+          ],
+          "margin": 2.4251
+        },
+        {
+          "name": "emailRadiusDesktop",
+          "bestOffset": [
+            0,
+            0
+          ],
+          "margin": 0.2185
+        }
+      ],
+      "comparisons": [
+        "page1xDisplay",
+        "detail2xDisplay",
+        "dividerPair",
+        "coordinateMappingJson"
+      ]
+    },
+    "capture": {
+      "files": [
+        "timeline.json",
+        "capture-manifest.json",
+        "video/continuous-inspection.webm",
+        "beats/",
+        "artifacts/"
+      ],
+      "beats": 65,
+      "journeys": [
+        {
+          "name": "continuous-run",
+          "beats": 35,
+          "subjects": 5
+        },
+        {
+          "name": "verify-card",
+          "beats": 11,
+          "subjects": 1
+        },
+        {
+          "name": "verify-colour",
+          "beats": 2,
+          "subjects": 1
+        },
+        {
+          "name": "failed-experiment",
+          "beats": 9,
+          "subjects": 1
+        },
+        {
+          "name": "geometry-growth",
+          "beats": 8,
+          "subjects": 1
+        }
+      ],
+      "runs": [
+        {
+          "role": "workshop",
+          "runId": "da6c38de-261a-4f98-b2d7-072f853b9428",
+          "findings": 28,
+          "causes": 7
+        },
+        {
+          "role": "failed",
+          "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
+          "findings": 2,
+          "causes": 2
+        },
+        {
+          "role": "growth",
+          "runId": "51e61527-547d-4d08-b8fb-644e0949b549",
+          "findings": 1,
+          "causes": 1
+        }
+      ],
+      "videoBytes": 10730035,
+      "consoleErrors": 0
+    },
+    "negativeControls": {
+      "tamperCases": 6,
+      "tamperAllRejected": true,
+      "incompatibility": {
+        "dpr1Height": "36px",
+        "dpr2Height": "52px",
+        "cdpCaptureEquivalent": true,
+        "dpr2CaptureUse": "detail-only"
+      },
+      "counterfactualCases": {
+        "successConfirmed": 7,
+        "failedOutcome": "not-achieved",
+        "failedDiffMeanAbs": 0,
+        "growthAligned": false,
+        "growthRaster": {
+          "before": [
+            416,
+            168
+          ],
+          "after": [
+            416,
+            496
+          ]
+        }
+      }
+    },
+    "claimsCrossCheck": {
+      "script": "scripts/verify-phase415-claims.mjs",
+      "claims": 86,
+      "mismatches": 0
+    }
+  },
+  "claims": [
+    {
+      "claim": "supplemental evidence is additive: canonical artifacts and report values are unchanged",
+      "proof": [
+        "tests/hires-415.test.mjs",
+        "scripts/negative-phase415.mjs"
+      ]
+    },
+    {
+      "claim": "the 2× capture is the same page state as the canonical capture, and is refused otherwise",
+      "proof": [
+        "tests/hires-415.test.mjs",
+        "evidence/phase4.1.5/negative/incompatibility.json",
+        "tests/phase415-camera.test.mjs"
+      ]
+    },
+    {
+      "claim": "the 2× raster is genuine detail, not an interpolation",
+      "proof": [
+        "evidence/phase4.1.5/artifact-validation.json (sharpness)",
+        "scripts/pilot-hires-415.mjs",
+        "tests/hires-415.test.mjs"
+      ]
+    },
+    {
+      "claim": "CSS→raster mapping holds for real elements",
+      "proof": [
+        "evidence/phase4.1.5/comparisons/coordinate-mapping.json",
+        "tests/hires-415.test.mjs"
+      ]
+    },
+    {
+      "claim": "the Studio paints 2× evidence without moving overlays, and falls back to canonical",
+      "proof": [
+        "tests/phase415-camera.test.mjs",
+        "evidence/phase4.1.5/runtime-matrix.json"
+      ]
+    },
+    {
+      "claim": "guided magnification is bounded by recorded raster detail",
+      "proof": [
+        "tests/hf02-taskD.test.mjs (D1/D4/D6)",
+        "tests/phase415-camera.test.mjs",
+        "evidence/phase4.1.5/runtime-matrix.json"
+      ]
+    },
+    {
+      "claim": "counterfactual images are the pixels of the isolated experiment",
+      "proof": [
+        "tests/counterfactual-415.test.mjs",
+        "evidence/phase4.1.5/artifact-validation.json",
+        "evidence/phase4.1.5/negative/counterfactual-cases.json"
+      ]
+    },
+    {
+      "claim": "outcomes are never forced (not-achieved / inconclusive / numeric-only / unavailable)",
+      "proof": [
+        "tests/counterfactual-415.test.mjs",
+        "tests/phase415-verify.test.mjs",
+        "evidence/phase4.1.5/beats/failed-experiment-*",
+        "evidence/phase4.1.5/beats/geometry-growth-*"
+      ]
+    },
+    {
+      "claim": "the after image is labelled an isolated experiment that was not applied",
+      "proof": [
+        "tests/phase415-verify.test.mjs",
+        "evidence/phase4.1.5/timeline.json"
+      ]
+    },
+    {
+      "claim": "grouped causes state their representative scope and affected count",
+      "proof": [
+        "tests/counterfactual-415.test.mjs",
+        "tests/phase415-verify.test.mjs",
+        "evidence/phase4.1.5/timeline.json"
+      ]
+    },
+    {
+      "claim": "nothing is disclosed before its recorded event",
+      "proof": [
+        "tests/phase415-camera.test.mjs",
+        "tests/phase415-verify.test.mjs",
+        "tests/hf02-taskE.test.mjs",
+        "evidence/phase4.1.5/runtime-matrix.json"
+      ]
+    },
+    {
+      "claim": "old recordings keep canonical evidence, the 1× cap and the numeric proof",
+      "proof": [
+        "tests/phase415-camera.test.mjs",
+        "tests/counterfactual-415.test.mjs",
+        "evidence/phase4.1.5/runtime-matrix.json (legacy checks)"
+      ]
+    },
+    {
+      "claim": "the recording and the timeline describe each other",
+      "proof": [
+        "evidence/phase4.1.5/artifact-validation.json (frame matching)"
+      ]
+    },
+    {
+      "claim": "cost is measured and the defaults follow it",
+      "proof": [
+        "evidence/phase4.1.5/benchmark.json",
+        "evidence/phase4.1.5/benchmark.md"
+      ]
+    }
+  ],
+  "evidenceFiles": {
+    "artifact-validation.json": {
+      "bytes": 257106,
+      "sha256": "e76b35187697dc7b43129e99c24d8b3f995ad6594a7461a04ae8b6ebe271d51f"
+    },
+    "artifact-validation.md": {
+      "bytes": 26765,
+      "sha256": "6f0e7aa1c842790dcfca949d0d113fc45271b7ebf9aff6d22cbcb40ee83ee516"
+    },
+    "benchmark.json": {
+      "bytes": 14829,
+      "sha256": "fbd018065990f65d5a6f97dd06c469139ffe48804c4257115057f7f88371b77d"
+    },
+    "benchmark.md": {
+      "bytes": 1717,
+      "sha256": "1bbeb61363d99b8b3e8d8fddbdc4dbbb6a6fbe02b374ab97c7edb5ae91353646"
+    },
+    "capture-manifest.json": {
+      "bytes": 8408,
+      "sha256": "91f7caa99ad7388d6ea2ad2d12d352ac3429888c2b7af4fdbdf3e901b4ecc01f"
+    },
+    "contact-sheet-beats.png": {
+      "bytes": 2530484,
+      "sha256": null
+    },
+    "contact-sheet-counterfactual.png": {
+      "bytes": 140940,
+      "sha256": null
+    },
+    "reviews.md": {
+      "bytes": 9918,
+      "sha256": "b157456578ec44ab12acd9744b4467ddfa63d632c2a5bdca852606e8e19adf74"
+    },
+    "runtime-matrix.json": {
+      "bytes": 38357,
+      "sha256": "c90da6a3a0cb2a76233a5a84b735dc96d14013deee2d3f52e9bc746beba22192"
+    },
+    "timeline.json": {
+      "bytes": 130056,
+      "sha256": "76b328d68ef5772c2385cc5fe47a12faf72c91e76ed558a629279e8b5be6b73a"
+    },
+    "README.md": {
+      "bytes": 5807,
+      "sha256": "4e4b9764ed71197522fcdf58df7d44b32f5486e55ec680526b1d8b324ef3486a"
+    },
+    "full-regression.txt": {
+      "bytes": 36744,
+      "sha256": "ef1b4f6db59700cb885e2a4c4dd688fba4c6dc1777f4f20655229e07d36afc25"
+    }
+  }
+}

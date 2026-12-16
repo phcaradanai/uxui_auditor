@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1",
   "kind": "supplemental-evidence",
-  "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
-  "createdAt": "2026-12-16T09:31:08.083Z",
+  "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
+  "createdAt": "2026-12-16T10:15:51.545Z",
   "generator": {
     "toolVersion": "0.6.1",
     "node": "26.12.1",
@@ -28,7 +28,7 @@
       "path": "supplemental/pages/mobile@2x.png",
       "sha256": "2b3157ce7eaac559be763a60991603b87fbca83c4f3708713e060e22d6f39d10",
       "bytes": 7792,
-      "runId": "38004a22-8e1d-474b-b5d3-de855a367b33",
+      "runId": "09e30fcb-24f6-46b3-a96f-3e5aaf0524c1",
       "viewportId": "mobile",
       "css": {
         "viewport": {
@@ -248,7 +248,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 254
+        "waitedMs": 247
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",
@@ -360,7 +360,7 @@
         "devicePixelRatio": 1,
         "density": 2,
         "settleMs": 80,
-        "waitedMs": 291
+        "waitedMs": 234
       },
       "knownDifferences": [
         "captured in an isolated context; the audited page and its canonical evidence were not modified",

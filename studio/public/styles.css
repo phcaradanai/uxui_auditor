@@ -1007,6 +1007,7 @@ body[data-journey="on"] .step { padding: 6px 10px; }
 .cf__value { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
 .cf__value[data-tone="before"] { color: var(--fail); }
 .cf__value[data-tone="after"] { color: var(--pass); }
+.cf__value[data-tone="after-inconclusive"] { color: var(--warn); }
 .cf__value[data-tone="expected"] { color: var(--text-dim); }
 .cf__label { font-size: 10px; color: var(--text-mute); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
 .cf__arrow { color: var(--text-mute); }

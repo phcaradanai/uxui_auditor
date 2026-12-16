@@ -211,3 +211,42 @@ order, so the same element and property move mobile → tablet → desktop befor
 6. **The evidence rules still apply.** The engine remains the only authority; the presentation reads
    recorded evidence, and visual claims are checked by DOM geometry and decoded pixels, not by a
    vision model.
+
+## 9. High-fidelity evidence and the visual counterfactual (Phase 4.1.5)
+
+The recording gains sharper inspection detail and a visible before/after record of the isolated
+experiment the engine already runs. Both are additions; neither replaces or rewrites the canonical
+evidence, and an old recording keeps working without them.
+
+1. **Canonical evidence remains the record; supplemental evidence is an additive sidecar.**
+   Supplemental artifacts live under `supplemental/` and are indexed only by `supplemental.json`.
+   Report schemas v1–v4, canonical screenshots and the manifest's canonical-hash guarantees are
+   unchanged; verification covers the sidecar's identity, hashes and canonical immutability.
+2. **High resolution must be the same page state, or it is not interchangeable.** A 2× capture is
+   produced from the canonical DPR-1 page with a CDP clip scale, and a page-state probe records
+   whether it describes the same state as the canonical snapshot. A state mismatch (for example a
+   page whose media queries change at DPR 2) is marked and refused; the client validates it again.
+3. **Magnification is derived from recorded detail, never chosen by taste.** The guided cap is
+   `clamp(max(1, sourceDensity / displayDpr), 1, 4)`: canonical 1× evidence keeps the 4.1.2 cap of 1,
+   2× evidence allows 2× on a DPR-1 display, a DPR-2 display gets sharpness without extra zoom, and
+   manual zoom remains unbounded. Switching assets moves no overlay because the layout stays in CSS
+   pixels; the canonical bitmap stays on screen until the sharper one has decoded.
+4. **The counterfactual is an experiment, not a fix.** Before and after images come from the same
+   isolated context in which the declaration is changed in memory and then disposed. The audited
+   page and its source files are never modified; the Studio marks the after image as an experimental
+   result that was not applied, in the image stamp, caption and note.
+5. **Outcomes are never forced.** A cause is `confirmed` only when the value moved to the
+   expectation with stable reads and a usable image pair; `not-achieved`, `inconclusive`,
+   `numeric-only` and `unavailable` are first-class outcomes with honest wording. When the geometry
+   outgrows the capture margin the pair is marked non-aligned and shown as separate images without a
+   pixel-aligned divider.
+6. **Scope is stated.** Grouped causes share one representative experiment; the record states the
+   representative element, the number of affected findings and that the others were not
+   independently re-tested. The UI never implies a run-wide verification.
+7. **Old recordings stay first-class.** A run without a sidecar shows canonical 1× evidence, the 1×
+   guided cap and the numeric counterfactual it always had. Supplemental evidence is opt-in for the
+   CLI/config and on by default only in new Studio runs, with `STUDIO_EVIDENCE=canonical` as the
+   documented opt-out; the choice follows the benchmark, not preference.
+8. **No vision model judges the pictures.** Every visual claim is arithmetic on DOM geometry, PNG
+   pixels or decoded video frames, re-checked independently by the ffmpeg/Pillow validator. What
+   cannot be established that way is stated as a limitation instead of estimated.
